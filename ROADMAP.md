@@ -96,3 +96,8 @@
 - [x] Converter uma posição do Giro simulado em cena estática de uma cor.
 - [ ] Identificar de forma verificável o receptor e o protocolo do M348 antes de oferecer ajuste real. Não há garantia de níveis 400 ou 3200.
 - [ ] Spin monocromático animado no teclado segue indisponível. Reavaliar somente com modo de uma cor comprovado ou controle volátil verificado que dispense gravações por quadro.
+
+## 0.4.3
+
+- [x] Indicador nativo de bateria por entrada em Início e Mouse.
+- [ ] Conferir o M348 em BT e 2,4 GHz e a troca de entradas no hub real.

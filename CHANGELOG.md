@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Indicador de bateria em Início e Mouse para entradas compatíveis no Android 12 ou posterior. Inclui atualização manual, alerta visual de carga baixa e estado de carregamento quando disponível.
+
 ## 0.4.2
 
 - As opções de DPI indicam metas locais. Comparação de medições por nível do botão físico com aviso de incerteza. O M348 permanece sem protocolo de configuração verificado.

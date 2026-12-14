@@ -85,6 +85,7 @@ internal fun MouseMenu(items: List<DeviceInfo>, selection: String?, select: (Str
                 }
             }
             if (current != null) {
+                mouse?.let { PeripheralBattery(it, pt) }
                 Text(t("Fabricante","Manufacturer")+"  ·  "+(current.manufacturer ?: "—"))
                 Text(t("Produto USB","USB product")+"  ·  "+(current.product ?: "—"))
                 Text(t("O nome pode ser o do receptor. Um traço indica dados indisponíveis ou sem associação segura.",

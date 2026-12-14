@@ -123,3 +123,7 @@ Os 59 testes em cada variante passaram. MouseShapesTest cobre as 36 posições, 
 Continuação de 62711b4, codex/dpi-spin, versionCode 17. A prévia 0.4.1 passou no emulador API 37. Nesta sessão conferimos o HEAD da referência, o recurso 2517 da Pichau e a identificação do receptor. O M348 segue sem protocolo de DPI comprovado. O app diferencia a meta da estimativa e compara séries por nível físico. A animação Spin de uma cor permanece local. Há pausa, seleção do ângulo e conversão opcional em quadro estático, além de atalhos de ondas. Não há alterações no transporte.
 
 Passaram 62 testes em cada variante, os 45 pacotes de referência, simulações auxiliares de captura e USB, lint vital e assembleOptimized. APK da sessão SHA-256 8d04b51c31e4ae619d35ba8dd6b004c7936db1f7a9045b56cc71808b64972665 com o mesmo certificado da 0.4.1 local. A prévia do GitHub usa chave temporária. Verificar o job de inicialização no push. Sem validação física desta versão.
+
+## 0.4.3
+
+Continuação de cd67133, versionCode 18. PeripheralBattery.kt consulta a carga da entrada selecionada em Início e Mouse no Android 12+. Renovação manual, ao retomar e a cada minuto em primeiro plano. Sem novas permissões ou comandos. Passaram 65 testes por variante, lint vital, comparação de 45 pacotes HID e assembleOptimized. Sem teste físico. Conferir o M348 em BT e pelo receptor e a execução de startup-android-17. SHA-256 do APK local e831ab0486ddb17f7638ea79a3fd11f5d7061d4367e23167cc02ece9548ecd07.
