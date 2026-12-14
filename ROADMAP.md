@@ -55,3 +55,8 @@
 - [x] Corrigir a ordem de inicialização do diagnóstico e cobrir a primeira entrada em teste.
 - [x] Incluir no Actions a abertura do APK otimizado em Android 17 sem USB.
 - [ ] Confirmar no telefone a atualização sem perda dos perfis, a abertura sem hub e depois a leitura com o V60 conectado.
+
+## 0.3.8
+- [x] Localizar na captura a recusa da reserva normal da interface 2 após autorização.
+- [x] Implementar teste opcional exclusivo de leitura e revogação da opção na troca do V60.
+- [ ] Validar no Android 17 o retorno de claimInterface(2,true), firmware, modo, releaseInterface, digitação e LEDs. Se necessário comparar OTG direto e hubs usando o TXT.

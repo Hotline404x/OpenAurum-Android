@@ -71,3 +71,11 @@ Base c0a7c21. O usuário informou fechamento ao iniciar após atualizar no Andro
 UsbJournal cria o primeiro registro com um formatador imutável java.time disponível desde a API 26. A interface, os perfis, os pacotes e as permissões não mudaram. O mesmo ensaio local completou 20 ciclos de criação e fechamento do controlador por variante com serviços simulados. Passaram 31 testes em debug e 31 em optimized, lintVitalOptimized, R8, assembleOptimized e a comparação com os 45 vetores HID da referência. O Actions agora instala e inicia duas vezes o APK otimizado em emulador API 37 em um trabalho separado. Conferir o resultado no push.
 
 Versão 0.3.7, código 10. O certificado do APK da sessão corresponde ao da 0.3.6 local. SHA-256 do arquivo 19d5c72a457a164f0d30567f7084801ffc0ad7c023cacb24d119d1a42e6df6c1. Confirmar abertura sem hub no aparelho do usuário, depois leitura do V60. Sem validação física.
+
+## 0.3.8 — 14/12/2026
+
+Base 66f6583. A nova captura do usuário mostra o app aberto, USB autorizado e falha em claimInterface(2,false), antes de enviar relatórios HID. Não há errno no retorno Java. O usuário autorizou explicitamente o teste opcional de reserva exclusiva apenas na interface 2. AOSP prevê nova tentativa após EBUSY. O Shizuku iniciado via ADB não garante acesso adicional nessa etapa.
+
+InterfaceAccess.kt filtra os descritores e vincula a opção ao dispositivo, caminho USB e revisão da conexão. MainActivity.kt pede confirmação para leitura, separada da confirmação de gravação. UsbController.kt começa pela reserva normal mesmo após consentimento, confere a liberação e fecha a conexão. Sem mudança de protocolo, firmware ou perfis.
+
+Passaram 36 testes em cada variante, lintVitalOptimized, R8, assembleOptimized e comparação dos 45 vetores HID. Ensaio local adicional da JVM com serviços Android e respostas USB simulados reproduziu a recusa normal, a leitura exclusiva, o envio vermelho confirmado separadamente e a revogação na demonstração e desconexão. Versão 0.3.8, código 11. Certificado local igual ao da 0.3.7. SHA-256 do APK local 761e06bc0feac1e17b98f31bb56d4c07ed6e9eb050a377a75e19313ef42f6aa9. Aguardar teste do usuário e TXT. Sem validação física do acesso exclusivo ou RGB.

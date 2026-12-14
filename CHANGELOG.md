@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8
+
+- Teste opcional de leitura exclusiva após falha de reserva da interface 2 em um único V60 autorizado.
+- Reutilização apenas após firmware e modo válidos, limitada à conexão atual e com opção de desativar.
+- Diagnóstico da tentativa normal, tentativa exclusiva, liberação e fechamento. Nenhum novo relatório HID.
+
 ## 0.3.7
 
 - Corrige o fechamento antes da primeira tela ao registrar a inicialização do controlador USB.

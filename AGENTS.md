@@ -2,7 +2,7 @@
 
 Antes de trabalhar, leia README.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md e docs/USB_PROTOCOL.md. Preserve alterações existentes e atualize estes registros quando o comportamento ou o estado mudar. O objetivo inicial é validar a interface USB antes de expandir a interface ou as funcionalidades.
 
-Use apenas comandos e valores confirmados no projeto original. Nunca implemente firmware, reset de fábrica ou gravações fora do escopo verificado. Não exija root e não force liberação de interfaces HID. Não declare validação física sem observação no hardware. Preserve GPL-3.0 e os créditos. Rode os testes e a compilação quando disponíveis. Mantenha as traduções pt-BR e inglês e explique as limitações nos registros.
+Use apenas comandos e valores confirmados no projeto original. Nunca implemente firmware, reset de fábrica ou gravações fora do escopo verificado. Não exija root. Não force liberação de interfaces HID fora da exceção autorizada para a interface 2 do V60 descrita abaixo. Não declare validação física sem observação no hardware. Preserve GPL-3.0 e os créditos. Rode os testes e a compilação quando disponíveis. Mantenha as traduções pt-BR e inglês e explique as limitações nos registros.
 
 Na fase 2, use Lighting.kt para os modos, Board.kt para o mapa ABNT2 e Profiles.kt para o formato JSON. Exercite o modo demonstração sem permissão USB e preserve o bloqueio no controlador. Não registre dados de teclas digitadas. Antes de release, confira o certificado, versionCode, versionName, nome do artefato e tag.
 
@@ -21,3 +21,5 @@ Na 0.3.5, mantenha a autorização visível antes dos descritores USB. A permiss
 Na versão 0.3.6, HidPolicy.kt escolhe um único transporte de saída pelos descritores. HidSession.kt trata as conclusões assíncronas. Manter claimInterface(false), sem alternativas após erro de escrita. Compare os vetores com o Python original conforme docs/USB_PROTOCOL.md. Não confunda o eco ou a leitura dos ajustes com confirmação física.
 
 Desde 0.3.7, mantenha a primeira entrada no construtor de UsbJournal e evite acessar campos declarados abaixo do init de UsbController. Rode UsbJournalTest nas duas variantes e confira startup-android-17 no push. Diferencie o teste da JVM, a abertura no emulador e o teste físico.
+
+Na 0.3.8 o usuário autorizou uma exceção opcional a claimInterface(false) somente para a interface 2 do V60. Preserve InterfaceAccessTest, a recusa prévia da tentativa normal, os filtros de elegibilidade, o consentimento explícito e a primeira sessão exclusiva só de leitura. Nunca force 0 ou 1. Descarte a autorização após desconexão, erro, demonstração ou encerramento. Use finally para liberar e fechar. Nunca repita uma escrita por erro.
