@@ -11,16 +11,12 @@ import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Parcelable
 import androidx.core.content.ContextCompat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.Executors
 
 class UsbController(private val context: Context, private val changed: () -> Unit) {
     private val usb = context.getSystemService(UsbManager::class.java)
     private val worker = Executors.newSingleThreadExecutor()
-    private val lock = Any()
-    private val entries = ArrayDeque<String>()
+    private val journal = UsbJournal(context.getString(R.string.started))
     private val actionPermission = "${context.packageName}.USB_PERMISSION"
     private var pendingDevice: String? = null
     private var requestId = 0
@@ -69,7 +65,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     fun clear() {
         result = ""
         failure = null
-        synchronized(lock) { entries.clear() }
+        journal.clear()
         changed()
     }
 
@@ -116,8 +112,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         append(log)
     }
 
-    val recent: String get() = synchronized(lock) { entries.takeLast(12).joinToString("\n") }
-    val log: String get() = synchronized(lock) { entries.joinToString("\n") }
+    val recent: String get() = journal.recent
+    val log: String get() = journal.log
     val devices: List<UsbDevice> get() = usb.deviceList.values.sortedBy { it.deviceName }
     val aurum: UsbDevice? get() = devices.singleOrNull { it.isV60() }
 
@@ -167,7 +163,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        record(context.getString(R.string.started))
+        changed()
     }
 
     fun hasPermission(device: UsbDevice) = usb.hasPermission(device)
@@ -363,14 +359,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     // Keep transfer logging off the Compose and USB enumeration paths.
-    private val clock = ThreadLocal.withInitial { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
-    private fun trace(message: String) {
-        val time = clock.get()!!.format(Date())
-        synchronized(lock) {
-            entries.addLast("$time $message")
-            while (entries.size > 2048) entries.removeFirst()
-        }
-    }
+    private fun trace(message: String) = journal.add(message)
 
     private fun record(message: String) {
         trace(message)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.7
+
+- Corrige o fechamento antes da primeira tela ao registrar a inicialização do controlador USB.
+- Acrescenta testes do primeiro evento, do limite do histórico e da abertura do APK otimizado em emulador Android 17.
+- Preserva os perfis, a interface e o protocolo HID da 0.3.6.
+
 ## 0.3.6
 
 - Recepção HID antes da saída, suporte a interface sem INT OUT pelo caminho Output do Linux e validação dos ajustes após aplicar.
