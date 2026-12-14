@@ -180,7 +180,7 @@ internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, close: () -> Unit)
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(close) { Text(if (pt) "‹ Voltar" else "‹ Back") }
+                LabelAction(close) { Text(if (pt) "‹ Voltar" else "‹ Back") }
                 Text((if (pt) "Teste " else "Test ") + (layout ?: fallback).percent + "  ·  ABNT2",
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             }

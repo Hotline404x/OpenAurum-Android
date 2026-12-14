@@ -8,6 +8,9 @@ import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -56,6 +59,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
+        window.setBackgroundDrawableResource(R.color.launch_bg)
         usb = UsbController(this) { runOnUiThread { tick++ } }
         usb.demo(getSharedPreferences("settings", 0).getBoolean("demo", false))
         val settings = getSharedPreferences("settings", 0)
@@ -64,11 +71,18 @@ class MainActivity : ComponentActivity() {
             val density = LocalDensity.current
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val scale = scalePercent(manual, maxWidth.value.toInt(), maxHeight.value.toInt())
-                CompositionLocalProvider(LocalDensity provides Density(density.density * scale / 100f, density.fontScale)) {
+                val motion = motionEnabled()
+                CompositionLocalProvider(LocalMotion provides motion,
+                    LocalDensity provides Density(density.density * scale / 100f, density.fontScale)) {
                     Dashboard(usb, tick, manual, scale) {
                         manual = it
                         settings.edit().putInt("scale", it).apply()
                     }
+                }
+                var opening by remember { mutableStateOf(savedInstanceState == null && motion) }
+                if (opening) {
+                    if (motion) LaunchArtwork { opening = false }
+                    else SideEffect { opening = false }
                 }
             }
         }
@@ -79,7 +93,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().arrive(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .13f))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             content()
@@ -98,9 +113,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var dark by remember { mutableStateOf(settings.getBoolean("dark", true)) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
-    val savedLight = remember(draft) { decode(draft) }
-    var wheelPreview by remember { mutableStateOf<Int?>(null) }
-    val light = wheelPreview?.let { savedLight.copy(color = it) } ?: savedLight
+    val light = remember(draft) { decode(draft) }
+    val wheelPreview = remember { mutableStateOf<Int?>(null) }
+    val previewing by remember { derivedStateOf { wheelPreview.value != null } }
     fun update(value: Lighting) {
         draft = value.json()
         settings.edit().putString("draft", draft).apply()
@@ -110,7 +125,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var name by rememberSaveable { mutableStateOf("") }
     var saved by remember { mutableStateOf(profiles.all.keys.sorted()) }
     var dialog by rememberSaveable { mutableStateOf("") }
-    val active = if (wheelPreview == null) profiles.all.keys.firstOrNull {
+    val active = if (!previewing) profiles.all.keys.firstOrNull {
         profiles.getString(it, null) == draft
     } else null
     val inputs = rememberInputs()
@@ -172,7 +187,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
             KeyTester(inputs, pt) { testing = false }
             return@MaterialTheme
         }
-        Surface(Modifier.fillMaxSize()) {
+        val motion = LocalMotion.current
+        Surface(Modifier.fillMaxSize(), color = theme.background) {
             BoxWithConstraints(Modifier.safeDrawingPadding().imePadding()) {
                 val landscape = maxWidth > maxHeight
                 val split = landscape && maxWidth >= 610.dp
@@ -183,17 +199,25 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                                 titles.forEachIndexed { i, title ->
-                                    FilledTonalIconToggleButton(tab == i, { tab = i }) { Icon(icons[i], title) }
+                                    val zoom by animateFloatAsState(if (tab == i && motion) 1.12f else 1f,
+                                        tween(160), label = "tab")
+                                    FilledTonalIconToggleButton(tab == i, { tab = i },
+                                        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                                            checkedContainerColor = theme.primary, checkedContentColor = theme.onPrimary)) {
+                                        Icon(icons[i], title, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
+                                    }
                                 }
                             }
                         }
-                        AnimatedContent(tab, Modifier.weight(1f).fillMaxHeight(), label = "page") { page ->
+                        AnimatedContent(tab, Modifier.weight(1f).fillMaxHeight(),
+                            transitionSpec = { tabMotion(motion) }, label = "page") { page ->
                             @Composable fun Overview() {
                                 Text("OPENAURUM   /   " + keyboardTitle, style = MaterialTheme.typography.labelLarge, color = theme.primary)
                                 Text(titles[page], style = MaterialTheme.typography.headlineSmall)
-                                Text(if (usb.demo) t("Demonstração • USB bloqueado", "Demo • USB blocked") else status)
+                                Crossfade(if (usb.demo) t("Demonstração • USB bloqueado", "Demo • USB blocked") else status,
+                                    animationSpec = tween(140), label = "status") { Text(it) }
                                 if (page == 0 || page == 2) {
-                                    Button({ testing = true }) {
+                                    Action({ testing = true }) {
                                         Text(t("Teste em tela cheia", "Full screen test") + (layout?.let { " • " + it.percent } ?: ""))
                                     }
                                 }
@@ -214,7 +238,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         var live by remember(keyboard, tab) { mutableStateOf(false) }
                                         if (layout != null) {
                                             TestBoard(keyboard, live && tab == 0, layout == LayoutSize.COMPACT, false)
-                                            OutlinedButton({ live = !live }) {
+                                            OutlineAction({ live = !live }) {
                                                 Text(if (live) t("Encerrar teste", "Stop test")
                                                     else t("Testar teclas aqui", "Test keys here"))
                                             }
@@ -224,28 +248,28 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 if (page <= 2) {
                                     Panel(t("Prévia RGB do V60", "V60 RGB preview") + "  ·  " + modes[light.mode]) {
                                         if (page != 0 || keyboard == null) {
-                                            Board(light, if (page == 2) selected else emptySet(), page == 2) { key ->
+                                            Board(light, if (page == 2) selected else emptySet(), page == 2, wheelPreview) { key ->
                                                 selected = if (key in selected) selected - key else selected + key
                                             }
                                         }
                                         Text(t("Perfil", "Profile") + " • " + (active ?: t("Rascunho", "Draft")))
-                                        Text(if (usb.applied == light && !usb.demo) t("Última gravação confirmada", "Last write confirmed")
+                                        Text(if (usb.applied == light && !previewing && !usb.demo) t("Última gravação confirmada", "Last write confirmed")
                                             else t("Prévia aproximada • sem envio automático", "Approximate preview • no auto-send"))
                                         if (page == 0) {
                                             Text(t("Modo demonstração", "Demo mode"))
                                             Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
                                         }
-                                        if (page == 0) Button({ tab = 1 }) { Text(titles[1]) }
+                                        if (page == 0) Action({ tab = 1 }) { Text(titles[1]) }
                                     }
                                 }
                                 if (page == 3) {
                                     Panel(t("Salvar ajustes da prévia", "Save preview settings")) {
                                         OutlinedTextField(name, { name = it.take(48) }, label = { Text(t("Nome", "Name")) }, singleLine = true)
-                                        Button({ dialog = "save" }, enabled = name.isNotBlank()) {
+                                        Action({ dialog = "save" }, enabled = name.isNotBlank()) {
                                             Text(if (name.trim() in saved) t("Atualizar perfil", "Update profile") else t("Criar perfil", "Create profile"))
                                         }
-                                        OutlinedButton({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(t("Importar JSON", "Import JSON")) }
-                                        OutlinedButton({ payload = draft; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar prévia", "Export preview")) }
+                                        OutlineAction({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(t("Importar JSON", "Import JSON")) }
+                                        OutlineAction({ payload = draft; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar prévia", "Export preview")) }
                                     }
                                 }
                             }
@@ -257,11 +281,11 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             "If devices disappear, check OTG, cables and hub power. Try one port at a time."))
                                         usb.failure?.let { Text(it, color = theme.error) }
                                         if (devices.isEmpty() && keyboards.isEmpty()) Text(t("Confira o adaptador, a alimentação e o modo OTG do celular.", "Check the adapter, power and OTG support."))
-                                        OutlinedButton(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
+                                        OutlineAction(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
                                         if (target != null) {
                                             Text(usb.describe(target))
                                             if (usb.log.isNotBlank()) Text(usb.log.lineSequence().last(), style = MaterialTheme.typography.bodySmall)
-                                            Button(onClick = { if (granted) usb.readInfo() else usb.requestPermission() },
+                                            Action(onClick = { if (granted) usb.readInfo() else usb.requestPermission() },
                                                 enabled = !usb.demo && !usb.busy) {
                                                 Text(ctx.getString(if (granted) R.string.read_info else R.string.grant_permission))
                                             }
@@ -270,7 +294,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             var details by remember(device.deviceName, device.deviceId) { mutableStateOf(false) }
                                             val description = usb.describe(device)
                                             Text(if (details) description else description.substringBefore("\nInterface"))
-                                            TextButton({ details = !details }) { Text(if (details) "−" else "+ Interfaces") }
+                                            LabelAction({ details = !details }) { Text(if (details) "−" else "+ Interfaces") }
                                         }
                                     }
                                     Panel(t("Entradas do Android", "Android inputs")) {
@@ -282,7 +306,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     Panel(t("Efeito", "Effect")) {
                                         var expanded by remember { mutableStateOf(false) }
                                         Box {
-                                            OutlinedButton({ expanded = true }) { Text(modes[light.mode] + "  ▾") }
+                                            OutlineAction({ expanded = true }) { EffectLabel(modes[light.mode], expanded) }
                                             DropdownMenu(expanded, { expanded = false }) {
                                                 modes.forEachIndexed { i, mode ->
                                                     DropdownMenuItem(text = { Text("$i  $mode") }, onClick = {
@@ -296,7 +320,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             Switch(light.rainbow, { update(light.copy(rainbow = it)) })
                                         }
                                         if (!light.multi && light.mode != 0) Picker(light,
-                                            preview = { wheelPreview = it }, update = ::update)
+                                            preview = wheelPreview, update = ::update)
                                         if (light.mode != 0) {
                                             Text(t("Brilho", "Brightness") + " • " + light.level * 10 + "%")
                                             Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, steps = if (light.multi) 3 else 9)
@@ -308,7 +332,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     }
                                     Panel(t("Cenas por tecla", "Per-key scenes")) {
                                         listOf(t("Aurora", "Aurora"), t("Pôr do sol", "Sunset"), t("Oceano", "Ocean")).forEachIndexed { i, label ->
-                                            OutlinedButton({
+                                            OutlineAction({
                                                 update(light.copy(mode = 16, paint = keys.associateWith {
                                                     hue(listOf(140f, 320f, 180f)[i] + (it % 21) * listOf(9f, 5f, 3f)[i])
                                                 }))
@@ -319,25 +343,25 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 if (page == 2) {
                                     Panel(t("Deslize o teclado e toque nas teclas", "Scroll the board and tap keys")) {
                                         Text(t("Selecionadas", "Selected") + " • " + selected.size)
-                                        OutlinedButton({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
+                                        OutlineAction({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
                                         Picker(light.copy(color = ink)) { ink = it.color }
-                                        Button({
+                                        Action({
                                             val previous = keys.associateWith { light.paint[it] ?: light.color }
                                             update(light.copy(mode = 16, paint = previous + selected.associateWith { ink }))
                                         }, enabled = selected.isNotEmpty()) { Text(t("Pintar na prévia", "Paint preview")) }
                                     }
                                 }
                                 if (page in 1..2) {
-                                    Button({ dialog = "apply" }, enabled = granted && !usb.demo && !usb.busy,
+                                    Action({ dialog = "apply" }, enabled = granted && !usb.demo && !usb.busy,
                                         modifier = Modifier.fillMaxWidth()) { Text(t("Aplicar no teclado", "Apply to keyboard")) }
-                                    if (!granted) TextButton({ tab = 0 }) { Text(t("Ver conexão USB", "Check USB connection")) }
+                                    if (!granted) LabelAction({ tab = 0 }) { Text(t("Ver conexão USB", "Check USB connection")) }
                                     usb.failure?.let { Text(it, color = theme.error) }
                                 }
                                 if (page == 3) {
                                     saved.forEach { profile ->
                                         Panel(profile) {
-                                            Button({ name = profile; update(decode(profiles.getString(profile, "")!!)); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
-                                            TextButton({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
+                                            Action({ name = profile; update(decode(profiles.getString(profile, "")!!)); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
+                                            LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
                                         }
                                     }
                                 }
@@ -347,7 +371,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
                                         Text(t("Tema escuro", "Dark theme"))
                                         Switch(dark, { dark = it; settings.edit().putBoolean("dark", it).apply() })
-                                        OutlinedButton({
+                                        OutlineAction({
                                             settings.edit().putString("lang", if (pt) "en" else "pt-BR").apply()
                                             (ctx as ComponentActivity).recreate()
                                         }) { Text(if (pt) "English" else "Português (Brasil)") }
@@ -365,11 +389,11 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     }
                                     Panel(t("Diagnóstico", "Diagnostics")) {
                                         val report = usb.report()
-                                        OutlinedButton({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report)) }) { Text(ctx.getString(R.string.copy_logs)) }
-                                        OutlinedButton({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
-                                        OutlinedButton({ payload = report; saveText.launch("OpenAurum.txt") }) { Text("TXT") }
-                                        OutlinedButton({ payload = JSONObject().put("report", report).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
-                                        TextButton(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
+                                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report)) }) { Text(ctx.getString(R.string.copy_logs)) }
+                                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
+                                        OutlineAction({ payload = report; saveText.launch("OpenAurum.txt") }) { Text("TXT") }
+                                        OutlineAction({ payload = JSONObject().put("report", report).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
+                                        LabelAction(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
                                         Text(usb.log, style = MaterialTheme.typography.bodySmall)
                                     }
                                     Text("OpenAurum Hotline404x • Android Version " + BuildConfig.VERSION_NAME)
@@ -399,14 +423,20 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                 }
             }
         }
-        if (dialog.isNotEmpty()) AlertDialog(onDismissRequest = { dialog = "" },
+        PeripheralPulse(remember(devices, inputs) {
+            buildSet {
+                devices.forEach { add("usb/${it.deviceId}") }
+                inputs.forEach { add("input/${it.id}") }
+            }
+        })
+        if (dialog.isNotEmpty()) AlertDialog(modifier = Modifier.arrive(window = true), onDismissRequest = { dialog = "" },
             title = { Text(when (dialog) {
                 "apply" -> t("Gravar iluminação na memória do V60?", "Save lighting to V60 memory?")
                 "delete" -> t("Excluir perfil?", "Delete profile?")
                 else -> t("Salvar perfil?", "Save profile?")
             }) },
             text = { Text(if (dialog == "apply") modes[light.mode] + t(" • Teste experimental. Mantenha o cabo conectado.", " • Experimental. Keep cable connected.") else name.trim()) },
-            confirmButton = { TextButton({
+            confirmButton = { LabelAction({
                 when (dialog) {
                     "apply" -> usb.apply(light)
                     "delete" -> profiles.edit().remove(name.trim()).apply()
@@ -415,6 +445,6 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                 saved = profiles.all.keys.sorted()
                 dialog = ""
             }) { Text(t("Confirmar", "Confirm")) } },
-            dismissButton = { TextButton({ dialog = "" }) { Text(ctx.getString(R.string.cancel)) } })
+            dismissButton = { LabelAction({ dialog = "" }) { Text(ctx.getString(R.string.cancel)) } })
     }
 }

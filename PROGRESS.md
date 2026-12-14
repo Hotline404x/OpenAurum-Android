@@ -35,3 +35,9 @@ Gradle testDebugUnitTest e assembleDebug passaram localmente com 15 testes, incl
 Base b223c88. Visuals.kt acompanha o primeiro dedo até soltar, limita a saturação na borda e anima o marcador. MainActivity.kt mantém a prévia de iluminação em memória durante o arraste. O gesto de tinta também funciona na aba Teclado. Nenhum comando USB novo.
 
 Gradle testDebugUnitTest e assembleDebug passaram localmente. Os 18 testes JVM incluem centro, borda, direção e saturação da roda. APK código 5 verificado com aapt e apksigner, mesmo certificado local do 0.3.1. O comportamento do gesto e a fluidez ainda precisam ser conferidos em aparelho físico.
+
+## 0.3.3 — 14/12/2026
+
+Base 0139184. O usuário relatou arraste travado na 0.3.2. A percepção de 15 FPS não é uma medição. Em Visuals.kt, a posição vai direto ao desenho do marcador. A cor temporária atualiza os canais e o desenho das teclas sem recompor o painel por amostra. A prévia Static de cor única compartilha a paleta e não cria relógio de animação. O rascunho é salvo ao soltar. Motion.kt reúne abertura, controles, navegação e pulsos nas laterais. O manifesto solicita sensorLandscape. Tema inicial escuro com o ícone existente, incluindo recursos para API 31 ou posterior. Nenhuma espera programada.
+
+Passaram localmente assembleDebug e 20 testes JVM, incluindo comparação da paleta com a fórmula anterior e mudanças no conjunto de dispositivos. aapt confirmou versão 0.3.3, código 6 e orientação 6. apksigner confirmou a mesma assinatura local do 0.3.2. Sem diferenças em Lighting, UsbController, Protocol, Peripherals, Board ou Profiles. Sem validação visual, medição de quadros ou teste de hardware neste ambiente. Próximo passo no roteiro do README.
