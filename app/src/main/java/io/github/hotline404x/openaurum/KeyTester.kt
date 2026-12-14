@@ -70,7 +70,11 @@ private val visibleScans = (fullRows + compactRows).flatten().map { it.scan }.to
 internal class HeldKeys(private val pulse: (Int) -> Unit = {}) {
     var down by mutableStateOf(emptySet<Int>())
         private set
-    fun clear() { down = emptySet() }
+    var presses by mutableIntStateOf(0)
+        private set
+    var peak by mutableIntStateOf(0)
+        private set
+    fun clear() { down = emptySet(); presses = 0; peak = 0 }
     fun handle(id: Int, event: KeyEvent): Boolean {
         if (event.deviceId != id || !event.isFromSource(InputDevice.SOURCE_KEYBOARD)) return false
         val scan = when (event.scanCode) {
@@ -84,8 +88,10 @@ internal class HeldKeys(private val pulse: (Int) -> Unit = {}) {
     internal fun update(scan: Int, action: Int, repeat: Int): Boolean {
         if (scan !in visibleScans) return false
         when (action) {
-            KeyEvent.ACTION_DOWN -> if (repeat == 0) {
+            KeyEvent.ACTION_DOWN -> if (repeat == 0 && scan !in down) {
                 down = down + scan
+                peak = maxOf(peak, down.size)
+                presses++
                 pulse(scan)
             }
             KeyEvent.ACTION_UP -> down = down - scan
@@ -96,7 +102,7 @@ internal class HeldKeys(private val pulse: (Int) -> Unit = {}) {
 }
 
 @Composable
-internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean, expanded: Boolean) {
+internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean, expanded: Boolean, pt: Boolean = true) {
     val activity = LocalContext.current as MainActivity
     val scope = rememberCoroutineScope()
     val flashing = remember(keyboard, active, compact) { mutableStateMapOf<Int, Job>() }
@@ -128,6 +134,18 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
         }
     }
     val board = if (compact) compactRows else fullRows
+    var expected by remember(held) { mutableStateOf(emptySet<Int>()) }
+    if (expanded && active) {
+        Text(if (pt) "Ghosting • toque nas teclas que pretende testar e segure a combinação no teclado físico."
+            else "Ghosting • tap the keys to test, then hold the combination on the physical keyboard.")
+        if (expected.isNotEmpty()) {
+            val missing = (expected - held.down).size
+            val extra = (held.down - expected).size
+            Text(if(pt) "Alvo ${expected.size}  ·  Ausentes $missing  ·  Extras $extra  ·  O Android também pode filtrar teclas."
+                else "Target ${expected.size}  ·  Missing $missing  ·  Extra $extra  ·  Android may also filter keys.")
+            LabelAction({expected=emptySet()}) {Text(if(pt) "Limpar alvo" else "Clear target")}
+        }
+    }
     val width = if (compact) 15f else 22.7f
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val unit = (maxWidth / width).coerceIn(if (expanded) 30.dp else 22.dp, 66.dp)
@@ -142,6 +160,7 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
                         val target = when {
                             flash -> colors.primary
                             pressed -> colors.tertiaryContainer
+                            k.scan in expected -> colors.secondaryContainer
                             else -> colors.surface
                         }
                         // The inactive Home diagram needs no per-key animation jobs.
@@ -153,7 +172,10 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
                             .size(unit * k.width, unit * k.height).padding(1.dp)
                             .background(background, shape)
                             .border(1.dp, colors.primary.copy(alpha = if (pressed) 1f else .45f), shape)
-                            .clickable { pulse(k.scan) }, contentAlignment = Alignment.Center) {
+                            .clickable {
+                                if (expanded && active) expected = if (k.scan in expected) expected-k.scan else expected+k.scan
+                                pulse(k.scan)
+                            }, contentAlignment = Alignment.Center) {
                             Text(k.label, color = when {
                                 flash -> colors.onPrimary
                                 pressed -> colors.onTertiaryContainer
@@ -168,14 +190,19 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
             Spacer(Modifier.width(unit * width))
         }
     }
-    if (active) Text("●  " + held.down.size, color = MaterialTheme.colorScheme.primary)
+    if (active) {
+        Text(if(pt) "Agora ${held.down.size}   ·   Pico ${held.peak}   ·   Pressões ${held.presses}"
+            else "Held ${held.down.size}   ·   Peak ${held.peak}   ·   Presses ${held.presses}")
+        LinearProgressIndicator(progress={held.down.size.toFloat()/maxOf(1,held.peak,expected.size)},
+            modifier=Modifier.fillMaxWidth())
+    }
 }
 
 @Composable
-internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, close: () -> Unit) {
+internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, initial: Int? = null, close: () -> Unit) {
     val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
-    var chosen by remember { mutableStateOf<Int?>(null) }
-    val keyboard = keyboards.find { it.id == chosen } ?: keyboards.singleOrNull()
+    var chosen by remember { mutableStateOf(initial) }
+    val keyboard = keyboards.find { it.id == chosen } ?: keyboards.singleOrNull()?.takeIf { chosen == null }
     val layout = keyboard?.layoutSize()
     var fallback by remember(keyboard) { mutableStateOf(LayoutSize.FULL) }
     BackHandler { close() }
@@ -201,7 +228,7 @@ internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, close: () -> Unit)
                     }
                 }
             }
-            TestBoard(keyboard, keyboard != null, (layout ?: fallback) == LayoutSize.COMPACT, true)
+            TestBoard(keyboard, keyboard != null, (layout ?: fallback) == LayoutSize.COMPACT, true, pt)
             Text(if (pt) "Toque ou pressione para piscar. Nada é salvo. Algumas teclas são reservadas pelo Android."
                 else "Tap or press to flash. Nothing is saved. Android reserves some keys.",
                 style = MaterialTheme.typography.bodySmall)

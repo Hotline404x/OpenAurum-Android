@@ -1,140 +1,189 @@
 package io.github.hotline404x.openaurum
 
 import android.content.Intent
+import android.hardware.usb.UsbDevice
+import android.os.SystemClock
 import android.provider.Settings
-import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-
-private enum class MeasureState { IDLE, STARTING, MOVING, EMPTY, FAILED }
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import io.github.hotline404x.openaurum.MouseCapture.Phase
 
 @Composable
-internal fun MouseDpi(inputs: List<Peripheral>, pt: Boolean, tick: Int) {
-    fun t(br: String, en: String) = if (pt) br else en
-    val context = LocalContext.current
-    val mice = inputs.filter { Role.MOUSE in it.roles && !matchesV60(it.vid, it.pid) }
-    var selected by remember { mutableStateOf<Int?>(null) }
-    val mouse = mice.firstOrNull { it.id == selected } ?: mice.firstOrNull()
-    val settings = remember { context.getSharedPreferences("settings", 0) }
-    val speed = remember(tick) {
-        runCatching { Settings.System.getInt(context.contentResolver, "pointer_speed") }.getOrNull()
-    }
-    if (mouse == null) {
-        Text(t("Conecte um mouse para medir o DPI.", "Connect a mouse to estimate DPI."))
-    } else {
-        if (mice.size > 1) mice.forEach { item ->
-            FilterChip(selected = item == mouse, onClick = { selected = item.id },
-                label = { Text(item.title(pt)) })
-        } else Text(mouse.title(pt))
-        key(mouse.id, mouse.vid, mouse.pid) {
-            var open by remember { mutableStateOf(false) }
-            var estimate by remember { mutableStateOf<Int?>(null) }
-            val pref = "dpiGoal_${mouse.vid}_${mouse.pid}"
-            var target by remember { mutableStateOf(settings.getString(pref, "").orEmpty()) }
-            val goal = dpiTarget(target)
-            estimate?.let { value ->
-                Text(t("Última estimativa", "Last estimate") + "  ·  $value DPI",
-                    style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                if (goal != null) {
-                    val diff = value - goal
-                    Text(when {
-                        diff > 0 -> t("$diff DPI acima da meta", "$diff DPI above target")
-                        diff < 0 -> t("${-diff} DPI abaixo da meta", "${-diff} DPI below target")
-                        else -> t("Na meta", "On target")
-                    })
-                }
-            }
-            Action({ open = true }) { Text(t("Medir DPI", "Measure DPI")) }
-            OutlinedTextField(value = target, onValueChange = { next ->
-                if (next.isEmpty() || dpiTarget(next) != null) {
-                    target = next
-                    settings.edit().putString(pref, next).apply()
-                }
-            }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                label = { Text(t("Meta de DPI (opcional)", "DPI target (optional)")) },
-                placeholder = { Text("800") })
-            Text(t("A meta serve para comparar. Para mudar o DPI do sensor, use o botão DPI do mouse, se houver, e meça novamente.",
-                "The target is for comparison. To change sensor DPI, use the mouse DPI button if available and measure again."))
-            if (open) key(mouse.id) {
-                DpiDialog(mouse, pt, { open = false }) { value ->
-                    estimate = value
-                    open = false
-                }
-            }
+internal fun MouseDpi(inputs: List<Peripheral>, devices: List<UsbDevice>, pt: Boolean, open: (Peripheral)->Unit) {
+    val items = remember(inputs, devices) { inventory(devices.map { it.info() }, inputs) }
+    if (items.none { it.mouse != null }) Text(if (pt) "Aguardando uma entrada de mouse do Android." else "Waiting for an Android mouse input.")
+    items.forEach { d ->
+        d.mouse?.let { mouse ->
+            Text(mouse.title(pt))
+            if (d.usb) Text(listOfNotNull(d.manufacturer, d.product).joinToString(" • ").ifBlank { "USB #${d.id}" })
+            Text(if (pt) "Testes e calibração • DPI interno indisponível" else "Tests and calibration • hardware DPI unavailable")
+            Action({ open(mouse) }) { Text(if (pt) "Testar mouse e medir DPI" else "Test mouse and measure DPI") }
         }
     }
-    HorizontalDivider()
-    Text(t("Velocidade do ponteiro", "Pointer speed") +
-        (speed?.let { "  ·  $it" } ?: ""), style = MaterialTheme.typography.titleMedium)
-    Text(t("No Android, procure “Velocidade do ponteiro”. Esse ajuste muda o cursor e mantém o DPI do sensor.",
-        "In Android settings, search for “Pointer speed”. This changes cursor speed while keeping sensor DPI."))
-    OutlineAction({
-        runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }.onFailure {
-            Toast.makeText(context, t("Abra as configurações do Android.", "Open Android settings."), Toast.LENGTH_SHORT).show()
-        }
-    }) { Text(t("Abrir ajustes do Android", "Open Android settings")) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DpiDialog(mouse: Peripheral, pt: Boolean, close: () -> Unit, measured: (Int) -> Unit) {
-    fun t(br: String, en: String) = if (pt) br else en
-    Dialog(onDismissRequest = close) {
-        var distance by remember { mutableIntStateOf(10) }
-        var state by remember { mutableStateOf(MeasureState.IDLE) }
-        val context = LocalContext.current
-        val capture = remember { MouseCapture(context) }
-        DisposableEffect(capture) {
-            capture.ready = { state = MeasureState.MOVING }
-            capture.result = { value ->
-                if (value == null) state = MeasureState.EMPTY else measured(value)
-            }
-            capture.interrupted = { state = MeasureState.FAILED }
-            onDispose { capture.stop() }
-        }
-        Surface(shape = MaterialTheme.shapes.large, tonalElevation = 6.dp) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(t("Medir DPI", "Measure DPI") + "  ·  " + mouse.name,
-                    style = MaterialTheme.typography.titleMedium)
-                AndroidView(factory = { capture }, modifier = Modifier.size(1.dp))
-                when (state) {
-                    MeasureState.STARTING -> Text(t("Aguardando o Android…", "Waiting for Android…"))
-                    MeasureState.MOVING -> {
-                        Text(t("Mova o mouse $distance cm em linha reta e clique com o botão esquerdo ou toque em Concluir.",
-                            "Move the mouse $distance cm in a straight line and left-click or tap Finish."))
-                        Action(capture::finish) { Text(t("Concluir", "Finish")) }
+internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, close: () -> Unit) {
+    fun t(br:String,en:String) = if(pt) br else en
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("settings",0) }
+    val focus = LocalFocusManager.current
+    val pref = "dpiGoal_${mouse.vid}_${mouse.pid}"
+    var goal by remember { mutableStateOf(prefs.getString(pref,"").orEmpty()) }
+    var cm by remember { mutableStateOf("10") }
+    var trials by remember { mutableStateOf(emptyList<Double>()) }
+    var calibrate by remember { mutableStateOf(false) }
+    val distance = centimeters(cm)
+    val phase = capture.phase
+    val running = capture.running
+    val stats = capture.stats
+    var screen by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf<Int?>(null) }
+    DisposableEffect(mouse.id) {
+        capture.reset(mouse.id)
+        onDispose { capture.reset() }
+    }
+    LaunchedEffect(phase) {
+        if (phase == Phase.DONE) capture.reading?.let { trials = (trials + it).takeLast(5) }
+    }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        speed = runCatching { Settings.System.getInt(ctx.contentResolver, "pointer_speed") }.getOrNull()
+        onPauseOrDispose { if(capture.running) capture.stop(Phase.LOST) }
+    }
+    BackHandler { if(running) capture.stop() else close() }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        BoxWithConstraints(Modifier.safeDrawingPadding().imePadding().padding(12.dp)) {
+            val split = maxWidth >= 580.dp && maxWidth > maxHeight
+            @Composable fun Instrument() {
+                if(!running) Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton({ if(running) capture.stop() else close() }) { Text(t("Voltar", "Back")) }
+                    Text(mouse.name + "  #${mouse.id}", style=MaterialTheme.typography.titleMedium)
+                }
+                if(!running) Text("Peripheral Lab • Mouse",color=MaterialTheme.colorScheme.primary)
+                if (!running) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!calibrate,{ calibrate=false; capture.reset(mouse.id) },{Text(t("Atividade","Activity"))})
+                    FilterChip(calibrate,{ calibrate=true; capture.reset(mouse.id) },{Text(t("Calibrar DPI","Calibrate DPI"))})
+                }
+                if (running) {
+                    Text(when {
+                        phase==Phase.WAITING -> t("Aguardando captura…","Waiting for capture…")
+                        calibrate -> t("Mova $cm cm em linha reta e clique à esquerda.", "Move $cm cm straight, then left-click.")
+                        else -> t("Teste ativo. Toque em Parar ou use Esc para parar.", "Testing. Tap Stop or press Esc to stop.")
+                    })
+                    Row {
+                        if(calibrate && phase==Phase.RELATIVE) Action(capture::finish) { Text(t("Concluir","Finish")) }
+                        TextButton({ capture.stop() }) { Text(if(calibrate) t("Cancelar","Cancel") else t("Parar","Stop")) }
                     }
-                    else -> {
-                        if (state == MeasureState.EMPTY) Text(t("Sem deslocamento do mouse escolhido. Tente novamente.",
-                            "No movement from the selected mouse. Try again."), color = MaterialTheme.colorScheme.error)
-                        if (state == MeasureState.FAILED) Text(t("Captura interrompida ou indisponível. Tente novamente.",
-                            "Capture interrupted or unavailable. Try again."), color = MaterialTheme.colorScheme.error)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(5, 10, 20).forEach { cm ->
-                                FilterChip(distance == cm, { distance = cm }, { Text("$cm cm") })
-                            }
-                        }
-                        Text(t("Marque $distance cm com uma régua. Posicione o mouse no início. Ao tocar em Iniciar, o cursor some por até 30 s. A medição é aproximada.",
-                            "Mark $distance cm with a ruler. Position your mouse at the start. Tapping Start hides the cursor for up to 30 s. This is an estimate."))
+                } else {
+                    if (phase==Phase.INVALID) Text(t("Movimento insuficiente ou retorno excessivo. Repita em linha reta.","Too little movement or too much backtracking. Retry in a straight line."))
+                    if (phase==Phase.LOST || phase==Phase.FAILED) Text(t("Captura interrompida ou recusada. O teste em tela ainda pode funcionar.", "Capture lost or denied. Screen testing may still work."))
+                    if (calibrate) {
+                        OutlinedTextField(cm,{ if(it.length<=7) { cm=it; trials=emptyList() } },
+                            label={Text(t("Distância em cm • 1 a 200","Distance in cm • 1 to 200"))},singleLine=true,
+                            isError=distance==null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        Text(t("Use uma régua. Deixe o mouse na primeira marca e inicie pelo toque. Espere o cursor sumir. Termine em até 30 s.",
+                            "Use a ruler. Place the mouse at the first mark and tap Start. Wait until the cursor hides. Finish within 30 s."))
+                    }
+                    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         Action({
-                            state = MeasureState.STARTING
-                            capture.start(mouse.id, distance)
-                        }) { Text(t("Iniciar", "Start")) }
+                            focus.clearFocus()
+                            screen=false
+                            capture.start(mouse, if(calibrate) distance else null)
+                        },enabled=!calibrate || distance!=null) { Text(if(calibrate) t("Medir DPI","Measure DPI") else t("Capturar mouse","Capture mouse")) }
+                        if(!calibrate) OutlineAction({ screen=true; capture.start(mouse, screen=true) }) {
+                            Text(t("Teste em tela","Screen test"))
+                        }
+                        LabelAction({ trials=emptyList(); capture.reset(mouse.id) }) { Text(t("Zerar","Reset")) }
+                    }
+                    if (!calibrate) Text(t("Captura oculta o cursor por até 2 min. O teste em tela usa pixels e a velocidade do Android. Saia por toque, Esc ou Voltar.",
+                        "Capture hides the pointer for up to 2 min. Screen mode uses pixels and Android speed. Exit by touch, Esc or Back."))
+                }
+                LiveMouse(capture,stats,pt,screen,true)
+            }
+            @Composable fun Readings() {
+                if (!calibrate) {
+                    LiveMouse(capture, stats, pt, screen,false)
+                    Text(t("Pares rápidos no mesmo botão (até 80 ms) podem ser intencionais. Pausas de 80–499 ms após movimento rápido podem ser normais. Eventos/s são entregas do Android, não o polling físico.",
+                        "Same-button pairs within 80 ms may be intentional. Gaps of 80–499 ms after rapid input may be pauses. Events/s measures Android delivery, not hardware polling."))
+                } else {
+                    Text(t("DPI estimado","Estimated DPI"), style=MaterialTheme.typography.titleLarge)
+                    val result = distance?.let { summarize(trials,it) }
+                    Text(result?.let { "≈ ${it.dpi} ± ${it.margin} DPI  •  ${it.runs}/5" } ?: "—",
+                        style=MaterialTheme.typography.headlineSmall, color=MaterialTheme.colorScheme.primary)
+                    if (result!=null && dpiTarget(goal)!=null) Text(t("Diferença para a meta", "Difference from target")+" • ${result.dpi-goal.toInt()} DPI")
+                    Text(t("Média das últimas 5 passadas. A margem combina o maior desvio observado e ±1 mm na régua. Repita 3 vezes. Processamento do Android, aceleração residual e perda de eventos podem aumentar o erro.",
+                        "Average of up to 5 passes. Margin uses maximum deviation and ±1 mm on the ruler. Repeat 3 times. Android processing, residual acceleration and dropped events may add error."))
+                    Text(t("Sensor • leitura e gravação de DPI não suportadas neste modelo. Use o botão físico, se houver. A meta é só para comparação.",
+                        "Sensor • hardware DPI read/write unsupported for this model. Use the physical button if available. The target is for comparison only."))
+                    if (!running) {
+                        OutlinedTextField(goal,{ if(it.isEmpty() || dpiTarget(it)!=null) { goal=it; prefs.edit().putString(pref,it).apply() } },
+                            label={Text(t("Meta personalizada • DPI","Custom target • DPI"))}, singleLine=true,
+                            keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+                        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            for (n in listOf(400,800,1200,1600,2400,3200)) FilterChip(goal==n.toString(),{
+                                goal=n.toString(); prefs.edit().putString(pref,goal).apply()
+                            },{Text(n.toString())})
+                        }
                     }
                 }
-                LabelAction(close) { Text(t("Cancelar", "Cancel")) }
+                if(!running) {
+                    Text(t("Sensibilidade do Android", "Android pointer setting")+" • "+(speed?.toString() ?: "—"))
+                    OutlineAction({ runCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS)) } }) {
+                        Text(t("Abrir ajustes do Android","Open Android settings"))
+                    }
+                }
             }
+            val pane = Modifier.fillMaxHeight().verticalScroll(rememberScrollState())
+            val gap=Arrangement.spacedBy(9.dp)
+            if(split) Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(18.dp)) {
+                Column(pane.weight(1f),verticalArrangement=gap){ Instrument() }
+                Column(Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=gap){ Readings() }
+            } else Column(pane.fillMaxWidth(),verticalArrangement=gap){ Instrument(); Readings() }
         }
+    }
+}
+
+@Composable
+private fun LiveMouse(capture:MouseCapture, s:MouseStats, pt:Boolean, pixels:Boolean, art:Boolean) {
+    fun t(br:String,en:String) = if(pt) br else en
+    var now by remember(s) { mutableLongStateOf(SystemClock.uptimeMillis()) }
+    LaunchedEffect(capture.running,s) {
+        while(capture.running) {
+            now=SystemClock.uptimeMillis()
+            if (now-s.last < 320) withFrameNanos { } else delay(50L)
+        }
+        now=SystemClock.uptimeMillis()
+    }
+    if (art) {
+        MouseArt(s,if(capture.running) now else now+350,Modifier.fillMaxWidth().height(218.dp))
+        Text(t("Laterais • frente em cima, voltar embaixo. O botão de DPI interno não é identificado.",
+            "Sides • forward above, back below. An internal DPI switch cannot be identified."))
+    } else {
+        Text(t("Cliques","Clicks")+"  ${s.clicks}   •   ${s.cps(now)} CPS", style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
+        Text(t("Esq. / Dir. / Meio / Voltar / Avançar","Left / Right / Middle / Back / Forward"))
+        Text((0..4).joinToString("   /   "){s.counts[it].toString()})
+        for (i in 5..31) if(s.seen and (1 shl i)!=0) Text(t("Extra","Extra")+" ${i+1} • ${s.counts[i]}")
+        Text(t("Pares rápidos","Fast pairs")+"  ${s.quickPairs}   •   "+t("Pausas","Gaps")+"  ${s.gaps}")
+        Text("Scroll   ↑ ${s.up}   ↓ ${s.down}   ↔ ${s.side}")
+        Text("${s.rate(now)} "+t("eventos/s", "events/s")+"   •   ${s.moves(now)} "+t("amostras/s","samples/s"))
+        val units = if(pixels) "px" else t("contagens","counts")
+        val velocity = (0..4).sumOf { s.level(now,it).toDouble() } * 10
+        Text(t("Movimento","Motion")+" • ${velocity.roundToInt()} $units/s")
+        MousePlot(s,now,false)
+        Text(t("Trajetória recente","Recent path"))
+        MousePlot(s,now,true)
     }
 }

@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.3.11-optimized
+          name: OpenAurum-Android-0.4.0-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/mouse-dpi' && github.event.created
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/peripheral-lab' && github.event.created
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -83,19 +83,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.3.11-optimized
+          name: OpenAurum-Android-0.4.0-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=OpenAurum-Android-0.3.11-optimized.apk
+          apk=OpenAurum-Android-0.4.0-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.3.11-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.3.11 beta 1" \
-            --notes "Efeitos em português e inglês, Giro de uma cor só na prévia e estimativa do DPI por distância. Sem gravação de DPI no mouse. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.4.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.4.0 beta 1" \
+            --notes "Peripheral Lab com mouse interativo, estimativa de DPI, teclas simultâneas, perfis, gradientes, temas e backup JSON. O M348 não tem protocolo verificado para ler ou gravar DPI. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.3.11-optimized
+          name: OpenAurum-Android-0.4.0-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu

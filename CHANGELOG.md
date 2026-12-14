@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Corrigida a captura do mouse em janela focada. Testes de botões, scroll, direção, trajetória, CPS, pausas e eventos Android.
+- Calibração relativa de DPI com repetição e margem. O M348 continua sem acesso direto ao sensor.
+- Central de dispositivos e painel com último envio completo. Teste de combinação de teclas com pico, faltas e extras.
+- Oito perfis prontos, duplicação, renomeação, paleta, regiões e gradiente estático por tecla.
+- Cinco temas, destaque, gradiente, efeito de vidro e backup com validação. Transporte RGB do V60 preservado.
+
 ## 0.3.11
 
 - Nomes e explicações dos 17 modos em português. Velocidade lenta, média ou rápida.

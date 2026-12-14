@@ -79,10 +79,11 @@ internal fun LaunchArtwork(onFinish: () -> Unit) {
 
 internal fun Modifier.arrive(window: Boolean = false): Modifier = composed {
     if (!LocalMotion.current) return@composed this
+    val amount = LocalStyle.current.motion/100f
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(if (window) 210 else 175)) }
     graphicsLayer {
-        val remaining = 1f - progress.value
+        val remaining = (1f - progress.value) * amount
         alpha = 1f - remaining * if (window) 1f else .45f
         translationY = remaining * 8.dp.toPx()
         scaleX = 1f - remaining * if (window) .06f else .012f
@@ -93,9 +94,10 @@ internal fun Modifier.arrive(window: Boolean = false): Modifier = composed {
 // A short translation with no initial transparency or overlapping outgoing page.
 internal fun Modifier.pageEntrance(): Modifier = composed {
     if (!LocalMotion.current) return@composed this
+    val amount = LocalStyle.current.motion/100f
     val offset = remember { Animatable(1f) }
     LaunchedEffect(Unit) { offset.animateTo(0f, tween(80, easing = LinearOutSlowInEasing)) }
-    graphicsLayer { translationX = offset.value * 5.dp.toPx() }
+    graphicsLayer { translationX = offset.value * amount * 5.dp.toPx() }
 }
 
 internal enum class ActionStyle { Solid, Outline, Text }
@@ -107,7 +109,7 @@ internal fun Action(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val size by animateFloatAsState(if (LocalMotion.current && pressed) .96f else 1f,
+    val size by animateFloatAsState(if (LocalMotion.current && pressed) 1f - LocalStyle.current.motion*.0004f else 1f,
         tween(if (pressed) 70 else 150), label = "press")
     val surface = modifier.graphicsLayer { scaleX = size; scaleY = size }
     when (style) {
