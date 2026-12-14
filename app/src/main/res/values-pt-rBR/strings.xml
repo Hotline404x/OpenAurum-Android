@@ -44,4 +44,9 @@
     <string name="timeout">O teclado não respondeu ao comando</string>
     <string name="error_log">Erro: %1$s</string>
     <string name="mode_mismatch">O teclado respondeu, mas o modo ativo é %1$s.</string>
+    <string name="hex_label">Código HEX</string>
+    <string name="hex_help">Digite 6 ou 8 dígitos de 0 a 9 e A a F.</string>
+    <string name="hex_formats">#RRGGBB ou #AARRGGBB</string>
+    <string name="hex_alpha">O teclado usa %1$s e ignora a transparência.</string>
+    <string name="hex_choose">Usar cor</string>
 </resources>

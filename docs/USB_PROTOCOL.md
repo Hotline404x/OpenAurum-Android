@@ -96,3 +96,7 @@ Shizuku via ADB não assegura o acesso hidraw ou a retirada de um driver. A auto
 ### Verificação do software oficial em 0.3.9
 
 A [análise estática do programa 1.1.0](PICHAU_V60.md) confirma o uso de Output e Input de 64 bytes com ID zero no WebHID. O APK mantém o transporte e os vetores do OpenAurum original. Uma recusa da reserva antecede o envio HID. A tela oferece a confirmação de leitura e guarda o resultado exclusivo separado. O controle e a interface só liberam gravação depois da leitura bem-sucedida de 06 05 e 06 0A para a mesma conexão. Um erro, a demonstração ou a troca de conexão invalidam a leitura.
+
+### Entrada HEX em 0.3.10
+
+O seletor HEX trabalha localmente com RGB de 24 bits. O alfa de AARRGGBB é descartado. Digitar, colar ou confirmar a cor não inicia transferências. A gravação usa a ação já existente após leitura do V60, com o mesmo protocolo.

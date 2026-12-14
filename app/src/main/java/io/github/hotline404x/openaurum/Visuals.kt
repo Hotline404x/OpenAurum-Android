@@ -6,6 +6,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
@@ -124,11 +127,22 @@ private fun ChannelControls(modifier: Modifier, light: Lighting, preview: State<
         }
     }
     Column(modifier.graphicsLayer()) {
-        Spacer(Modifier.fillMaxWidth().height(40.dp).drawBehind {
-            drawRoundRect(rgb(preview.value ?: light.color), cornerRadius = CornerRadius(10.dp.toPx()))
-        })
-        Text("#" + light.color.toString(16).padStart(6, '0').uppercase(),
-            Modifier.fillMaxWidth().readout(-1))
+        var editing by remember { mutableStateOf(false) }
+        val label = stringResource(R.string.hex_label)
+        Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { editing = true }) {
+            Spacer(Modifier.fillMaxWidth().height(40.dp).drawBehind {
+                drawRoundRect(rgb(preview.value ?: light.color), cornerRadius = CornerRadius(10.dp.toPx()))
+            })
+            Row(Modifier.fillMaxWidth().heightIn(min = 32.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(hexColor(light.color), Modifier.weight(1f).readout(-1))
+                Icon(Icons.Default.Edit, label, Modifier.size(18.dp), tint = accent)
+            }
+        }
+        if (editing) HexEditor(light.color, dismiss = { editing = false }) { color ->
+            editing = false
+            update(light.copy(color = color))
+        }
         for ((index, shift) in listOf(16, 8, 0).withIndex()) {
             val value = light.color shr shift and 255
             Text("RGB"[index] + " " + value, Modifier.fillMaxWidth().readout(shift))
