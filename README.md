@@ -1,18 +1,18 @@
 # OpenAurum Android
 
-Versão 0.3.4 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.3.5 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
 
 ## Uso pelo celular
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.3.4-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.3.5-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Início, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
 ## Primeiro teste USB
 
 1. Desative Demonstração. Conecte o V60 por OTG, abra Início e toque em Procurar novamente. Confira 36AE:FE9C.
-2. Conceda a permissão e toque em Ler informações do teclado. Confira o firmware no registro. Se falhar, envie o diagnóstico antes de gravar.
-3. Escolha Static em Iluminação, defina verde e brilho máximo e confirme Aplicar no teclado. A gravação é persistente. Verifique a luz e teste a digitação em outro aplicativo.
+2. No topo de Iluminação, toque em **Autorizar USB e testar V60** e aceite no Android. Se já autorizou, toque em **Testar conexão • somente leitura**. Espere o firmware e o modo. Se falhar, envie o diagnóstico antes de gravar.
+3. Escolha Static em Iluminação, desative Multicolorido, defina verde e brilho máximo e confirme Aplicar no teclado. A gravação é persistente. Verifique a luz e teste a digitação em outro aplicativo.
 4. Em Configurações, copie ou compartilhe o relatório, ou salve em TXT ou JSON. Ele inclui modelos, interfaces, endpoints e pacotes de configuração. Revise antes de enviar.
 5. Desconecte e reconecte. Anote a versão do Android e se a permissão voltou a ser solicitada.
 
@@ -29,7 +29,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.3.4 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.3.5 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
@@ -49,7 +49,7 @@ base64 -w 0 openaurum-release.jks > openaurum-keystore-base64.txt
 
 Use openaurum como AURUM_KEY_ALIAS e as senhas escolhidas nos outros segredos. Confira se a versão do OpenJDK disponível no Termux possui esse nome de pacote. Guarde uma cópia segura da keystore fora do celular antes de publicar qualquer versão.
 
-## Teclados e hubs na versão 0.3.4
+## Teclados e hubs na versão 0.3.5
 
 Em Configurações, use Escala da interface. Desative Automática para ajustar de 70% a 130%. Solte o controle para salvar. Em paisagem, a navegação fica à esquerda e há dois painéis com rolagem independente quando a largura útil permite.
 
@@ -57,7 +57,7 @@ Em Início, confira USB e Entradas do Android. O mesmo aparelho pode constar nas
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow da criação da branch codex/fast-preview prepara a prévia v0.3.4-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow da criação da branch codex/v60-connection prepara a prévia v0.3.5-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 
@@ -78,3 +78,9 @@ O APK de teste distribuído usa a variante optimized, com R8, depuração desati
 A troca de abas mostra a nova página imediatamente e usa uma translação curta, sem desenhar a anterior em paralelo. Durante o arraste, as cores do V60 e as legendas ficam em camadas separadas. O disco, o marcador e os valores dos canais também evitam trabalho repetido de layout. Ao soltar, os controles Material continuam disponíveis para ajustes individuais.
 
 Compare com a 0.3.3 no mesmo aparelho e com a mesma escala. Arraste em círculos em Static, teste cada controle RGB depois de soltar, alterne rapidamente entre Início, Iluminação, Teclado e Configurações e confira a seleção de teclas após deslizar horizontalmente. O tamanho do APK não mede o tempo de quadro.
+
+## Diagnóstico do V60 na versão 0.3.5
+
+Ver o nome e o VID/PID comprova a enumeração USB. O Android precisa autorizar o aplicativo e disponibilizar a interface 2 para que a iluminação funcione. O teste de conexão só lê informações. Escolher uma cor altera a prévia. Para gravar, use **Aplicar no teclado** no topo de Iluminação ou Teclado e confirme. Depois do eco dos ajustes, o app consulta qual modo o V60 informa como ativo. Essa confirmação não mede a cor dos LEDs.
+
+Se a permissão não aparecer, confira Demonstração, reconecte o teclado e tente o botão de autorização novamente. Se a interface estiver ocupada, não insista em gravações. Salve o TXT de Configurações → Diagnóstico. Se possível, faça um segundo teste somente de leitura com o teclado direto no adaptador OTG. Compare o firmware, o modo e a mensagem de erro.

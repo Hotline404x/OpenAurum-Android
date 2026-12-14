@@ -43,4 +43,5 @@
     <string name="write_failed">Falha ou envio USB incompleto: %1$d bytes</string>
     <string name="timeout">O teclado não respondeu ao comando</string>
     <string name="error_log">Erro: %1$s</string>
+    <string name="mode_mismatch">O teclado respondeu, mas o modo ativo é %1$s.</string>
 </resources>

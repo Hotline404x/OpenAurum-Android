@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5
+
+- Autorização USB no topo e teste de conexão sem gravação.
+- Transporte de interrupção com UsbRequest e leitura do modo após aplicar.
+- Estados distintos de detecção, permissão, resposta e erro.
+
 ## 0.3.4
 
 - Navegação com uma única página ativa e transição de 80 ms.

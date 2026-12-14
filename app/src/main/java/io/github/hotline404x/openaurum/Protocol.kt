@@ -13,6 +13,7 @@ object Protocol {
     const val INTERFACE_ID = 2
 
     fun info(): ByteArray = report(0x06, 0x05)
+    fun currentMode(): ByteArray = report(0x06, 0x0a)
     fun storedStatic(): ByteArray = report(0x06, 0x16, 0, 0, 0, 1, 0, 1)
 
     fun staticColor(settings: ByteArray, red: Int, green: Int, blue: Int): ByteArray {

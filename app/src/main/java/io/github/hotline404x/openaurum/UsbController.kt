@@ -9,8 +9,10 @@ import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbEndpoint
-import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
+import android.hardware.usb.UsbRequest
+import java.nio.ByteBuffer
+import java.util.concurrent.TimeoutException
 import android.os.Build
 import android.os.Parcelable
 import androidx.core.content.ContextCompat
@@ -26,6 +28,12 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private val entries = ArrayDeque<String>()
     private val actionPermission = "${context.packageName}.USB_PERMISSION"
     private var pendingDevice: String? = null
+    private var requestId = 0
+    val requesting: Boolean get() = pendingDevice != null
+    @Volatile var firmware: Int? = null
+        private set
+    @Volatile var activeMode: Int? = null
+        private set
     @Volatile private var generation = 0
     @Volatile var busy = false
         private set
@@ -40,6 +48,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     fun demo(enabled: Boolean) {
         if (busy) return
+        if (enabled) pendingDevice = null
         demo = enabled
         changed()
     }
@@ -49,7 +58,28 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         changed()
     }
 
+    fun resumePermission() {
+        val pending = pendingDevice ?: return
+        val current = aurum ?: return
+        if (current.deviceName == pending && usb.hasPermission(current)) finishPermission()
+    }
+
+    private fun finishPermission() {
+        val pending = pendingDevice ?: return
+        pendingDevice = null
+        val current = aurum
+        if (current == null || current.deviceName != pending || demo) {
+            record(context.getString(R.string.disconnected_log))
+            return
+        }
+        // Android's actual grant for the currently connected V60 is authoritative.
+        denied = !usb.hasPermission(current)
+        record(context.getString(if (denied) R.string.permission_denied else R.string.permission_granted))
+        if (!denied) readInfo()
+    }
+
     fun refresh() {
+        resumePermission()
         record("Android API " + Build.VERSION.SDK_INT + " • USB: " + devices.size)
         changed()
     }
@@ -77,6 +107,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
             denied = false
             failure = null
             applied = null
+            firmware = null
+            activeMode = null
             pendingDevice = null
         }
         handler.removeCallbacks(settle)
@@ -89,13 +121,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
             val device = intent.device()
             when (intent.action) {
                 actionPermission -> {
-                    if (device == null || device.deviceName != pendingDevice) return
-                    pendingDevice = null
-                    val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) &&
-                        usb.hasPermission(device)
-                    denied = !granted
-                    record(if (granted) context.getString(R.string.permission_granted) else context.getString(R.string.permission_denied))
-                    changed()
+                    if (intent.getIntExtra("requestId", -1) == requestId) finishPermission()
                 }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     topologyChanged(device)
@@ -125,13 +151,18 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     fun requestPermission() {
         if (demo || busy) return
         val device = aurum ?: return record(context.getString(R.string.no_keyboard))
-        if (usb.hasPermission(device)) return record(context.getString(R.string.permission_granted))
+        if (usb.hasPermission(device)) {
+            pendingDevice = null
+            return readInfo()
+        }
+        failure = null
+        denied = false
         pendingDevice = device.deviceName
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-        val intent = Intent(actionPermission).setPackage(context.packageName)
+        requestId++
+        val intent = Intent(actionPermission).setPackage(context.packageName).putExtra("requestId", requestId)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT
         try {
-            usb.requestPermission(device, PendingIntent.getBroadcast(context, 0, intent, flags))
+            usb.requestPermission(device, PendingIntent.getBroadcast(context, requestId, intent, flags))
         } catch (e: Exception) {
             pendingDevice = null
             failure = e.javaClass.simpleName
@@ -161,23 +192,34 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     fun readInfo() = execute { session ->
-        val reply = session.command(Protocol.info(), 0x05)
-        require(reply.size >= 19) { context.getString(R.string.short_response) }
-        val firmware = (reply[9].toInt() and 255) or ((reply[10].toInt() and 255) shl 8)
-        record(context.getString(R.string.firmware_log, firmware))
+        val version = readFirmware(session::command)
+        val mode = confirmedMode(session::command)
+        session.checkConnected()
+        firmware = version
+        activeMode = mode
+        if (applied?.mode != mode) applied = null
+        record(context.getString(R.string.firmware_log, version) + " • " + modes[mode])
     }
 
     fun apply(light: Lighting) = execute { session ->
         applied = null
+        activeMode = null
         LightingSession(session::command).apply(light)
-        applied = light
         record("ACK • " + modes[light.mode])
+        val mode = confirmedMode(session::command)
+        session.checkConnected()
+        activeMode = mode
+        check(mode == light.mode) { context.getString(R.string.mode_mismatch, modes[mode]) }
+        applied = light
+        record("ACK + 06 0A • " + modes[mode])
     }
 
     private fun execute(operation: (Session) -> Unit) {
         val device = aurum ?: return record(context.getString(R.string.no_keyboard))
         if (!usb.hasPermission(device)) return record(context.getString(R.string.need_permission))
         if (demo || busy) return
+        pendingDevice = null
+        denied = false
         busy = true
         failure = null
         changed()
@@ -197,11 +239,13 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                     ?: error(context.getString(R.string.endpoint_missing))
                 val output = endpoints.singleOrNull { it.direction == UsbConstants.USB_DIR_OUT }
                     ?: error(context.getString(R.string.endpoint_missing))
+                record("HID #${iface.id} • INT OUT 0x%02X / IN 0x%02X".format(output.address, input.address))
                 val connection = usb.openDevice(device) ?: error(context.getString(R.string.open_failed))
                 try {
                     check(connection.claimInterface(iface, false)) { context.getString(R.string.claim_failed) }
                     try {
-                        operation(Session(connection, iface, input, output, expectedGeneration))
+                        record("HID #${iface.id} • claim OK")
+                        operation(Session(connection, input, output, expectedGeneration))
                     } finally {
                         connection.releaseInterface(iface)
                     }
@@ -221,31 +265,71 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     private inner class Session(
         val connection: UsbDeviceConnection,
-        val iface: UsbInterface,
         val input: UsbEndpoint,
         val output: UsbEndpoint,
         val expectedGeneration: Int,
     ) {
+        fun checkConnected() {
+            check(generation == expectedGeneration && !demo) { context.getString(R.string.disconnected_log) }
+        }
+
+        // Android USB Host uses asynchronous UsbRequest for interrupt endpoints.
+        // One request at a time on this private connection. Never claim boot HID.
+        private fun transfer(endpoint: UsbEndpoint, buffer: ByteBuffer): Int {
+            checkConnected()
+            val request = UsbRequest()
+            val tag = "INT 0x%02X".format(endpoint.address)
+            try {
+                check(request.initialize(connection, endpoint)) { "$tag initialize" }
+                check(request.queue(buffer)) { "$tag queue" }
+                try {
+                    check(connection.requestWait(500L) === request) { "$tag requestWait" }
+                } catch (e: TimeoutException) {
+                    request.cancel()
+                    // Drain cancellation before reusing the connection. Never resend a write.
+                    val drained = try { connection.requestWait(500L) === request }
+                        catch (_: TimeoutException) { false }
+                    if (drained && endpoint.direction == UsbConstants.USB_DIR_IN) return -1
+                    error("$tag • " + context.getString(R.string.timeout))
+                }
+                checkConnected()
+                return buffer.position()
+            } finally {
+                request.close()
+            }
+        }
+
         fun command(packet: ByteArray, expected: Int): ByteArray {
-            // USB endpoint data has 64 bytes; the hidraw-only report-ID prefix is not transmitted.
-            repeat(if (expected == 11 || expected == 20) 1 else 3) { attempt ->
-                check(generation == expectedGeneration) { context.getString(R.string.disconnected_log) }
-                record("OUT [${attempt + 1}] ${packet.hex()}")
-                val sent = connection.bulkTransfer(output, packet, packet.size, 500)
+            require(packet.size == Protocol.REPORT_SIZE)
+            val attempts = if (expected == 0x0b || expected == 0x14) 1 else 3
+            val outBuffer = ByteBuffer.allocateDirect(Protocol.REPORT_SIZE)
+            val inBuffer = ByteBuffer.allocateDirect(Protocol.REPORT_SIZE)
+            repeat(attempts) { attempt ->
+                checkConnected()
+                outBuffer.clear()
+                outBuffer.put(packet)
+                outBuffer.flip()
+                val sent = transfer(output, outBuffer)
                 check(sent == packet.size) { context.getString(R.string.write_failed, sent) }
+                record("OUT [${attempt + 1}] ${packet.hex()}")
                 for (read in 1..8) {
-                    val buffer = ByteArray(Protocol.REPORT_SIZE)
-                    val count = connection.bulkTransfer(input, buffer, buffer.size, 500)
-                    if (count <= 0) break
-                    val reply = buffer.copyOf(count)
+                    inBuffer.clear()
+                    val count = transfer(input, inBuffer)
+                    if (count <= 0) {
+                        record("INT IN • 06 %02X • %d bytes".format(expected, count))
+                        break
+                    }
+                    inBuffer.flip()
+                    val reply = ByteArray(count)
+                    inBuffer.get(reply)
                     if (Protocol.matches(reply, expected)) {
-                        check(expectedGeneration == generation) { context.getString(R.string.disconnected_log) }
                         record("IN  ${reply.hex()}")
                         return reply
                     }
+                    record("INT IN • $count bytes • unexpected response")
                 }
             }
-            error(context.getString(R.string.timeout))
+            error(context.getString(R.string.timeout) + " • 06 %02X".format(expected))
         }
     }
 

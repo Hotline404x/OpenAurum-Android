@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    override fun onResume() { super.onResume(); active = true; tick++ }
+    override fun onResume() { super.onResume(); active = true; usb.resumePermission(); tick++ }
     override fun onDestroy() { usb.close(); super.onDestroy() }
 }
 
@@ -133,20 +133,32 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     val target = devices.singleOrNull { it.isV60() }
     val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
     val keyboard = keyboards.singleOrNull()
-    val layout = keyboard?.layoutSize() ?: if (keyboards.isEmpty() && target != null) LayoutSize.COMPACT else null
-    val keyboardTitle = (if (pt) "Teclado" else "Keyboard") + (layout?.let { " " + it.percent } ?: "")
+    val layout = if (target != null) LayoutSize.COMPACT else keyboard?.layoutSize()
+    val keyboardTitle = if (target != null) "Aurum V60 • 60%" else
+        (if (pt) "Teclado" else "Keyboard") + (layout?.let { " " + it.percent } ?: "")
     val granted = remember(tick, target) { target != null && usb.hasPermission(target) }
+    val link = linkState(usb.demo, granted, usb.requesting, usb.denied, usb.busy,
+        usb.failure != null, usb.firmware != null, usb.applied == light)
     val status = when {
         devices.count { it.isV60() } > 1 -> t("Conecte apenas um V60", "Connect just one V60")
-        target == null && keyboard != null -> keyboard.name + t(" • Entrada Android", " • Android input")
-        target == null && keyboards.size > 1 -> t("Vários teclados detectados", "Multiple keyboards detected")
+        target != null -> when (link) {
+            LinkState.DEMO -> t("V60 detectado • demonstração ativa", "V60 detected • demo enabled")
+            LinkState.DETECTED -> t("V60 detectado • autorize o USB", "V60 detected • authorize USB")
+            LinkState.REQUESTING -> t("Confirme a permissão no Android", "Confirm permission in Android")
+            LinkState.DENIED -> t("V60 detectado • permissão negada", "V60 detected • permission denied")
+            LinkState.AUTHORIZED -> t("USB autorizado • teste a conexão", "USB authorized • test connection")
+            LinkState.BUSY -> t("Comunicando com o V60…", "Communicating with V60…")
+            LinkState.FAILED -> t("USB autorizado • falha de comunicação", "USB authorized • communication failed")
+            LinkState.VERIFIED -> t("V60 respondeu • firmware ", "V60 responded • firmware ") + usb.firmware
+            LinkState.APPLIED -> t("V60 confirmou o modo ", "V60 confirmed mode ") + modes[light.mode]
+        }
+        keyboard != null -> keyboard.name + t(" • Entrada Android", " • Android input")
+        keyboards.size > 1 -> t("Vários teclados detectados", "Multiple keyboards detected")
         devices.isEmpty() -> t("Nenhum USB visível", "No USB devices visible")
-        target == null -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
-        usb.denied && !granted -> t("Permissão negada", "Permission denied")
-        !granted -> t("Aguardando permissão", "Permission required")
-        usb.failure != null -> t("Falha de comunicação", "Communication failed")
-        usb.busy -> t("Comunicando…", "Working…")
-        else -> t("V60 conectado", "V60 connected")
+        else -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
+    }
+    LaunchedEffect(target?.deviceName, granted, usb.demo) {
+        if (dialog == "apply" && (!granted || usb.demo)) dialog = ""
     }
     val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações")
         else listOf("Home", "Lighting", "Keyboard", "Profiles", "Settings")
@@ -235,10 +247,10 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     }
                                 }
                                 if (page == 0 && keyboard != null) {
-                                    Panel(keyboardTitle + "  ·  ABNT2") {
+                                    Panel((keyboard.layoutSize()?.percent ?: keyboard.name) + "  ·  ABNT2") {
                                         var live by remember(keyboard, tab) { mutableStateOf(false) }
-                                        if (layout != null) {
-                                            TestBoard(keyboard, live && tab == 0, layout == LayoutSize.COMPACT, false)
+                                        if (keyboard.layoutSize() != null) {
+                                            TestBoard(keyboard, live && tab == 0, keyboard.layoutSize() == LayoutSize.COMPACT, false)
                                             OutlineAction({ live = !live }) {
                                                 Text(if (live) t("Encerrar teste", "Stop test")
                                                     else t("Testar teclas aqui", "Test keys here"))
@@ -256,7 +268,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         @Composable fun ProfileStatus() {
                                             val previewing by remember { derivedStateOf { wheelPreview.value != null } }
                                             Text(t("Perfil", "Profile") + " • " + (active?.takeUnless { previewing } ?: t("Rascunho", "Draft")))
-                                            Text(if (usb.applied == light && !previewing && !usb.demo) t("Última gravação confirmada", "Last write confirmed")
+                                            Text(if (link == LinkState.APPLIED && target != null && !previewing) t("Última gravação confirmada", "Last write confirmed")
                                                 else t("Prévia aproximada • sem envio automático", "Approximate preview • no auto-send"))
                                         }
                                         ProfileStatus()
@@ -279,21 +291,56 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 }
                             }
                             @Composable fun Controls() {
+                                if (target != null && page != 3) {
+                                    Panel(status) {
+                                        if (usb.demo) {
+                                            Action({
+                                                usb.demo(false)
+                                                settings.edit().putBoolean("demo", false).apply()
+                                            }, enabled = !usb.busy) {
+                                                Text(t("Sair da demonstração", "Exit demo"))
+                                            }
+                                        } else {
+                                            if (!granted) {
+                                                Text(t("Só a prévia muda sem permissão. Ao permitir, o app testa o V60 sem gravar.",
+                                                    "Preview only. Grant access to test the V60 without writing."))
+                                                Action(usb::requestPermission, enabled = !usb.busy) {
+                                                    Text(if (usb.requesting || usb.denied) t("Pedir permissão novamente", "Request permission again")
+                                                        else t("Autorizar USB e testar V60", "Authorize USB and test V60"))
+                                                }
+                                            } else {
+                                                if (page in 1..2) {
+                                                    Action({ dialog = "apply" }, enabled = !usb.busy,
+                                                        modifier = Modifier.fillMaxWidth()) {
+                                                        Text(t("Aplicar no teclado", "Apply to keyboard") + " • " + modes[light.mode])
+                                                    }
+                                                }
+                                                OutlineAction(usb::readInfo) {
+                                                    Text(t("Testar conexão • somente leitura", "Test connection • read only"))
+                                                }
+                                                if (page == 0 || page == 4) {
+                                                    LabelAction({ tab = 1 }) { Text(t("Abrir iluminação", "Open lighting")) }
+                                                }
+                                                usb.activeMode?.let { Text(t("Último modo lido • ", "Last mode read • ") + modes[it]) }
+                                            }
+                                            usb.failure?.let {
+                                                Text(it, color = theme.error)
+                                                Text(t("Confira o diagnóstico antes de gravar novamente.",
+                                                    "Check diagnostics before writing again."))
+                                            }
+                                        }
+                                    }
+                                }
                                 if (page == 0 || page == 4) {
                                     Panel("USB  ·  OTG") {
-                                        Text(status)
+                                        if (target == null) Text(status)
                                         Text(t("Se algum periférico sumir, confira OTG, cabos e alimentação do hub. Teste uma porta por vez.",
                                             "If devices disappear, check OTG, cables and hub power. Try one port at a time."))
-                                        usb.failure?.let { Text(it, color = theme.error) }
                                         if (devices.isEmpty() && keyboards.isEmpty()) Text(t("Confira o adaptador, a alimentação e o modo OTG do celular.", "Check the adapter, power and OTG support."))
                                         OutlineAction(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
                                         if (target != null) {
                                             Text(usb.describe(target))
                                             if (usb.log.isNotBlank()) Text(usb.log.lineSequence().last(), style = MaterialTheme.typography.bodySmall)
-                                            Action(onClick = { if (granted) usb.readInfo() else usb.requestPermission() },
-                                                enabled = !usb.demo && !usb.busy) {
-                                                Text(ctx.getString(if (granted) R.string.read_info else R.string.grant_permission))
-                                            }
                                         }
                                         devices.filter { it != target }.forEach { device ->
                                             var details by remember(device.deviceName, device.deviceId) { mutableStateOf(false) }
@@ -356,11 +403,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         }, enabled = selected.isNotEmpty()) { Text(t("Pintar na prévia", "Paint preview")) }
                                     }
                                 }
-                                if (page in 1..2) {
-                                    Action({ dialog = "apply" }, enabled = granted && !usb.demo && !usb.busy,
-                                        modifier = Modifier.fillMaxWidth()) { Text(t("Aplicar no teclado", "Apply to keyboard")) }
-                                    if (!granted) LabelAction({ tab = 0 }) { Text(t("Ver conexão USB", "Check USB connection")) }
-                                    usb.failure?.let { Text(it, color = theme.error) }
+                                if (page in 1..2 && target == null) {
+                                    LabelAction({ tab = 0 }) { Text(t("Ver conexão USB", "Check USB connection")) }
                                 }
                                 if (page == 3) {
                                     saved.forEach { profile ->

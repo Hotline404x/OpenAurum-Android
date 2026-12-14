@@ -20,7 +20,7 @@ A revisão de referência continua em 5d6a43f. O modo MM varia de 0 a 16. Lemos 
 
 CustomLightning lê sete relatórios 06 13 3A LL HH a partir de 0 até 336 em passos de 56. A resposta AA 13 contém o endereço e 56 bytes a partir do byte 8. Comparamos apenas os 63 índices conhecidos. Para cada diferença, 06 14 03 LL HH 00 00 00 RR GG BB usa o endereço 3 × índice e verifica o eco nos bytes 3–10. Relemos a tabela antes de selecionar o modo. Uma interrupção pode deixar uma gravação parcial. Reconecte e reaplique o perfil. Não usamos a escrita em lote devido ao problema documentado de três bytes extras. Não há animações enviadas repetidamente pelo app.
 
-Diagnóstico de revisões exige comparar VID/PID, interface 2 HID sem protocolo de teclado, dois endpoints de interrupção de 64 bytes e respostas. O Android não expõe a página de uso no objeto UsbInterface. Nenhum outro PID foi confirmado. O transporte direto usa bulkTransfer nos endpoints de interrupção via USB Host e precisa de teste por aparelho. A API Shizuku permite consultar o serviço e a permissão. A identidade shell via ADB não garante acesso aos nós hidraw ou USB nem contorna SELinux. Não há implementação de transporte Shizuku nem solicitação de privilégios. Referências https://github.com/RikkaApps/Shizuku-API e https://developer.android.com/develop/connectivity/usb/host.
+Diagnóstico de revisões exige comparar VID/PID, interface 2 HID sem protocolo de teclado, dois endpoints de interrupção de 64 bytes e respostas. O Android não expõe a página de uso no objeto UsbInterface. Nenhum outro PID foi confirmado. Até a 0.3.4, o transporte usava bulkTransfer. A 0.3.5 usa UsbRequest. A API Shizuku permite consultar o serviço e a permissão. A identidade shell via ADB não garante acesso aos nós hidraw ou USB nem contorna SELinux. Não há implementação de transporte Shizuku nem solicitação de privilégios. Referências https://github.com/RikkaApps/Shizuku-API e https://developer.android.com/develop/connectivity/usb/host.
 
 ## Hubs e teste de teclado em 0.3.0
 
@@ -39,3 +39,13 @@ Na versão 0.3.2, o arraste no seletor circular só altera a prévia local. Solt
 Na versão 0.3.3, o brilho nas bordas compara conjuntos de identificadores das listas que o app já recebe. O efeito indica uma mudança observada pelo Android e não confirma permissão, alimentação ou comunicação HID. Não há consultas, transferências ou comandos adicionais para produzir a animação.
 
 Na 0.3.4 o relatório de compatibilidade é montado ao copiar, compartilhar ou exportar. A consulta de estado do Shizuku é assíncrona. Não houve mudanças de transporte, protocolo, autorização ou gravação no dispositivo.
+
+## 0.3.5
+
+A captura do usuário mostra SDCINNOVATION Gaming Keyboard 36AE:FE9C, interfaces 0 e 1 de teclado e início da interface HID 2, com permissão pendente. Os endpoints da interface 2 não estão legíveis na captura.
+
+O botão de autorização usa PendingIntent imutável de uso único, com identificador da solicitação. Ao voltar ao app ou receber a resposta, o controlador confere a permissão real do UsbManager para o mesmo dispositivo. A concessão inicia apenas 06 05 e 06 0A. O segundo comando vem de Keyboard.current_mode() em protocol.py, revisão 5d6a43f. A resposta AA 0A traz o modo no byte de índice 7, validado no intervalo 0–16.
+
+Para os endpoints de interrupção da interface 2, o app usa UsbRequest com buffer direto e requestWait de 500 ms no executor. Em timeout cancela a requisição e aguarda a conclusão do cancelamento antes de tentar nova leitura. Falhas de escrita não disparam repetição automática. Após o eco de 06 0B, lê 06 0A para comparar o modo ativo. Uma falha nessa etapa pode ocorrer depois de uma gravação bem-sucedida. Verifique o modo por leitura antes de repetir. Não há medição física da cor.
+
+Referência Android https://developer.android.com/reference/android/hardware/usb/UsbRequest

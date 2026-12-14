@@ -39,3 +39,8 @@
 - [x] Reduzir trabalho por quadro no arraste e retirar a sobreposição de páginas na navegação.
 - [x] Oferecer prévia com R8 e depuração desativada, preservando o certificado de teste local.
 - [ ] Comparar tempos de quadro em dispositivo físico, incluindo trocas rápidas de aba e roda em movimento.
+
+## 0.3.5
+- [x] Separar detecção USB, permissão, comunicação HID e confirmação do modo ativo.
+- [x] Dar acesso à autorização e à aplicação no topo da tela.
+- [ ] Obter diagnóstico físico de permissão, claim, firmware, modo e efeito visível no V60 do usuário.

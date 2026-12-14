@@ -15,3 +15,5 @@ Mantenha o gesto de Picker em Visuals.kt independente da cor atual. Evite reinic
 Desde 0.3.3, Motion.kt concentra os efeitos visuais. Não leia a cor transitória da roda no corpo de Dashboard nem o tempo da animação no corpo de Board. Observe esses valores ao desenhar. Preserve sensorLandscape no manifesto, a escala e a redução de movimento.
 
 Em 0.3.4, use testDebugUnitTest, testOptimizedUnitTest e assembleOptimized para distribuir a prévia. Verifique o certificado local. Preserve a camada estática das legendas e os alvos de acessibilidade. Não estime FPS com base em tamanho de pacote ou testes JVM.
+
+Na 0.3.5, mantenha a autorização visível antes dos descritores USB. A permissão só deve disparar leituras. Preserve controle explícito de gravação, validação do eco, leitura do modo e claimInterface(false). Teste V60LinkTest.
