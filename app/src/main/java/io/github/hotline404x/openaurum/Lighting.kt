@@ -44,7 +44,7 @@ class LightingSession(private val exchange: (ByteArray, Int) -> ByteArray) {
         }
     }
 
-    fun apply(light: Lighting) {
+    fun apply(light: Lighting): ByteArray {
         val m = light.mode
         val stored = send(6, 22, 0, 0, 0, 1, 0, m)
         require(stored.size >= 16 && stored[7].toInt() == m)
@@ -79,8 +79,11 @@ class LightingSession(private val exchange: (ByteArray, Int) -> ByteArray) {
                 fields[8] = round(hsv[2] * light.factor).toInt()
             }
         }
-        val reply = send(6, 11, 11, 0, 0, 1, 0, *fields)
-        check(reply.size >= 16 && fields.indices.all { (reply[it + 7].toInt() and 255) == fields[it] }) { "HID mode ACK" }
+        val command = ByteArray(64)
+        (intArrayOf(6, 11, 11, 0, 0, 1, 0) + fields).forEachIndexed { i, v -> command[i] = v.toByte() }
+        val reply = exchange(command, 11)
+        check(Protocol.accepted(reply, command)) { "HID mode ACK" }
+        return command
     }
 
     private fun readTable(): Map<Int, Int> {

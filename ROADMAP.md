@@ -44,3 +44,9 @@
 - [x] Separar detecção USB, permissão, comunicação HID e confirmação do modo ativo.
 - [x] Dar acesso à autorização e à aplicação no topo da tela.
 - [ ] Obter diagnóstico físico de permissão, claim, firmware, modo e efeito visível no V60 do usuário.
+
+## 0.3.6
+- [x] Comparar pacotes com o Python original e documentar a política de transporte Linux e Android.
+- [x] Separar testes de permissão, abertura, claim, leitura, quatro cores e respiração.
+- [x] Registrar conclusão e tamanho das transferências e conferir configurações após o eco.
+- [ ] Receber TXT do usuário em OTG direto, hub de 4 e hub de 7 portas. Confirmar a primeira etapa que falha, a iluminação visível e a digitação simultânea.

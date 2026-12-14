@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.6
+
+- Recepção HID antes da saída, suporte a interface sem INT OUT pelo caminho Output do Linux e validação dos ajustes após aplicar.
+- Testes individuais do V60, confirmação visual e diagnóstico detalhado com TXT e JSON.
+- Vetores de referência gerados com o projeto original. Compatibilidade física pendente.
+
 ## 0.3.5
 
 - Autorização USB no topo e teste de conexão sem gravação.

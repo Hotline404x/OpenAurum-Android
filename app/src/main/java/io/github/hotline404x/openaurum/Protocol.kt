@@ -14,7 +14,11 @@ object Protocol {
 
     fun info(): ByteArray = report(0x06, 0x05)
     fun currentMode(): ByteArray = report(0x06, 0x0a)
-    fun storedStatic(): ByteArray = report(0x06, 0x16, 0, 0, 0, 1, 0, 1)
+    fun storedStatic() = stored(1)
+    fun stored(mode: Int): ByteArray {
+        require(mode in modes.indices)
+        return report(0x06, 0x16, 0, 0, 0, 1, 0, mode)
+    }
 
     fun staticColor(settings: ByteArray, red: Int, green: Int, blue: Int): ByteArray {
         require(settings.size >= 16 && settings[0].toInt() and 0xff == 0xaa &&
@@ -47,12 +51,18 @@ object Protocol {
         val max = maxOf(r, g, b)
         val min = minOf(r, g, b)
         val delta = max - min
-        val h = when {
-            delta == 0.0 -> 0.0
-            max == r -> ((g - b) / delta) / 6.0
-            max == g -> (2.0 + (b - r) / delta) / 6.0
-            else -> (4.0 + (r - g) / delta) / 6.0
-        }.let { if (it < 0) it + 1 else it }
+        // Same arithmetic order as Python colorsys.rgb_to_hsv, including rounding ties.
+        val h = if (delta == 0.0) 0.0 else {
+            val rc = (max - r) / delta
+            val gc = (max - g) / delta
+            val bc = (max - b) / delta
+            val sector = when (max) {
+                r -> bc - gc
+                g -> 2.0 + rc - bc
+                else -> 4.0 + gc - rc
+            }
+            (sector / 6.0).let { if (it < 0) it + 1 else it }
+        }
         val s = if (max == 0.0) 0.0 else delta / max
         return intArrayOf(round(h * 255).toInt() % 256, round(s * 255).toInt(), round(max * 255).toInt())
     }

@@ -37,7 +37,7 @@
     <string name="echo_error">O teclado não confirmou os ajustes solicitados</string>
     <string name="color_applied">O teclado confirmou o comando de cor estática</string>
     <string name="interface_missing">Interface HID 2 não encontrada</string>
-    <string name="endpoint_missing">Endpoints de interrupção IN e OUT de 64 bytes não encontrados</string>
+    <string name="endpoint_missing">Endpoints incompatíveis com os relatórios HID de 64 bytes</string>
     <string name="open_failed">O Android não conseguiu abrir o dispositivo USB</string>
     <string name="claim_failed">A interface 2 está ocupada ou o Android recusou o acesso. Nenhuma outra interface foi reivindicada.</string>
     <string name="write_failed">Falha ou envio USB incompleto: %1$d bytes</string>

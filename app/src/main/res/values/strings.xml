@@ -37,7 +37,7 @@
     <string name="echo_error">Keyboard did not confirm the requested settings</string>
     <string name="color_applied">Keyboard confirmed the static color command</string>
     <string name="interface_missing">HID interface 2 was not found</string>
-    <string name="endpoint_missing">Expected 64-byte interrupt IN and OUT endpoints were not found</string>
+    <string name="endpoint_missing">Endpoints incompatible with 64-byte HID reports</string>
     <string name="open_failed">Android could not open the USB device</string>
     <string name="claim_failed">Interface 2 is busy or Android refused to claim it. No other interface was claimed.</string>
     <string name="write_failed">USB write failed or was incomplete: %1$d bytes</string>
