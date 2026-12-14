@@ -60,3 +60,8 @@
 - [x] Localizar na captura a recusa da reserva normal da interface 2 após autorização.
 - [x] Implementar teste opcional exclusivo de leitura e revogação da opção na troca do V60.
 - [ ] Validar no Android 17 o retorno de claimInterface(2,true), firmware, modo, releaseInterface, digitação e LEDs. Se necessário comparar OTG direto e hubs usando o TXT.
+
+## 0.3.9
+- [x] Conferir estaticamente pacote, biblioteca HID e operações de iluminação do instalador oficial 1.1.0.
+- [x] Diferenciar recusa normal e exclusiva, pedir a confirmação de leitura e bloquear gravações antes dela.
+- [ ] Receber TXT de um teste exclusivo no telefone. Se a reserva passar, analisar as transferências e só então testar uma cor.

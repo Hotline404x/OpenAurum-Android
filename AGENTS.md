@@ -23,3 +23,5 @@ Na versão 0.3.6, HidPolicy.kt escolhe um único transporte de saída pelos desc
 Desde 0.3.7, mantenha a primeira entrada no construtor de UsbJournal e evite acessar campos declarados abaixo do init de UsbController. Rode UsbJournalTest nas duas variantes e confira startup-android-17 no push. Diferencie o teste da JVM, a abertura no emulador e o teste físico.
 
 Na 0.3.8 o usuário autorizou uma exceção opcional a claimInterface(false) somente para a interface 2 do V60. Preserve InterfaceAccessTest, a recusa prévia da tentativa normal, os filtros de elegibilidade, o consentimento explícito e a primeira sessão exclusiva só de leitura. Nunca force 0 ou 1. Descarte a autorização após desconexão, erro, demonstração ou encerramento. Use finally para liberar e fechar. Nunca repita uma escrita por erro.
+
+Em 0.3.9, consulte docs/PICHAU_V60.md. Nunca versione componentes da Pichau. Teste a recusa normal e a exclusiva separadamente. A janela pode abrir ao receber uma recusa normal, mas o teste exige toque de confirmação. Preserve o bloqueio de escrita até concluir a leitura de firmware e modo para o mesmo Attachment.

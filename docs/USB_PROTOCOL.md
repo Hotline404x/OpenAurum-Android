@@ -92,3 +92,7 @@ Segundo a [API USB Host](https://developer.android.com/reference/android/hardwar
 InterfaceAccess.kt só admite a tentativa com um único V60 autorizado, uma configuração, interface 2 única HID 3/0/0 alt 0, endpoints interrupt de 64 bytes separados e teclado boot na 0 ou 1. O teste só é oferecido após retorno falso. Ao confirmar, o app tenta false primeiro e, se ainda necessário, verifica de novo a conexão e a permissão e tenta true uma vez. O teste envia somente 06 05 e 06 0A. O registro inclui plan, eligible, retornos das reservas, liberação e fechamento. A sessão de leitura precisa concluir com sucesso para reutilizar a opção nas ações seguintes daquela conexão. Falhas não disparam gravações. As interfaces de digitação nunca são reivindicadas.
 
 Shizuku via ADB não assegura o acesso hidraw ou a retirada de um driver. A autorização USB já estava concedida. Mantemos USB Host sem root e não executamos shell nem alteramos permissões do telefone.
+
+### Verificação do software oficial em 0.3.9
+
+A [análise estática do programa 1.1.0](PICHAU_V60.md) confirma o uso de Output e Input de 64 bytes com ID zero no WebHID. O APK mantém o transporte e os vetores do OpenAurum original. Uma recusa da reserva antecede o envio HID. A tela oferece a confirmação de leitura e guarda o resultado exclusivo separado. O controle e a interface só liberam gravação depois da leitura bem-sucedida de 06 05 e 06 0A para a mesma conexão. Um erro, a demonstração ou a troca de conexão invalidam a leitura.

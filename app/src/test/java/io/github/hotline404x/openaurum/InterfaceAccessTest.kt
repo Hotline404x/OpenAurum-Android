@@ -57,11 +57,11 @@ class InterfaceAccessTest {
         assertThrows(IllegalArgumentException::class.java) { access.plan(device, true, Probe.RED, true) }
         assertThrows(IllegalArgumentException::class.java) { access.plan(device, true, Probe.INFO, true) }
         assertThrows(IllegalArgumentException::class.java) { access.plan(device, true, Probe.CLAIM, false) }
-        assertEquals(ClaimPlan.NORMAL, access.plan(device, false, Probe.RED, true))
+        assertThrows(IllegalArgumentException::class.java) { access.plan(device, false, Probe.RED, true) }
         assertEquals(ClaimPlan.READ_TRIAL, access.plan(device, true, Probe.INFO, false))
         assertFalse(access.canTest(device))
         assertFalse(access.active(device))
-        access.completed(device, ClaimPlan.READ_TRIAL, false)
+        access.readCompleted(device, ClaimPlan.READ_TRIAL, false)
         assertFalse(access.active(device))
     }
 
@@ -69,13 +69,30 @@ class InterfaceAccessTest {
         val access = InterfaceAccess()
         access.blocked(device)
         val trial = access.plan(device, true, Probe.INFO, false)
-        access.completed(device, trial, true)
+        access.readCompleted(device, trial, true)
         assertEquals(ClaimPlan.VERIFIED, access.plan(device, false, null, true))
         for (other in listOf(device.copy(revision = 5), device.copy(name = "other"), device.copy(id = 1004))) {
-            assertEquals(ClaimPlan.NORMAL, access.plan(other, false, null, true))
+            assertThrows(IllegalArgumentException::class.java) { access.plan(other, false, null, true) }
         }
         access.reset()
         assertFalse(access.active(device))
         assertEquals(ClaimPlan.NORMAL, access.plan(device, false, Probe.INFO, false))
+    }
+
+    @Test fun onlyCompletedReadUnlocksApply() {
+        val access = InterfaceAccess()
+        assertFalse(access.canWrite(device))
+        assertThrows(IllegalArgumentException::class.java) { access.plan(device, false, null, true) }
+        access.readCompleted(device, ClaimPlan.NORMAL, false)
+        assertTrue(access.canWrite(device))
+        assertEquals(ClaimPlan.NORMAL, access.plan(device, false, null, true))
+        access.blocked(device)
+        assertFalse(access.canWrite(device))
+        val plan = access.plan(device, true, Probe.INFO, false)
+        assertFalse(access.canWrite(device))
+        access.readCompleted(device, plan, true)
+        assertTrue(access.canWrite(device))
+        access.reset()
+        assertFalse(access.canWrite(device))
     }
 }
