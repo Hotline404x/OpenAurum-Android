@@ -5,3 +5,5 @@ Antes de trabalhar, leia README.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md e docs
 Use apenas comandos e valores confirmados no projeto original. Nunca implemente firmware, reset de fábrica ou gravações fora do escopo verificado. Não exija root e não force liberação de interfaces HID. Não declare validação física sem observação no hardware. Preserve GPL-3.0 e os créditos. Rode os testes e a compilação quando disponíveis. Mantenha as traduções pt-BR e inglês e explique as limitações nos registros.
 
 Na fase 2, use Lighting.kt para os modos, Board.kt para o mapa ABNT2 e Profiles.kt para o formato JSON. Exercite o modo demonstração sem permissão USB e preserve o bloqueio no controlador. Não registre dados de teclas digitadas. Antes de release, confira o certificado, versionCode, versionName, nome do artefato e tag.
+
+Na fase 3, mantenha separados o inventário USB, os dispositivos de entrada e o destino de iluminação. KeyTester.kt trata apenas posições pressionadas durante o teste em foco. Nunca persista nem exporte eventos. Antes de publicar, valide os testes em PeripheralsTest e confira as assinaturas local e do Actions separadamente.

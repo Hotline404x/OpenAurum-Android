@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Ícone adaptativo, navegação lateral e escala automática ou manual de 70% a 130%.
+- Inventário USB e Android, separação de periféricos e nova enumeração após mudanças.
+- Testador ABNT2 com seleção do teclado físico e destaque temporário, sem histórico.
+- Prévia de diagnóstico em Releases. Testes físicos pendentes.
+
 ## 0.2.0
 
 - Cinco abas, tema, idioma, prévia local e demonstração.
