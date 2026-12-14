@@ -43,4 +43,5 @@
     <string name="write_failed">USB write failed or was incomplete: %1$d bytes</string>
     <string name="timeout">No matching keyboard response</string>
     <string name="error_log">Error: %1$s</string>
+    <string name="mode_mismatch">Keyboard responded but active mode is %1$s.</string>
 </resources>
