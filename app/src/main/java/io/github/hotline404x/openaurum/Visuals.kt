@@ -2,7 +2,8 @@ package io.github.hotline404x.openaurum
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,26 +20,68 @@ fun rgb(value: Int) = Color(value or 0xff000000.toInt())
 fun hue(angle: Float, saturation: Float = 1f) =
     Color.hsv((angle % 360 + 360) % 360, saturation, 1f).toArgb() and 0xffffff
 
+internal fun wheelColor(dx: Float, dy: Float, radius: Float): Int {
+    val angle = atan2(dy, dx) * 180f / PI.toFloat()
+    return hue(angle, (hypot(dx, dy) / radius).coerceIn(0f, 1f))
+}
+
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-fun Picker(light: Lighting, update: (Lighting) -> Unit) {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(light.color, hsv)
+fun Picker(light: Lighting, preview: ((Int?) -> Unit)? = null, update: (Lighting) -> Unit) {
+    // Color changes recompose the picker. Keep the same pointer coroutine until lift.
+    val current by rememberUpdatedState(light)
+    val commit by rememberUpdatedState(update)
+    val show by rememberUpdatedState(preview)
+    var dragging by remember { mutableStateOf(false) }
+    val marker by animateFloatAsState(if (dragging) 1.55f else 1f,
+        spring(dampingRatio = .72f, stiffness = 550f), label = "color marker")
+    val hsv = remember(light.color) {
+        FloatArray(3).also { android.graphics.Color.colorToHSV(light.color, it) }
+    }
+    val spectrum = remember { Brush.sweepGradient((0..6).map { rgb(hue(it * 60f)) }) }
     FlowRow(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Canvas(Modifier.size(136.dp).pointerInput(light) {
-            detectTapGestures { point ->
-                val v = point - Offset(size.width / 2f, size.height / 2f)
-                val angle = atan2(v.y, v.x) * 180f / PI.toFloat()
-                update(light.copy(color = hue(angle, (v.getDistance() * 2 / size.width).coerceIn(0f, 1f))))
+        Canvas(Modifier.size(136.dp).pointerInput(Unit) {
+            awaitEachGesture {
+                val first = awaitFirstDown()
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = min(center.x, center.y)
+                if (radius <= 0f || (first.position - center).getDistance() > radius) return@awaitEachGesture
+                first.consume()
+                dragging = true
+                var last = -1
+                fun sample(point: Offset) {
+                    val v = point - center
+                    val color = wheelColor(v.x, v.y, radius)
+                    if (color == last) return
+                    last = color
+                    show?.invoke(color) ?: commit(current.copy(color = color))
+                }
+                try {
+                    sample(first.position)
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
+                        if (change.isConsumed) break
+                        change.consume()
+                        sample(change.position)
+                        if (!change.pressed) {
+                            if (show != null) commit(current.copy(color = last))
+                            break
+                        }
+                    }
+                } finally {
+                    dragging = false
+                    show?.invoke(null)
+                }
             }
         }) {
-            drawCircle(Brush.sweepGradient((0..6).map { rgb(hue(it * 60f)) }))
-            drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), radius = size.width / 2))
+            val radius = size.minDimension / 2f
+            drawCircle(spectrum, radius)
+            drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), radius = radius), radius)
             val angle = hsv[0] * PI / 180
-            val pos = center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * (hsv[1] * size.width / 2)
-            drawCircle(Color.Black, 8.dp.toPx(), pos)
-            drawCircle(Color.White, 6.dp.toPx(), pos)
-            drawCircle(rgb(light.color), 4.dp.toPx(), pos)
+            val pos = center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * (hsv[1] * radius)
+            drawCircle(Color.Black.copy(alpha = .55f), 8.dp.toPx() * marker, pos)
+            drawCircle(Color.White, 6.5.dp.toPx() * marker, pos)
+            drawCircle(rgb(light.color), 4.5.dp.toPx() * marker, pos)
         }
         Column(Modifier.widthIn(min = 132.dp).weight(1f)) {
             Box(Modifier.fillMaxWidth().height(40.dp).background(rgb(light.color), RoundedCornerShape(10.dp)))
