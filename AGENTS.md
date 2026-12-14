@@ -35,3 +35,5 @@ Na 0.4.0, mantenha MouseCapture no caminho de foco da janela, restrito ao teste 
 Na 0.4.1, preserve os IDs de navegação existentes. Mouse é a página 5, apresentada antes de Perfis. A seleção de mouse deve priorizar a entrada Android e descartar o V60. A aba informativa não captura eventos. Em KeyShapes.kt mantenha as máscaras alinhadas às fileiras de Board.kt e preserve a separação entre selecionar, pintar localmente e confirmar gravação. Rode MouseShapesTest e assembleOptimized. Evite retorno não local dentro do bloco key de Dashboard, incompatível com o R8 usado nesta versão.
 
 Na 0.4.2, SpinFrame.kt gera uma tabela estática somente por escolha explícita. Não grave a animação em flash e não habilite cor única no comando do modo 3. Não promova metas ou medições de DpiGuide.kt a estados do sensor. Rode SpinAndDpiTest e MouseEffectsTest.
+
+Na 0.4.3, use PeripheralBattery.kt somente para a entrada selecionada no Android 12+. Não confunda carga ausente com 0% e suspenda leituras em segundo plano. Rode BatteryTest.
