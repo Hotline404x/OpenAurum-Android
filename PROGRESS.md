@@ -55,3 +55,11 @@ Base e36616e. O usuário viu o V60 36AE:FE9C em USB Host e relatou que a cor fí
 25 testes JVM passaram tanto em testDebugUnitTest quanto em testOptimizedUnitTest. Os novos testes verificam estados, comandos de leitura e rejeição de respostas curtas, fora da faixa ou de outro comando. Não houve teste físico. Ainda precisamos de um TXT com a primeira tentativa de leitura e, se ela funcionar, confirmar a mudança dos LEDs com uma aplicação explícita de Static. A interface 2 pode estar ocupada pelo Android. Não forçar a liberação do driver.
 
 Passaram assembleOptimized, lintVitalOptimized e R8. aapt confirmou 0.3.5 código 8 e apksigner confirmou o mesmo certificado local da 0.3.4. Gradle 8.13 emitiu aviso de depreciação para futura migração ao Gradle 9.
+
+## 0.3.6 — 14/12/2026
+
+Base ebd20b4. A referência em origin/main segue em 5d6a43f. O usuário informou que a iluminação não muda. A captura anterior confirma enumeração pelo UsbManager e permissão pendente naquele momento. Sem TXT novo nem teste físico, a causa no aparelho segue indeterminada. A implementação 0.3.5 recusava interfaces sem INT OUT, só enfileirava a leitura após concluir a saída e não relia os campos gravados. Nenhuma dessas hipóteses foi comprovada no aparelho.
+
+HidSession.kt prepara IN antes de OUT e distingue as conclusões. HidPolicy.kt valida endpoints e respostas. Na ausência de OUT, a interface precisa ter apenas INT IN de 64 B para usar o Output SET_REPORT correspondente ao caminho Linux. Não se repete uma gravação por transporte diferente. UsbController.kt registra abertura, claim, transferências, eco, modo e releitura. MainActivity.kt oferece testes individuais, vincula a confirmação à conexão e solicita confirmação visual. A comparação do firmware não foi realizada em hardware. Shizuku informa a identidade se disponível, sem acesso HID comprovado.
+
+29 testes JVM passaram em cada uma das variantes debug e optimized. A comparação com a referência reproduziu 45 pacotes de 64 bytes com respostas simuladas. Passaram lintVitalOptimized, R8 e assembleOptimized. Versão 0.3.6 código 9, certificado local igual ao da 0.3.5, SHA-256 do APK local c4391ce91d7b5741bb469359487f77eebff8559169ae6d10a559bd9a10b24525. Próxima etapa é examinar o TXT após a sequência de leitura. Não repetir gravações quando a leitura ou o acesso à interface falhar.

@@ -7,12 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
-import android.hardware.usb.UsbDeviceConnection
-import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbManager
-import android.hardware.usb.UsbRequest
-import java.nio.ByteBuffer
-import java.util.concurrent.TimeoutException
 import android.os.Build
 import android.os.Parcelable
 import androidx.core.content.ContextCompat
@@ -29,6 +24,21 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private val actionPermission = "${context.packageName}.USB_PERMISSION"
     private var pendingDevice: String? = null
     private var requestId = 0
+    private val pt get() = context.resources.configuration.locales[0].language == "pt"
+    private fun t(br: String, en: String) = if (pt) br else en
+    @Volatile var result = ""
+        private set
+    @Volatile var askVisual = false
+        private set
+    val revision get() = generation
+
+    fun visual(yes: Boolean) {
+        if (!askVisual) return
+        askVisual = false
+        result += if (yes) t(" • LEDs confirmados pelo usuário", " • User confirmed LEDs")
+            else t(" • Usuário não viu o efeito", " • User did not see effect")
+        record(result)
+    }
     val requesting: Boolean get() = pendingDevice != null
     @Volatile var firmware: Int? = null
         private set
@@ -48,12 +58,17 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     fun demo(enabled: Boolean) {
         if (busy) return
-        if (enabled) pendingDevice = null
+        if (enabled) {
+            pendingDevice = null
+            askVisual = false
+        }
         demo = enabled
         changed()
     }
 
     fun clear() {
+        result = ""
+        failure = null
         synchronized(lock) { entries.clear() }
         changed()
     }
@@ -75,6 +90,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         // Android's actual grant for the currently connected V60 is authoritative.
         denied = !usb.hasPermission(current)
         record(context.getString(if (denied) R.string.permission_denied else R.string.permission_granted))
+        result = context.getString(if (denied) R.string.permission_denied else R.string.permission_granted)
         if (!denied) readInfo()
     }
 
@@ -84,17 +100,23 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         changed()
     }
 
-    fun report() = buildString {
+    fun report(inputV60: Boolean) = buildString {
+        val snapshot = devices
+        appendLine("InputDevice V60=$inputV60 | UsbManager V60=${snapshot.count { it.isV60() }}")
+        appendLine("USB Host • HID interface 2 • claim(false) • 64 B • report ID absent")
+        appendLine("Result=$result | Error=$failure | Busy=$busy")
         appendLine("OpenAurum ${BuildConfig.VERSION_NAME} | API " + Build.VERSION.SDK_INT)
         appendLine("USB Host: " + context.packageManager.hasSystemFeature("android.hardware.usb.host"))
-        appendLine("Demo: $demo | 36AE:FE9C | devices: " + devices.size)
-        devices.forEach {
-            appendLine(describe(it))
+        appendLine("Demo: $demo | 36AE:FE9C | devices: " + snapshot.size)
+        snapshot.forEach {
+            // Do not include identifying strings from unrelated phones or peripherals.
+            appendLine(describe(it, includeNames = it.isV60()))
             appendLine("Permission: " + usb.hasPermission(it))
         }
         append(log)
     }
 
+    val recent: String get() = synchronized(lock) { entries.takeLast(12).joinToString("\n") }
     val log: String get() = synchronized(lock) { entries.joinToString("\n") }
     val devices: List<UsbDevice> get() = usb.deviceList.values.sortedBy { it.deviceName }
     val aurum: UsbDevice? get() = devices.singleOrNull { it.isV60() }
@@ -104,6 +126,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private fun topologyChanged(device: UsbDevice?) {
         if (device == null || device.isV60()) {
             generation++
+            result = ""
+            askVisual = false
             denied = false
             failure = null
             applied = null
@@ -171,12 +195,12 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         record(context.getString(R.string.permission_requested))
     }
 
-    fun describe(device: UsbDevice): String = buildString {
+    fun describe(device: UsbDevice, includeNames: Boolean = true): String = buildString {
         val pt = context.resources.configuration.locales[0].language == "pt"
         appendLine(if (device.isV60()) "Aurum V60" else device.roles().label(pt))
         appendLine("VID %04X / PID %04X".format(device.vendorId, device.productId))
         appendLine("${context.getString(R.string.device_id)}: ${device.deviceId}")
-        run {
+        if (includeNames) {
             appendLine("${context.getString(R.string.manufacturer)}: ${runCatching { device.manufacturerName }.getOrNull() ?: "—"}")
             appendLine("${context.getString(R.string.product)}: ${runCatching { device.productName }.getOrNull() ?: "—"}")
         }
@@ -191,156 +215,165 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         }
     }
 
-    fun readInfo() = execute { session ->
-        val version = readFirmware(session::command)
-        val mode = confirmedMode(session::command)
-        session.checkConnected()
-        firmware = version
-        activeMode = mode
-        if (applied?.mode != mode) applied = null
-        record(context.getString(R.string.firmware_log, version) + " • " + modes[mode])
+    fun readInfo() = probe(Probe.INFO)
+
+    internal fun probe(test: Probe) {
+        require(test.light == null)
+        execute(test, null, revision)
     }
 
-    fun apply(light: Lighting) = execute { session ->
-        applied = null
-        activeMode = null
-        LightingSession(session::command).apply(light)
-        record("ACK • " + modes[light.mode])
-        val mode = confirmedMode(session::command)
-        session.checkConnected()
-        activeMode = mode
-        check(mode == light.mode) { context.getString(R.string.mode_mismatch, modes[mode]) }
-        applied = light
-        record("ACK + 06 0A • " + modes[mode])
+    internal fun apply(light: Lighting, expectedRevision: Int, expectedId: Int?, test: Probe? = null) {
+        require(test == null || test.light == light)
+        execute(test, light, expectedRevision, expectedId)
     }
 
-    private fun execute(operation: (Session) -> Unit) {
-        val device = aurum ?: return record(context.getString(R.string.no_keyboard))
-        if (!usb.hasPermission(device)) return record(context.getString(R.string.need_permission))
-        if (demo || busy) return
+    private fun execute(test: Probe?, light: Lighting?, expectedGeneration: Int, expectedId: Int? = null) {
+        if (busy) return
+        val title = test?.let { t(it.br, it.en) } ?: modes[requireNotNull(light).mode]
+        fun stop(message: String) {
+            result = "$title • $message"
+            record(result)
+        }
+        if (demo) return stop(t("Demonstração ativa", "Demo enabled"))
+        if (generation != expectedGeneration) return stop(context.getString(R.string.disconnected_log))
+        val device = aurum ?: return stop(t("É necessário um único V60 no USB", "Exactly one USB V60 required"))
+        if (light != null && device.deviceId != expectedId) return stop(context.getString(R.string.disconnected_log))
+        askVisual = false
+        failure = null
+        val granted = usb.hasPermission(device)
+        trace("BEGIN $title • UsbManager 36AE:FE9C id=${device.deviceId} hasPermission=$granted")
+        if (!granted) return stop(context.getString(R.string.need_permission))
+        if (test == Probe.PERMISSION) return stop(context.getString(R.string.permission_granted))
         pendingDevice = null
         denied = false
         busy = true
         failure = null
+        if (light != null) applied = null
+        result = "$title …"
         changed()
-        val expectedGeneration = generation
         worker.execute {
+            var stage = "UsbManager"
+            fun connected() {
+                check(expectedGeneration == generation && !demo) { context.getString(R.string.disconnected_log) }
+            }
+            fun step(value: String) {
+                stage = value
+                trace("$title • $stage")
+            }
+            var outcome = ""
+            var confirmed: Lighting? = null
+            var version: Int? = null
+            var mode: Int? = null
             try {
-                check(expectedGeneration == generation && aurum?.deviceName == device.deviceName) {
+                connected()
+                check(aurum?.deviceName == device.deviceName && usb.hasPermission(device)) {
                     context.getString(R.string.disconnected_log)
                 }
-                val iface = (0 until device.interfaceCount).map(device::getInterface)
-                    .singleOrNull { it.id == Protocol.INTERFACE_ID &&
-                        it.interfaceClass == UsbConstants.USB_CLASS_HID && it.alternateSetting == 0 && it.interfaceProtocol == 0 && it.interfaceSubclass == 0 }
-                    ?: error(context.getString(R.string.interface_missing))
-                val endpoints = (0 until iface.endpointCount).map(iface::getEndpoint)
-                    .filter { it.type == UsbConstants.USB_ENDPOINT_XFER_INT && it.maxPacketSize == Protocol.REPORT_SIZE }
-                val input = endpoints.singleOrNull { it.direction == UsbConstants.USB_DIR_IN }
-                    ?: error(context.getString(R.string.endpoint_missing))
-                val output = endpoints.singleOrNull { it.direction == UsbConstants.USB_DIR_OUT }
-                    ?: error(context.getString(R.string.endpoint_missing))
-                record("HID #${iface.id} • INT OUT 0x%02X / IN 0x%02X".format(output.address, input.address))
-                val connection = usb.openDevice(device) ?: error(context.getString(R.string.open_failed))
+                trace(describe(device))
+                step("openDevice")
+                val connection = usb.openDevice(device)
+                trace("openDevice=${if (connection == null) "null" else "OK"}")
+                checkNotNull(connection) { context.getString(R.string.open_failed) }
                 try {
-                    check(connection.claimInterface(iface, false)) { context.getString(R.string.claim_failed) }
-                    try {
-                        record("HID #${iface.id} • claim OK")
-                        operation(Session(connection, input, output, expectedGeneration))
-                    } finally {
-                        connection.releaseInterface(iface)
+                    outcome = t("Conexão aberta", "Connection opened")
+                    if (test != Probe.OPEN) {
+                        step("HID #2")
+                        val iface = (0 until device.interfaceCount).map(device::getInterface)
+                            .singleOrNull { it.id == Protocol.INTERFACE_ID &&
+                                it.interfaceClass == UsbConstants.USB_CLASS_HID && it.alternateSetting == 0 &&
+                                it.interfaceProtocol == 0 && it.interfaceSubclass == 0 }
+                            ?: error(context.getString(R.string.interface_missing))
+                        val endpoints = (0 until iface.endpointCount).map(iface::getEndpoint)
+                        val route = hidRoute(endpoints.map { EndpointSpec(it.address, it.type, it.maxPacketSize) })
+                            ?: error(context.getString(R.string.endpoint_missing))
+                        val input = endpoints.single { it.address == route.input }
+                        val output = endpoints.singleOrNull { it.address == route.output }
+                        trace("HID #2 OK • ${route.method}")
+                        connected()
+                        step("claimInterface(2,false)")
+                        val claimed = connection.claimInterface(iface, false)
+                        trace("claimInterface(2,false)=$claimed")
+                        check(claimed) { context.getString(R.string.claim_failed) }
+                        try {
+                            outcome = t("Interface 2 reivindicada", "Interface 2 claimed") + " • " + route.method
+                            val session = HidSession(connection, input, output, ::connected, ::trace)
+                            if (test == Probe.INFO || light != null) {
+                                step("HID 06 05")
+                                version = readFirmware(session::command)
+                                trace(context.getString(R.string.firmware_log, version))
+                                val sent = if (light != null) {
+                                    step("HID RGB")
+                                    LightingSession(session::command).apply(light).also {
+                                        trace("ACK 06 0B OK • ${modes[light.mode]}")
+                                    }
+                                } else null
+                                step("HID 06 0A")
+                                mode = confirmedMode(session::command)
+                                trace("MODE=${modes[mode]}")
+                                outcome = "Firmware $version • ${modes[mode]}"
+                                if (sent != null && light != null) {
+                                    check(mode == light.mode) { context.getString(R.string.mode_mismatch, modes[mode]) }
+                                    step("HID 06 16 • readback")
+                                    val stored = session.command(Protocol.stored(mode), 0x16)
+                                    check(verifySettings(sent, stored)) {
+                                        t("Ajustes lidos não conferem", "Settings readback mismatch")
+                                    }
+                                    outcome = t("Eco, modo e leitura conferidos", "Echo, mode and readback matched")
+                                    confirmed = light
+                                }
+                            }
+                        } finally {
+                            trace("releaseInterface(2)=${connection.releaseInterface(iface)}")
+                        }
                     }
                 } finally {
                     connection.close()
+                    trace("close() OK")
+                }
+                connected()
+                handler.post {
+                    if (generation == expectedGeneration) {
+                        version?.let { firmware = it }
+                        mode?.let {
+                            activeMode = it
+                            if (applied?.mode != it) applied = null
+                        }
+                        if (confirmed != null) {
+                            applied = confirmed
+                            askVisual = true
+                        }
+                        result = "$title • $outcome"
+                        trace("END $result")
+                    }
                 }
             } catch (e: Exception) {
-                val message = e.message ?: e.javaClass.simpleName
-                if (generation == expectedGeneration) failure = message
-                record(context.getString(R.string.error_log, message))
+                val message = "$stage • ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
+                trace("ERROR $message")
+                handler.post {
+                    if (generation == expectedGeneration) {
+                        failure = message
+                        result = "$title • $message"
+                        if (light != null) activeMode = mode
+                    }
+                }
             } finally {
-                busy = false
-                changed()
+                handler.post { busy = false; changed() }
             }
         }
     }
 
-    private inner class Session(
-        val connection: UsbDeviceConnection,
-        val input: UsbEndpoint,
-        val output: UsbEndpoint,
-        val expectedGeneration: Int,
-    ) {
-        fun checkConnected() {
-            check(generation == expectedGeneration && !demo) { context.getString(R.string.disconnected_log) }
-        }
-
-        // Android USB Host uses asynchronous UsbRequest for interrupt endpoints.
-        // One request at a time on this private connection. Never claim boot HID.
-        private fun transfer(endpoint: UsbEndpoint, buffer: ByteBuffer): Int {
-            checkConnected()
-            val request = UsbRequest()
-            val tag = "INT 0x%02X".format(endpoint.address)
-            try {
-                check(request.initialize(connection, endpoint)) { "$tag initialize" }
-                check(request.queue(buffer)) { "$tag queue" }
-                try {
-                    check(connection.requestWait(500L) === request) { "$tag requestWait" }
-                } catch (e: TimeoutException) {
-                    request.cancel()
-                    // Drain cancellation before reusing the connection. Never resend a write.
-                    val drained = try { connection.requestWait(500L) === request }
-                        catch (_: TimeoutException) { false }
-                    if (drained && endpoint.direction == UsbConstants.USB_DIR_IN) return -1
-                    error("$tag • " + context.getString(R.string.timeout))
-                }
-                checkConnected()
-                return buffer.position()
-            } finally {
-                request.close()
-            }
-        }
-
-        fun command(packet: ByteArray, expected: Int): ByteArray {
-            require(packet.size == Protocol.REPORT_SIZE)
-            val attempts = if (expected == 0x0b || expected == 0x14) 1 else 3
-            val outBuffer = ByteBuffer.allocateDirect(Protocol.REPORT_SIZE)
-            val inBuffer = ByteBuffer.allocateDirect(Protocol.REPORT_SIZE)
-            repeat(attempts) { attempt ->
-                checkConnected()
-                outBuffer.clear()
-                outBuffer.put(packet)
-                outBuffer.flip()
-                val sent = transfer(output, outBuffer)
-                check(sent == packet.size) { context.getString(R.string.write_failed, sent) }
-                record("OUT [${attempt + 1}] ${packet.hex()}")
-                for (read in 1..8) {
-                    inBuffer.clear()
-                    val count = transfer(input, inBuffer)
-                    if (count <= 0) {
-                        record("INT IN • 06 %02X • %d bytes".format(expected, count))
-                        break
-                    }
-                    inBuffer.flip()
-                    val reply = ByteArray(count)
-                    inBuffer.get(reply)
-                    if (Protocol.matches(reply, expected)) {
-                        record("IN  ${reply.hex()}")
-                        return reply
-                    }
-                    record("INT IN • $count bytes • unexpected response")
-                }
-            }
-            error(context.getString(R.string.timeout) + " • 06 %02X".format(expected))
-        }
-    }
-
-    private fun ByteArray.hex() = joinToString(" ") { "%02X".format(it.toInt() and 255) }
-
-    private fun record(message: String) {
-        val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+    // Keep transfer logging off the Compose and USB enumeration paths.
+    private val clock = ThreadLocal.withInitial { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
+    private fun trace(message: String) {
+        val time = clock.get()!!.format(Date())
         synchronized(lock) {
             entries.addLast("$time $message")
-            while (entries.size > 300) entries.removeFirst()
+            while (entries.size > 2048) entries.removeFirst()
         }
+    }
+
+    private fun record(message: String) {
+        trace(message)
         changed()
     }
 

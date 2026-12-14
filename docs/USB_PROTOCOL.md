@@ -49,3 +49,32 @@ O botão de autorização usa PendingIntent imutável de uso único, com identif
 Para os endpoints de interrupção da interface 2, o app usa UsbRequest com buffer direto e requestWait de 500 ms no executor. Em timeout cancela a requisição e aguarda a conclusão do cancelamento antes de tentar nova leitura. Falhas de escrita não disparam repetição automática. Após o eco de 06 0B, lê 06 0A para comparar o modo ativo. Uma falha nessa etapa pode ocorrer depois de uma gravação bem-sucedida. Verifique o modo por leitura antes de repetir. Não há medição física da cor.
 
 Referência Android https://developer.android.com/reference/android/hardware/usb/UsbRequest
+
+## Auditoria da versão 0.3.6
+
+A revisão remota de its-danilo/openaurum em 14/12/2026 era 5d6a43f9840c139a7e28599c8043260920f754dd. Foram consultados protocol.py, Keyboard.cmd, stored, write, current_mode, info, set_key e apply, além de docs/PROTOCOL.md. A origem usa os.write e os.read em hidraw Linux. Não usa hidapi nem Feature Reports nesse caminho.
+
+### Transporte e ordem
+
+O único destino permitido continua sendo um V60 36AE:FE9C visível pelo UsbManager, com permissão, interface 2 HID 3/0/0 e configuração alternativa zero. O código rejeita alvos duplicados e vincula a confirmação de escrita à geração e ao identificador da conexão. Uma entrada identificada por InputDevice não serve como destino. Nenhuma transferência usa as interfaces 0 ou 1. A página de uso FF00 está documentada pelo original e não consta em UsbInterface. Não há endereço de endpoint fixo no Python. Os endereços reais são obtidos dos descritores Android.
+
+O prefixo 00 do hidraw é removido pelo Linux para relatórios sem ID. O Android transmite exatamente 64 bytes. O Linux tenta Output por interrupção e, se não existe saída de interrupção, usa SET_REPORT de classe para a interface. Consulte [hidraw_send_report](https://github.com/torvalds/linux/blob/master/drivers/hid/hidraw.c), [usbhid_output_report e usbhid_set_raw_report](https://github.com/torvalds/linux/blob/master/drivers/hid/usbhid/hid-core.c) e HID 1.11 §7.2.2.
+
+- Um par INT de 64 bytes usa UsbRequest nas duas direções.
+- Se só existe um endpoint INT IN de 64 bytes, a saída usa controlTransfer com bmRequestType 0x21, bRequest 0x09, wValue 0x0200 (Output, ID zero), wIndex 2 e wLength 64. Essa rota reproduz a semântica de hidraw. Não há confirmação de que o aparelho do usuário tenha essa topologia.
+- Endpoints ambíguos, tamanho diferente ou ausência de IN bloqueiam os comandos. Não há tentativa de Feature, bulkTransfer ou reenvio por um segundo transporte após falha.
+- A interface precisa ser reivindicada sem forçar a liberação de driver. A recepção fica enfileirada antes do envio. O app aceita conclusões IN e OUT em qualquer ordem e exige o tamanho de saída completo. Registra queue, requestWait, quantidade de bytes, timeout e cancelamento. O limite de espera é 500 ms por conclusão, com até oito respostas e três tentativas de leitura. Escritas em flash têm só uma tentativa. O Python drena o descritor de arquivo ao abrir. O Android usa uma conexão privada, filtra comando e endereço e descarta respostas incompatíveis. Não há espera extra de inicialização no original.
+
+### Aplicação e verificação
+
+A movimentação do seletor continua local. Confirmar Aplicar ou um teste de cor abre uma sessão, exige 06 05 e lê os ajustes do efeito com 06 16. A seleção e gravação ocorrem em 06 0B. Não há comando adicional de salvar no original. A tabela por tecla continua usando as leituras 06 13 e escritas individuais 06 14, sem lote. O app valida o eco de 06 0B, lê o modo via 06 0A e relê 06 16. Confere velocidade e MO, HSV em mono e BR em multicolorido. Ignora o XX normalizado na releitura. LightOff e CustomLightning verificam o modo, com a tabela Custom verificada separadamente. A leitura do estado não mede luz emitida. Se a confirmação falhar após OUT, não repetir automaticamente a gravação.
+
+### Comparação reproduzível
+
+Execute `python3 -B tools/reference_vectors.py ../openaurum-reference | diff - app/src/test/resources/hid-vectors.txt` a partir da raiz com a revisão indicada. O script chama Keyboard.apply e Keyboard.cmd originais com descritor simulado, sem abrir USB e sem persistir dados. O arquivo traz 45 relatórios gerados a partir das escritas de 65 bytes, retirando somente o ID vazio. HidPolicyTest compara os 64 bytes restantes para informações, modo atual, leitura e escrita dos 17 modos, cores adicionais e Space individual. As respostas são simuladas. Não são capturas de um V60 físico.
+
+### Shizuku e hubs
+
+[Shizuku UserService](https://github.com/RikkaApps/Shizuku-API#userservice) via ADB usa UID 2000. No [ueventd.rc padrão do AOSP](https://android.googlesource.com/platform/system/core/+/refs/heads/main/rootdir/ueventd.rc), /dev/hidraw* tem modo 0660 system:system e /dev/bus/usb/* tem 0660 root:usb. A identidade shell por si só não concede esses grupos nem substitui as políticas SELinux, autorização USB e disponibilidade do driver. O diagnóstico consulta o tipo de serviço e a autorização do app. Não executa comandos shell. Não foram medidas permissões de um aparelho específico.
+
+A API não fornece aqui a tensão nem o número de portas. Comparar registros por OTG direto e pelo hub, mantendo o mesmo telefone. Uma falha de claim não comprova falta de alimentação. Uma desconexão invalida a confirmação. A lista e os últimos 2048 registros podem ser exportados em TXT ou JSON. A tela mostra os 12 mais recentes. Não são exportados nomes de periféricos alheios ao alvo, números de série, digitação ou dados de respostas HID alheias ao comando.

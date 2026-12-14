@@ -17,3 +17,5 @@ Desde 0.3.3, Motion.kt concentra os efeitos visuais. Não leia a cor transitóri
 Em 0.3.4, use testDebugUnitTest, testOptimizedUnitTest e assembleOptimized para distribuir a prévia. Verifique o certificado local. Preserve a camada estática das legendas e os alvos de acessibilidade. Não estime FPS com base em tamanho de pacote ou testes JVM.
 
 Na 0.3.5, mantenha a autorização visível antes dos descritores USB. A permissão só deve disparar leituras. Preserve controle explícito de gravação, validação do eco, leitura do modo e claimInterface(false). Teste V60LinkTest.
+
+Na versão 0.3.6, HidPolicy.kt escolhe um único transporte de saída pelos descritores. HidSession.kt trata as conclusões assíncronas. Manter claimInterface(false), sem alternativas após erro de escrita. Compare os vetores com o Python original conforme docs/USB_PROTOCOL.md. Não confunda o eco ou a leitura dos ajustes com confirmação física.

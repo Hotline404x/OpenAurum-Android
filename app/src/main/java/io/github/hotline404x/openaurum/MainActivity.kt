@@ -123,14 +123,26 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var selected by remember { mutableStateOf(emptySet<Int>()) }
     var name by rememberSaveable { mutableStateOf("") }
     var saved by remember { mutableStateOf(profiles.all.keys.sorted()) }
-    var dialog by rememberSaveable { mutableStateOf("") }
+    var dialog by remember { mutableStateOf("") }
     val active = remember(draft, saved, dialog) {
         saved.firstOrNull { profiles.getString(it, null) == draft }
     }
     val inputs = rememberInputs()
     var testing by remember { mutableStateOf(false) }
+    val inputV60 = inputs.any { Role.KEYBOARD in it.roles && matchesV60(it.vid, it.pid) }
+    var pendingLight by remember { mutableStateOf<Lighting?>(null) }
+    var pendingTest by remember { mutableStateOf<Probe?>(null) }
+    var pendingRevision by remember { mutableIntStateOf(-1) }
+    var pendingId by remember { mutableStateOf<Int?>(null) }
     val devices = remember(tick, inputs) { usb.devices }
     val target = devices.singleOrNull { it.isV60() }
+    fun confirmWrite(value: Lighting, test: Probe? = null) {
+        pendingRevision = usb.revision
+        pendingId = target?.deviceId
+        pendingLight = value
+        pendingTest = test
+        dialog = "apply"
+    }
     val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
     val keyboard = keyboards.singleOrNull()
     val layout = if (target != null) LayoutSize.COMPACT else keyboard?.layoutSize()
@@ -152,13 +164,14 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
             LinkState.VERIFIED -> t("V60 respondeu • firmware ", "V60 responded • firmware ") + usb.firmware
             LinkState.APPLIED -> t("V60 confirmou o modo ", "V60 confirmed mode ") + modes[light.mode]
         }
+        inputV60 -> t("V60 só como entrada • sem acesso USB", "V60 input only • no USB access")
         keyboard != null -> keyboard.name + t(" • Entrada Android", " • Android input")
         keyboards.size > 1 -> t("Vários teclados detectados", "Multiple keyboards detected")
         devices.isEmpty() -> t("Nenhum USB visível", "No USB devices visible")
         else -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
     }
-    LaunchedEffect(target?.deviceName, granted, usb.demo) {
-        if (dialog == "apply" && (!granted || usb.demo)) dialog = ""
+    LaunchedEffect(target?.deviceName, granted, usb.demo, usb.revision) {
+        if (dialog == "apply" && (!granted || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
     }
     val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações")
         else listOf("Home", "Lighting", "Keyboard", "Profiles", "Settings")
@@ -310,7 +323,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                 }
                                             } else {
                                                 if (page in 1..2) {
-                                                    Action({ dialog = "apply" }, enabled = !usb.busy,
+                                                    Action({ confirmWrite(light) }, enabled = !usb.busy,
                                                         modifier = Modifier.fillMaxWidth()) {
                                                         Text(t("Aplicar no teclado", "Apply to keyboard") + " • " + modes[light.mode])
                                                     }
@@ -323,12 +336,44 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                 }
                                                 usb.activeMode?.let { Text(t("Último modo lido • ", "Last mode read • ") + modes[it]) }
                                             }
+                                            if (usb.result.isNotEmpty() && usb.failure == null) Text(usb.result)
+                                            if (usb.askVisual && !usb.busy) {
+                                                Text(t("Os LEDs mudaram conforme solicitado?", "Did the LEDs change as requested?"))
+                                                Row {
+                                                    LabelAction({ usb.visual(true) }) { Text(t("Sim", "Yes")) }
+                                                    LabelAction({ usb.visual(false) }) { Text(t("Não", "No")) }
+                                                }
+                                            }
                                             usb.failure?.let {
                                                 Text(it, color = theme.error)
                                                 Text(t("Confira o diagnóstico antes de gravar novamente.",
                                                     "Check diagnostics before writing again."))
                                             }
                                         }
+                                    }
+                                }
+                                if (page == 4) {
+                                    Panel(t("Testes do Aurum V60", "Aurum V60 tests")) {
+                                        val yes = t("sim", "yes")
+                                        val no = t("não", "no")
+                                        Text("InputDevice: ${if (inputV60) yes else no} • UsbManager: ${devices.count { it.isV60() }}")
+                                        Text(t("Permissão USB", "USB permission") + " • " + if (granted) yes else no)
+                                        if (target == null) Text(t("Conecte um único V60 via OTG.", "Connect one V60 over OTG."))
+                                        if (usb.demo) Text(t("Demonstração bloqueia testes USB.", "Demo blocks USB tests."))
+                                        for (test in Probe.entries) {
+                                            if (test == Probe.RED) {
+                                                Text(t("As opções abaixo gravam na memória do V60 após confirmação. Teste uma de cada vez.",
+                                                    "The following tests write to V60 memory after confirmation. Run one at a time."))
+                                            }
+                                            Action({
+                                                if (test.light == null) usb.probe(test)
+                                                else confirmWrite(test.light, test)
+                                            }, enabled = !usb.demo && !usb.busy && target != null &&
+                                                (granted || test == Probe.PERMISSION), style = ActionStyle.Outline) {
+                                                Text(t(test.br, test.en))
+                                            }
+                                        }
+                                        if (usb.result.isNotEmpty()) Text(usb.result)
                                     }
                                 }
                                 if (page == 0 || page == 4) {
@@ -340,7 +385,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         OutlineAction(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
                                         if (target != null) {
                                             Text(usb.describe(target))
-                                            if (usb.log.isNotBlank()) Text(usb.log.lineSequence().last(), style = MaterialTheme.typography.bodySmall)
+                                            if (usb.recent.isNotBlank()) Text(usb.recent.lineSequence().last(), style = MaterialTheme.typography.bodySmall)
                                         }
                                         devices.filter { it != target }.forEach { device ->
                                             var details by remember(device.deviceName, device.deviceId) { mutableStateOf(false) }
@@ -425,29 +470,38 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             (ctx as ComponentActivity).recreate()
                                         }) { Text(if (pt) "English" else "Português (Brasil)") }
                                     }
-                                    Panel(t("Método • USB nativo", "Method • Native USB")) {
-                                        val state by produceState(t("Verificando…", "Checking…"), tick) {
-                                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                runCatching {
-                                                    when {
-                                                        !Shizuku.pingBinder() -> t("Serviço indisponível", "Service unavailable")
-                                                        Shizuku.checkSelfPermission() == 0 -> t("Permissão concedida", "Permission granted")
-                                                        else -> t("Sem permissão", "Permission not granted")
+                                    val shizukuState by produceState(t("Verificando…", "Checking…"), tick) {
+                                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            runCatching {
+                                                if (!Shizuku.pingBinder()) t("Serviço indisponível", "Service unavailable")
+                                                else {
+                                                    val permission = if (Shizuku.checkSelfPermission() == 0)
+                                                        t("Permissão concedida", "Permission granted")
+                                                    else t("Sem permissão", "Permission not granted")
+                                                    val backend = when (Shizuku.getUid()) {
+                                                        2000 -> "ADB / shell"
+                                                        0 -> "root"
+                                                        else -> t("Desconhecido", "Unknown")
                                                     }
-                                                }.getOrDefault(t("Indisponível", "Unavailable"))
-                                            }
+                                                    "$backend • $permission"
+                                                }
+                                            }.getOrDefault(t("Indisponível", "Unavailable"))
                                         }
-                                        Text("Shizuku • $state")
+                                    }
+                                    Panel(t("Método • USB nativo", "Method • Native USB")) {
+                                        Text("Shizuku • $shizukuState")
                                         Text(t("O acesso HID via ADB não foi confirmado. Apenas USB Host está disponível.", "HID access over ADB is unverified. Only USB Host is available."))
                                     }
                                     Panel(t("Diagnóstico", "Diagnostics")) {
-                                        fun report() = usb.report()
+                                        fun report() = "Shizuku: $shizukuState • USB Host only\n" + usb.report(inputV60)
                                         OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
                                         OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
                                         OutlineAction({ payload = report(); saveText.launch("OpenAurum.txt") }) { Text("TXT") }
                                         OutlineAction({ payload = JSONObject().put("report", report()).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
                                         LabelAction(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
-                                        Text(usb.log, style = MaterialTheme.typography.bodySmall)
+                                        Text(t("Últimas 12 entradas. A exportação inclui o registro completo.",
+                                            "Last 12 entries. Export includes the complete log."), style = MaterialTheme.typography.bodySmall)
+                                        Text(usb.recent, style = MaterialTheme.typography.bodySmall)
                                     }
                                     Text("OpenAurum Hotline404x • Android Version " + BuildConfig.VERSION_NAME)
                                 }
@@ -488,10 +542,10 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                 "delete" -> t("Excluir perfil?", "Delete profile?")
                 else -> t("Salvar perfil?", "Save profile?")
             }) },
-            text = { Text(if (dialog == "apply") modes[light.mode] + t(" • Teste experimental. Mantenha o cabo conectado.", " • Experimental. Keep cable connected.") else name.trim()) },
+            text = { Text(if (dialog == "apply") (pendingTest?.let { t(it.br, it.en) } ?: modes[pendingLight?.mode ?: light.mode]) + t(" • Teste experimental. Mantenha o cabo conectado.", " • Experimental. Keep cable connected.") else name.trim()) },
             confirmButton = { LabelAction({
                 when (dialog) {
-                    "apply" -> usb.apply(light)
+                    "apply" -> pendingLight?.let { usb.apply(it, pendingRevision, pendingId, pendingTest) }
                     "delete" -> profiles.edit().remove(name.trim()).apply()
                     "save" -> profiles.edit().putString(name.trim(), draft).apply()
                 }
