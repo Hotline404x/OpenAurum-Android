@@ -28,6 +28,11 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         private set
     val revision get() = generation
     private val access = InterfaceAccess()
+    var offerNumber = 0
+        private set
+    var lastExclusive = ""
+        private set
+    internal fun canWrite(device: UsbDevice) = !demo && access.canWrite(device.attachment())
     private fun UsbDevice.attachment() = Attachment(deviceName, deviceId, revision)
     internal fun canTestExclusive(device: UsbDevice) = access.canTest(device.attachment())
     internal fun exclusive(device: UsbDevice) = access.active(device.attachment())
@@ -35,6 +40,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     internal fun disableExclusive() {
         if (busy) return
         access.reset()
+        result = t("Acesso exclusivo desativado. Teste a conexão.", "Exclusive access disabled. Test the connection.")
         record("USB Host • claim(false) only")
     }
 
@@ -80,6 +86,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     fun clear() {
         result = ""
         failure = null
+        lastExclusive = ""
         journal.clear()
         changed()
     }
@@ -117,6 +124,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         appendLine("InputDevice V60=$inputV60 | UsbManager V60=${snapshot.count { it.isV60() }}")
         val exclusive = snapshot.singleOrNull { it.isV60() }?.let { exclusive(it) } == true
         appendLine("USB Host • HID interface 2 • exclusive fallback=$exclusive • 64 B • report ID absent")
+        appendLine("WebHID reference: 36AE:FE9C FF00:0002 • Output ID 0")
+        appendLine("Last exclusive test=$lastExclusive")
         appendLine("Result=$result | Error=$failure | Busy=$busy")
         appendLine("OpenAurum ${BuildConfig.VERSION_NAME} | API " + Build.VERSION.SDK_INT)
         appendLine("USB Host: " + context.packageManager.hasSystemFeature("android.hardware.usb.host"))
@@ -139,6 +148,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private fun topologyChanged(device: UsbDevice?) {
         if (device == null || device.isV60()) {
             generation++
+            lastExclusive = ""
             access.reset()
             result = ""
             askVisual = false
@@ -263,7 +273,13 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         }
         val attachment = device.attachment()
         if (trial && !access.canTest(attachment)) return stop(context.getString(R.string.disconnected_log))
+        if (light != null && !access.canWrite(attachment)) return stop(
+            t("Leia firmware e modo antes de aplicar.", "Read firmware and mode before applying."))
         val plan = access.plan(attachment, trial, test, light != null)
+        if (trial) {
+            lastExclusive = ""
+            trace("READ_TRIAL confirmed • 06 05 + 06 0A only")
+        }
         if (test == Probe.PERMISSION) return stop(context.getString(R.string.permission_granted))
         pendingDevice = null
         denied = false
@@ -388,8 +404,13 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                 connected()
                 handler.post {
                     if (generation == expectedGeneration) {
-                        if (claimResult != null) {
-                            access.completed(attachment, plan, claimResult == ClaimResult.EXCLUSIVE)
+                        if (test == Probe.INFO && version != null && mode != null) {
+                            access.readCompleted(attachment, plan, claimResult == ClaimResult.EXCLUSIVE)
+                            if (trial) {
+                                lastExclusive = if (claimResult == ClaimResult.EXCLUSIVE)
+                                    "claimInterface(2,true)=true • $outcome"
+                                else t("Acesso normal voltou a funcionar", "Normal access recovered") + " • $outcome"
+                            }
                         }
                         version?.let { firmware = it }
                         mode?.let {
@@ -410,7 +431,13 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                 handler.post {
                     if (generation == expectedGeneration) {
                         access.reset()
-                        if (offerTrial) access.blocked(attachment)
+                        if (offerTrial) {
+                            access.blocked(attachment)
+                            offerNumber++
+                        }
+                        if (plan != ClaimPlan.NORMAL) {
+                            lastExclusive = "plan=$plan • claim=$claimResult • $message"
+                        }
                         failure = message
                         result = "$title • $message"
                         if (light != null) activeMode = mode

@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.3.8-optimized
+          name: OpenAurum-Android-0.3.9-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/v60-interface' && github.event.created
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/v60-read-first' && github.event.created
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -83,19 +83,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.3.8-optimized
+          name: OpenAurum-Android-0.3.9-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=OpenAurum-Android-0.3.8-optimized.apk
+          apk=OpenAurum-Android-0.3.9-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.3.8-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.3.8 beta 1" \
-            --notes "Testa acesso exclusivo opcional à interface 2 apenas após falha da reserva normal no V60. Primeiro teste só de leitura. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.3.9-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.3.9 beta 1" \
+            --notes "Após recusa do acesso normal, oferece o teste exclusivo da interface 2. Aplicar só fica disponível após ler firmware e modo. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.3.8-optimized
+          name: OpenAurum-Android-0.3.9-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu
@@ -114,7 +114,15 @@ jobs:
             image='system-images;android-37;default;x86_64'
           fi
           sdkmanager 'emulator' 'platform-tools' "$image"
-          avdmanager create avd -n startup -k "$image" --device pixel_6 <<< no
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          avdmanager create avd -n startup -k "$image" --device pixel_6 -p "$ANDROID_AVD_HOME/startup.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/startup.avd/config.ini"
+          if ! test -s "$ANDROID_AVD_HOME/startup.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-37\n' "$ANDROID_AVD_HOME/startup.avd" > "$ANDROID_AVD_HOME/startup.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x startup
           if [ ! -w /dev/kvm ]; then
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm

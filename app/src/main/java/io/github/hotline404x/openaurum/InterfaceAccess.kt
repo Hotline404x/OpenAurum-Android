@@ -7,11 +7,13 @@ internal enum class ClaimPlan { NORMAL, READ_TRIAL, VERIFIED }
 
 internal class InterfaceAccess {
     private var offered: Attachment? = null
+    private var readable: Attachment? = null
     private var verified: Attachment? = null
 
     fun reset() {
         offered = null
         verified = null
+        readable = null
     }
 
     fun blocked(target: Attachment) {
@@ -20,6 +22,7 @@ internal class InterfaceAccess {
     }
 
     fun canTest(target: Attachment) = offered == target
+    fun canWrite(target: Attachment) = readable == target
     fun active(target: Attachment) = verified == target
 
     // The confirmation for a trial can only authorize INFO. A later write needs
@@ -30,11 +33,13 @@ internal class InterfaceAccess {
             offered = null
             return ClaimPlan.READ_TRIAL
         }
+        if (writing) require(canWrite(target))
         return if (active(target) && (writing || test == Probe.INFO || test == Probe.CLAIM))
             ClaimPlan.VERIFIED else ClaimPlan.NORMAL
     }
 
-    fun completed(target: Attachment, plan: ClaimPlan, usedFallback: Boolean) {
+    fun readCompleted(target: Attachment, plan: ClaimPlan, usedFallback: Boolean) {
+        readable = target
         if (plan == ClaimPlan.READ_TRIAL && usedFallback) verified = target
         if (offered == target) offered = null
     }

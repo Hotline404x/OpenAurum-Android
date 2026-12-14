@@ -149,10 +149,13 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     val keyboardTitle = if (target != null) "Aurum V60 • 60%" else
         (if (pt) "Teclado" else "Keyboard") + (layout?.let { " " + it.percent } ?: "")
     val granted = remember(tick, target) { target != null && usb.hasPermission(target) }
+    val canWrite = granted && target != null && usb.canWrite(target)
+    val offer = granted && target != null && usb.canTestExclusive(target)
     val link = linkState(usb.demo, granted, usb.requesting, usb.denied, usb.busy,
-        usb.failure != null, usb.firmware != null, usb.applied == light)
+        usb.failure != null, canWrite, canWrite && usb.applied == light)
     val status = when {
         devices.count { it.isV60() } > 1 -> t("Conecte apenas um V60", "Connect just one V60")
+        offer && !usb.busy -> t("Interface 2 • acesso normal recusado", "Interface 2 • normal access refused")
         target != null -> when (link) {
             LinkState.DEMO -> t("V60 detectado • demonstração ativa", "V60 detected • demo enabled")
             LinkState.DETECTED -> t("V60 detectado • autorize o USB", "V60 detected • authorize USB")
@@ -170,10 +173,22 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
         devices.isEmpty() -> t("Nenhum USB visível", "No USB devices visible")
         else -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
     }
-    LaunchedEffect(target?.deviceName, granted, usb.demo, usb.revision) {
+    // Offer once per normal refusal. Never auto-confirm or replay a pending write.
+    var shownOffer by remember { mutableIntStateOf(0) }
+    LaunchedEffect(offer, usb.offerNumber, usb.busy, dialog, testing) {
+        if (offer && !usb.busy && dialog.isEmpty() && !testing && usb.offerNumber != shownOffer) {
+            shownOffer = usb.offerNumber
+            pendingId = target?.deviceId
+            pendingRevision = usb.revision
+            pendingLight = null
+            pendingTest = null
+            dialog = "exclusive"
+        }
+    }
+    LaunchedEffect(target?.deviceName, granted, usb.demo, usb.revision, canWrite) {
         if (dialog == "exclusive" && (!granted || usb.demo || pendingRevision != usb.revision ||
             target == null || pendingId != target.deviceId || !usb.canTestExclusive(target))) dialog = ""
-        if (dialog == "apply" && (!granted || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
+        if (dialog == "apply" && (!canWrite || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
     }
     val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações")
         else listOf("Home", "Lighting", "Keyboard", "Profiles", "Settings")
@@ -324,7 +339,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                         else t("Autorizar USB e testar V60", "Authorize USB and test V60"))
                                                 }
                                             } else {
-                                                if (usb.canTestExclusive(target)) {
+                                                if (offer) {
+                                                    Text(t("A tentativa normal falhou. Confirme o teste de leitura para verificar o acesso exclusivo.",
+                                                        "Normal access failed. Confirm the read test to check exclusive access."))
                                                     Action({
                                                         pendingId = target.deviceId
                                                         pendingRevision = usb.revision
@@ -340,14 +357,22 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                         Text(t("Desativar acesso exclusivo", "Disable exclusive access"))
                                                     }
                                                 }
-                                                if (page in 1..2) {
+                                                if (page in 1..2 && canWrite) {
                                                     Action({ confirmWrite(light) }, enabled = !usb.busy,
                                                         modifier = Modifier.fillMaxWidth()) {
                                                         Text(t("Aplicar no teclado", "Apply to keyboard") + " • " + modes[light.mode])
                                                     }
                                                 }
-                                                OutlineAction(usb::readInfo) {
-                                                    Text(t("Testar conexão • somente leitura", "Test connection • read only"))
+                                                Action(usb::readInfo, enabled = !usb.busy, style = ActionStyle.Outline) {
+                                                    Text(if (offer) t("Repetir só o acesso normal", "Retry normal access only")
+                                                        else t("Testar conexão • somente leitura", "Test connection • read only"))
+                                                }
+                                                if (usb.lastExclusive.isNotEmpty()) {
+                                                    Text(t("Último teste exclusivo", "Last exclusive test") + " • " + usb.lastExclusive)
+                                                }
+                                                if (!canWrite && !usb.busy) {
+                                                    Text(t("Aplicar será liberado após ler firmware e modo.",
+                                                        "Apply becomes available after reading firmware and mode."))
                                                 }
                                                 if (page == 0 || page == 4) {
                                                     LabelAction({ tab = 1 }) { Text(t("Abrir iluminação", "Open lighting")) }
@@ -364,8 +389,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             }
                                             usb.failure?.let {
                                                 Text(it, color = theme.error)
-                                                Text(t("Confira o diagnóstico antes de gravar novamente.",
-                                                    "Check diagnostics before writing again."))
+                                                if (!offer) Text(t("Exporte o TXT em Configurações → Diagnóstico.",
+                                                    "Export TXT in Settings → Diagnostics."))
                                             }
                                         }
                                     }
@@ -387,7 +412,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                 if (test.light == null) usb.probe(test)
                                                 else confirmWrite(test.light, test)
                                             }, enabled = !usb.demo && !usb.busy && target != null &&
-                                                (granted || test == Probe.PERMISSION), style = ActionStyle.Outline) {
+                                                (test.light == null || canWrite) && (granted || test == Probe.PERMISSION), style = ActionStyle.Outline) {
                                                 Text(t(test.br, test.en))
                                             }
                                         }
@@ -556,7 +581,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
         })
         if (dialog.isNotEmpty()) AlertDialog(modifier = Modifier.arrive(window = true), onDismissRequest = { dialog = "" },
             title = { Text(when (dialog) {
-                "exclusive" -> t("Testar a interface 2 do V60?", "Test V60 interface 2?")
+                "exclusive" -> t("Acesso normal recusado. Testar acesso exclusivo?", "Normal access refused. Test exclusive access?")
                 "apply" -> t("Gravar iluminação na memória do V60?", "Save lighting to V60 memory?")
                 "delete" -> t("Excluir perfil?", "Delete profile?")
                 else -> t("Salvar perfil?", "Save profile?")
@@ -579,7 +604,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                 }
                 saved = profiles.all.keys.sorted()
                 dialog = ""
-            }) { Text(t("Confirmar", "Confirm")) } },
+            }) { Text(if (dialog == "exclusive") t("Testar só leitura", "Test read only") else t("Confirmar", "Confirm")) } },
             dismissButton = { LabelAction({ dialog = "" }) { Text(ctx.getString(R.string.cancel)) } })
     }
 }

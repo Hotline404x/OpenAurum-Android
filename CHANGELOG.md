@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.9
+
+- Oferece a leitura exclusiva ao receber a recusa normal na interface 2 de um V60 compatível. Exige confirmação e guarda o último resultado exclusivo no diagnóstico da conexão.
+- Bloqueia a gravação até a leitura de firmware e modo. Nenhuma tentativa de gravação anterior é repetida.
+- Registra os resultados da análise estática do programa oficial 1.1.0 e corrige o caminho do dispositivo virtual no Actions.
+
 ## 0.3.8
 
 - Teste opcional de leitura exclusiva após falha de reserva da interface 2 em um único V60 autorizado.
