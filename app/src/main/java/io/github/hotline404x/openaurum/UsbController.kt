@@ -55,7 +55,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     fun report() = buildString {
-        appendLine("OpenAurum 0.3.0 | API " + Build.VERSION.SDK_INT)
+        appendLine("OpenAurum ${BuildConfig.VERSION_NAME} | API " + Build.VERSION.SDK_INT)
         appendLine("USB Host: " + context.packageManager.hasSystemFeature("android.hardware.usb.host"))
         appendLine("Demo: $demo | 36AE:FE9C | devices: " + devices.size)
         devices.forEach {

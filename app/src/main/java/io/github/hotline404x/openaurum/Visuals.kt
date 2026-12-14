@@ -105,7 +105,8 @@ fun Board(light: Lighting, selected: Set<Int>, interactive: Boolean, select: (In
                                 if (key.index in selected) Color.White else glow, shape)
                             .clickable { trigger = key.index; if (interactive) select(key.index) },
                             contentAlignment = Alignment.Center) {
-                            if (interactive) Text(key.label, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                            Text(key.label, color = Color.White, fontSize = (unit.value * .31f).coerceIn(7f, 13f).sp,
+                                maxLines = 1, softWrap = false)
                         }
                     }
                 }

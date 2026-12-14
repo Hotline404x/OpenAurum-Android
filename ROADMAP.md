@@ -21,3 +21,7 @@
 - [x] Distinguir funções HID boot e entradas Android e isolar desconexões de periféricos.
 - [ ] Verificar fisicamente os dois hubs, consumo, reconexões e combinações simultâneas de teclas.
 - [ ] Revisar telas com recortes, fonte ampliada e launchers diferentes. Conferir mapa de teclas específicas do fabricante.
+
+## 0.3.1
+- [x] Usar os identificadores do SEMICO e V60 para selecionar 100% e 60%, exibir legendas e destacar toques breves.
+- [ ] Conferir o destaque físico nos dois modelos, incluindo Enter ABNT2, numérico e modificadores.
