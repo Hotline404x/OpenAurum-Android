@@ -50,3 +50,8 @@
 - [x] Separar testes de permissão, abertura, claim, leitura, quatro cores e respiração.
 - [x] Registrar conclusão e tamanho das transferências e conferir configurações após o eco.
 - [ ] Receber TXT do usuário em OTG direto, hub de 4 e hub de 7 portas. Confirmar a primeira etapa que falha, a iluminação visível e a digitação simultânea.
+
+## 0.3.7
+- [x] Corrigir a ordem de inicialização do diagnóstico e cobrir a primeira entrada em teste.
+- [x] Incluir no Actions a abertura do APK otimizado em Android 17 sem USB.
+- [ ] Confirmar no telefone a atualização sem perda dos perfis, a abertura sem hub e depois a leitura com o V60 conectado.

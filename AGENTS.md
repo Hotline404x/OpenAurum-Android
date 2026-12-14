@@ -19,3 +19,5 @@ Em 0.3.4, use testDebugUnitTest, testOptimizedUnitTest e assembleOptimized para 
 Na 0.3.5, mantenha a autorização visível antes dos descritores USB. A permissão só deve disparar leituras. Preserve controle explícito de gravação, validação do eco, leitura do modo e claimInterface(false). Teste V60LinkTest.
 
 Na versão 0.3.6, HidPolicy.kt escolhe um único transporte de saída pelos descritores. HidSession.kt trata as conclusões assíncronas. Manter claimInterface(false), sem alternativas após erro de escrita. Compare os vetores com o Python original conforme docs/USB_PROTOCOL.md. Não confunda o eco ou a leitura dos ajustes com confirmação física.
+
+Desde 0.3.7, mantenha a primeira entrada no construtor de UsbJournal e evite acessar campos declarados abaixo do init de UsbController. Rode UsbJournalTest nas duas variantes e confira startup-android-17 no push. Diferencie o teste da JVM, a abertura no emulador e o teste físico.

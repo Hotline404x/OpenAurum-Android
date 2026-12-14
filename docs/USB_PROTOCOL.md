@@ -78,3 +78,7 @@ Execute `python3 -B tools/reference_vectors.py ../openaurum-reference | diff - a
 [Shizuku UserService](https://github.com/RikkaApps/Shizuku-API#userservice) via ADB usa UID 2000. No [ueventd.rc padrão do AOSP](https://android.googlesource.com/platform/system/core/+/refs/heads/main/rootdir/ueventd.rc), /dev/hidraw* tem modo 0660 system:system e /dev/bus/usb/* tem 0660 root:usb. A identidade shell por si só não concede esses grupos nem substitui as políticas SELinux, autorização USB e disponibilidade do driver. O diagnóstico consulta o tipo de serviço e a autorização do app. Não executa comandos shell. Não foram medidas permissões de um aparelho específico.
 
 A API não fornece aqui a tensão nem o número de portas. Comparar registros por OTG direto e pelo hub, mantendo o mesmo telefone. Uma falha de claim não comprova falta de alimentação. Uma desconexão invalida a confirmação. A lista e os últimos 2048 registros podem ser exportados em TXT ou JSON. A tela mostra os 12 mais recentes. Não são exportados nomes de periféricos alheios ao alvo, números de série, digitação ou dados de respostas HID alheias ao comando.
+
+### Inicialização do diagnóstico em 0.3.7
+
+UsbJournal registra a abertura antes de o controlador registrar o receptor USB. Essa entrada indica somente o início do diagnóstico. Não comprova enumeração, permissão ou comunicação. Nenhuma transferência nova foi incluída. Os relatórios de 64 bytes permanecem iguais aos da versão 0.3.6.
