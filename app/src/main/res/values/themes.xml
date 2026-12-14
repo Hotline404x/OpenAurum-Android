@@ -1,0 +1,10 @@
+<resources>
+    <color name="launch_bg">#0C0E16</color>
+    <style name="AurumBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/launch</item>
+        <item name="android:statusBarColor">@color/launch_bg</item>
+        <item name="android:navigationBarColor">@color/launch_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="AurumTheme" parent="AurumBase" />
+</resources>

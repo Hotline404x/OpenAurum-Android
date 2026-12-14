@@ -11,3 +11,5 @@ Na fase 3, mantenha separados o inventário USB, os dispositivos de entrada e o 
 Na 0.3.1, preserve os créditos GPL na documentação e use BuildConfig.VERSION_NAME no rodapé. O teste na tela inicial requer ativação explícita. Mantenha os scan codes de KeyTester.kt separados dos índices RGB de Board.kt.
 
 Mantenha o gesto de Picker em Visuals.kt independente da cor atual. Evite reiniciar pointerInput a cada movimento. Preserve a separação entre prévia, rascunho e envio USB.
+
+Desde 0.3.3, Motion.kt concentra os efeitos visuais. Não leia a cor transitória da roda no corpo de Dashboard nem o tempo da animação no corpo de Board. Observe esses valores ao desenhar. Preserve sensorLandscape no manifesto, a escala e a redução de movimento.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Orientação horizontal desde a janela inicial e transição do ícone para o painel.
+- Movimento em abas, botões, seletores, menus, cartões e diálogos. Realce de mudanças na lista de periféricos.
+- Otimização do arraste na roda de cores e da prévia local. Suporte à remoção de animações do sistema.
+
 ## 0.3.2
 
 - Arraste contínuo no seletor circular de Iluminação e Teclado, com marcador animado e atualização imediata da cor.
