@@ -45,6 +45,7 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, sta
     var goal by remember { mutableStateOf(prefs.getString(pref,"").orEmpty()) }
     var cm by remember { mutableStateOf("10") }
     var trials by remember { mutableStateOf(emptyList<Double>()) }
+    var stages by remember(mouse.id) { mutableStateOf(emptyList<Estimate>()) }
     var calibrate by remember { mutableStateOf(startCalibration) }
     val distance = centimeters(cm)
     val phase = capture.phase
@@ -91,7 +92,9 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, sta
                     if (phase==Phase.INVALID) Text(t("Movimento insuficiente ou retorno excessivo. Repita em linha reta.","Too little movement or too much backtracking. Retry in a straight line."))
                     if (phase==Phase.LOST || phase==Phase.FAILED) Text(t("Captura interrompida ou recusada. O teste em tela ainda pode funcionar.", "Capture lost or denied. Screen testing may still work."))
                     if (calibrate) {
-                        OutlinedTextField(cm,{ if(it.length<=7) { cm=it; trials=emptyList() } },
+                        Text(t("Sensor • ajuste pelo botão físico, se houver. A meta no app só compara medições.",
+                            "Sensor • use the physical switch if present. The app target only compares measurements."))
+                        OutlinedTextField(cm,{ if(it.length<=7) { cm=it; trials=emptyList(); stages=emptyList() } },
                             label={Text(t("Distância em cm • 1 a 200","Distance in cm • 1 to 200"))},singleLine=true,
                             isError=distance==null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                         Text(t("Use uma régua. Deixe o mouse na primeira marca e inicie pelo toque. Espere o cursor sumir. Termine em até 30 s.",
@@ -126,8 +129,8 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, sta
                     if (result!=null && dpiTarget(goal)!=null) Text(t("Diferença para a meta", "Difference from target")+" • ${result.dpi-goal.toInt()} DPI")
                     Text(t("Média das últimas 5 passadas. A margem combina o maior desvio observado e ±1 mm na régua. Repita 3 vezes. Processamento do Android, aceleração residual e perda de eventos podem aumentar o erro.",
                         "Average of up to 5 passes. Margin uses maximum deviation and ±1 mm on the ruler. Repeat 3 times. Android processing, residual acceleration and dropped events may add error."))
-                    Text(t("Sensor • leitura e gravação de DPI não suportadas neste modelo. Use o botão físico, se houver. A meta é só para comparação.",
-                        "Sensor • hardware DPI read/write unsupported for this model. Use the physical button if available. The target is for comparison only."))
+                    Text(t("Meta local • estes valores não alteram o sensor", "Local target • these values do not change sensor DPI"),
+                        color=MaterialTheme.colorScheme.primary)
                     if (!running) {
                         OutlinedTextField(goal,{ if(it.isEmpty() || dpiTarget(it)!=null) { goal=it; prefs.edit().putString(pref,it).apply() } },
                             label={Text(t("Meta personalizada • DPI","Custom target • DPI"))}, singleLine=true,
@@ -135,8 +138,19 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, sta
                         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             for (n in listOf(400,800,1200,1600,2400,3200)) FilterChip(goal==n.toString(),{
                                 goal=n.toString(); prefs.edit().putString(pref,goal).apply()
-                            },{Text(n.toString())})
+                            },{Text(t("Meta ","Target ")+n)})
                         }
+                        DpiGuide(pt, dpiTarget(goal), stages, result, next={
+                            if (result != null && result.runs >= 3) {
+                                stages = stages + result
+                                trials = emptyList()
+                                capture.reset(mouse.id)
+                            }
+                        }, reset={
+                            stages = emptyList()
+                            trials = emptyList()
+                            capture.reset(mouse.id)
+                        })
                     }
                 }
                 if(!running) {

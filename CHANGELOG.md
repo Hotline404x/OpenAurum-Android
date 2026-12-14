@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- As opções de DPI indicam metas locais. Comparação de medições por nível do botão físico com aviso de incerteza. O M348 permanece sem protocolo de configuração verificado.
+- Prévia de Giro monocromático com pausa, ajuste de posição e conversão em cena fixa por tecla. Mantidos Spin RGB e bloqueio de envio da animação monocromática. Atalhos para ondas horizontal e vertical.
+
 ## 0.4.1
 
 - Nova aba Mouse com identificação, seleção de entrada, dados do receptor, meta, sensibilidade e atalhos para atividade e calibração.

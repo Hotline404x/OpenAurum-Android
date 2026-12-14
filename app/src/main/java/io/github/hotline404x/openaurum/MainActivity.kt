@@ -131,6 +131,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
     val light = remember(draft) { decode(draft) }
+    val spin = remember(light.previewOnly) { SpinCursor() }
     val wheelPreview = remember { mutableStateOf<Int?>(null) }
     fun update(value: Lighting) {
         draft = value.json()
@@ -334,7 +335,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                     Panel(t("Prévia RGB do V60", "V60 RGB preview") + "  ·  " + effectName(light.mode, pt)) {
                                         if (light.previewOnly) Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"), color = theme.primary)
                                         if (page != 0 || keyboard == null) {
-                                            Board(light, if (page == 2) selected else emptySet(), page == 2, wheelPreview) { key ->
+                                            Board(light, if (page == 2) selected else emptySet(), page == 2, wheelPreview, spin) { key ->
                                                 selected = if (key in selected) selected - key else selected + key
                                             }
                                         }
@@ -505,10 +506,28 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                             Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"))
                                             Switch(light.previewOnly, { update(light.copy(spinPreview = it)) })
                                             if (light.previewOnly) {
-                                                Text(t("Esta simulação não é enviada ao V60. Para usar um efeito de uma cor no teclado, experimente a onda horizontal.",
-                                                    "This preview cannot be sent to the V60. Try a single-color wave on the keyboard instead."))
+                                                Text(t("O V60 só gira em RGB. Pause para montar um desenho fixo de uma cor ou escolha uma onda animada.",
+                                                    "The V60 spins in RGB only. Pause to make a single-color still or choose an animated wave."))
+                                                val paused = spin.paused
+                                                if (paused == null) {
+                                                    Action(spin::pause) {
+                                                        Text(t("Pausar e escolher posição", "Pause and choose position"))
+                                                    }
+                                                } else {
+                                                    Text(t("Posição do feixe", "Beam position")+" • ${(paused*360).roundToInt()}°")
+                                                    Slider(paused, { spin.paused = it })
+                                                    Action({ update(light.stillSpin(paused)) }) {
+                                                        Text(t("Preparar quadro fixo • sem movimento", "Prepare still frame • no motion"))
+                                                    }
+                                                    Text(t("Confira a prévia por tecla e confirme Aplicar no teclado para gravar.",
+                                                        "Review the per-key preview and confirm Apply to keyboard to save."))
+                                                    LabelAction({ spin.paused = null }) { Text(t("Retomar prévia", "Resume preview")) }
+                                                }
                                                 OutlineAction({ update(light.horizontalWave()) }) {
                                                     Text(t("Usar onda horizontal nesta cor", "Use horizontal wave in this color"))
+                                                }
+                                                OutlineAction({ update(light.horizontalWave().copy(mode=7)) }) {
+                                                    Text(t("Usar onda vertical nesta cor", "Use vertical wave in this color"))
                                                 }
                                             }
                                         } else if (light.mode in 1..15 && light.mode != 4) {
