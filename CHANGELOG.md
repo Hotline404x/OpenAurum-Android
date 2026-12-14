@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- Corrige o som inicial perdido quando a tela abria antes do carregamento do áudio. Início sinaliza bloqueios e permite autorizar mídia no silencioso.
+- Teste com três notas, saída de áudio e avanço de reprodução. Modo de áudio direto via AudioTrack além de SoundPool e MediaPlayer.
+- Variante opcional OpenAurum Áudio para testar em paralelo, com dados e permissões próprios e sem abertura automática por USB.
+
 ## 0.6.1
 
 - Efeitos seguem o volume de mídia do telefone. Testar som indica bloqueio ou início da reprodução. MediaPlayer cobre recusas do SoundPool e pode ser escolhido manualmente.

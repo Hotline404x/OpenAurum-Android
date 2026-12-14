@@ -125,3 +125,8 @@
 
 - [x] Corrigir a dependência do volume de sistema, exibir o motivo de bloqueio, adicionar alternativa e tema vermelho.
 - [ ] Ouvir no celular Android 17 com alto-falante e fones, testar silencioso e compatibilidade. Conferir contraste do vermelho e destaque personalizado.
+
+## 0.6.2
+
+- [x] Aguardar o primeiro plano e o carregamento da abertura. Oferecer teste de saída e reprodução de efeitos por AudioTrack.
+- [ ] Obter o resultado das três notas no celular, com saída e progresso. Comparar saída do telefone, do hub e do Bluetooth se necessário.

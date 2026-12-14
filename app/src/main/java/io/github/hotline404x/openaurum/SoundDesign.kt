@@ -113,3 +113,15 @@ internal fun audioPolicy(options:AudioOptions, quietPhone:Boolean, allowQuiet:Bo
 
 internal fun effectGain(volume:Int, cue:Cue) =
     sqrt(volume.coerceIn(0,100)/100f)*cue.gain
+
+// Launch can run before onResume or sample loading. Consume only once after both complete.
+internal class StartupCue {
+    private var pending=false
+    fun request() { pending=true }
+    fun cancel() { pending=false }
+    fun take(foreground:Boolean, prepared:Boolean):Boolean {
+        if(!pending || !foreground || !prepared) return false
+        pending=false
+        return true
+    }
+}

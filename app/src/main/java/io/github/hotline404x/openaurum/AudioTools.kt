@@ -24,6 +24,41 @@ internal fun Toggle(checked:Boolean, change:(Boolean)->Unit, enabled:Boolean=tru
 }
 
 @Composable
+private fun OutputSummary(audio:AppAudio,pt:Boolean) {
+    if(audio.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+    audio.output?.let { check ->
+        Text(check.describe(pt),style=MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+internal fun AudioHint(pt:Boolean) {
+    val audio=LocalAudio.current
+    val reason=audio.policy
+    if(!audio.options.enabled) return
+    if(reason==AudioStatus.READY && audio.companionBuild) {
+        Column(Modifier.fillMaxWidth()) {
+            OutlinedButton(audio::testOutput,enabled=!audio.checking) {
+                Text(if(pt) "Testar saída de áudio" else "Test audio output")
+            }
+            OutputSummary(audio,pt)
+            if(audio.testResult==AudioStatus.FAIL)
+                Text(if(pt) AudioStatus.FAIL.pt else AudioStatus.FAIL.en)
+        }
+        return
+    }
+    if(reason !in setOf(AudioStatus.SILENT,AudioStatus.MEDIA,AudioStatus.DND,AudioStatus.UNKNOWN)) return
+    Column(Modifier.fillMaxWidth()) {
+        Text(if(pt) reason.pt else reason.en,style=MaterialTheme.typography.bodyMedium)
+        if(reason==AudioStatus.SILENT) {
+            Text(if(pt) "Permitir sons do OpenAurum mesmo no silencioso?" else "Allow OpenAurum sounds even in silent mode?",
+                style=MaterialTheme.typography.bodySmall)
+            OutlinedButton(audio::enableQuietAndTest) { Text(if(pt) "Ativar e testar" else "Enable and test") }
+        }
+    }
+}
+
+@Composable
 internal fun AudioTools(pt:Boolean) {
     val audio=LocalAudio.current
     val state=audio.options
@@ -49,16 +84,27 @@ internal fun AudioTools(pt:Boolean) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     Button({audio.play(Cue.START,test=true)}) { Text(t("Testar som","Test sound")) }
-                    Text(message(audio.testResult ?: audio.status()),Modifier.weight(1f),
+                    Text(message(audio.testResult ?: audio.policy),Modifier.weight(1f),
                         style=MaterialTheme.typography.bodySmall)
                 }
+            }
+            OutlinedButton(audio::testOutput,enabled=!audio.checking) {
+                Text(t("Testar saída de áudio","Test audio output"))
+            }
+            OutputSummary(audio,pt)
+            if(audio.policy==AudioStatus.SILENT) {
+                Text(t("Ative a opção abaixo para permitir sons só neste app.",
+                    "Enable the option below to allow sounds in this app."),style=MaterialTheme.typography.bodySmall)
             }
             Setting(t("Tocar no silencioso e na vibração","Play in silent and vibrate modes"),
                 audio.allowQuiet,audio::changeQuietPolicy)
             Setting(t("Modo de compatibilidade","Compatibility mode"),
                 audio.compatibility,audio::changeCompatibility)
-            Text(t("Use o volume de mídia. Se o teste continuar mudo, ative a compatibilidade e teste de novo.",
-                "Use media volume. If the test is still silent, enable compatibility and try again."),
+            Setting(t("Usar áudio direto","Use direct audio"),audio.direct,audio::chooseDirect)
+            Text(t("Se ouvir só as três notas, use áudio direto. Se a saída for USB ou Bluetooth, confira a saída de mídia no Android.",
+                "If only the three notes play, use direct audio. For USB or Bluetooth, check Android media output."),
+                style=MaterialTheme.typography.bodySmall)
+            Text(t("Mídia do celular","Phone media")+"  ·  "+audio.mediaLevel+" / "+audio.mediaMaximum,
                 style=MaterialTheme.typography.bodySmall)
             var volume by remember(state.volume) { mutableFloatStateOf(state.volume.toFloat()) }
             Text(t("Volume dos efeitos","Effects volume")+"  ·  "+volume.roundToInt()+"%")

@@ -146,3 +146,7 @@ A prévia, a estrela e Duplicar só afetam o app. Aplicar usa a mesma sessão ve
 ## 0.6.1
 
 A saída de mídia e o tema Vermelho Pichau são locais. O teste de som não abre USB. A correção não altera cenas, relatórios, verificação de sessão nem gravação do V60.
+
+## 0.6.2
+
+O teste de saída identifica apenas o tipo de rota informado por AudioTrack. Não abre dispositivos, não envia pacotes, não força a saída do telefone e não interfere no controle RGB. A variante opcional soundCheck não anuncia abertura automática ao conectar o teclado. A conexão manual usa o fluxo verificado.
