@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.hotline404x.openaurum"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.6.1"
+        versionCode = 24
+        versionName = "0.6.2"
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -46,6 +46,12 @@ android {
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
+        }
+        // Local companion for testing audio alongside an APK signed by a different key.
+        create("soundCheck") {
+            initWith(getByName("optimized"))
+            applicationIdSuffix = ".soundcheck"
+            if ("release" !in matchingFallbacks) matchingFallbacks += listOf("release")
         }
     }
 }

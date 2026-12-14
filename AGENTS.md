@@ -53,3 +53,7 @@ AppAudio.kt gerencia SoundPool e o ciclo de vida. SoundDesign.kt gera PCM local 
 ## 0.6.1
 
 Mantenha o áudio em USAGE_MEDIA e STREAM_MUSIC, o silencioso por padrão e o bloqueio em Não perturbe. As escolhas locais de compatibilidade e reprodução no silencioso ficam fora do backup. Não considere um stream aceito como prova de som audível. Appearance 5 identifica Vermelho Pichau. Rode AudioFixTest e confira os testes de reprodução no Android 17.
+
+## 0.6.2
+
+DirectAudio.kt usa AudioTrack PCM sem abrir microfone. Não infira audição pela resposta do player. O sinal do monitor de saída do emulador só evidencia a execução virtual. Mantenha StartupCue, o opt-in do silencioso, a proteção de Não perturbe e os testes de OutputTest. A variante opcional soundCheck usa pacote próprio, USB manual e áudio direto inicial. Verifique o manifesto de ambas as variantes.

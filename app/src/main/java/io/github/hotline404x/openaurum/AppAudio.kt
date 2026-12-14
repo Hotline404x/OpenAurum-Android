@@ -1,6 +1,14 @@
 package io.github.hotline404x.openaurum
 
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioAttributes
@@ -8,6 +16,8 @@ import android.media.AudioManager
 import android.media.SoundPool
 import android.media.MediaPlayer
 import android.os.SystemClock
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
 import java.io.File
@@ -37,7 +47,19 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
     private val samples=mutableMapOf<Cue,Int>()
     private val paths=mutableMapOf<Cue,String>()
     private val ready=mutableSetOf<Int>()
-    private var pendingIntro=0L
+    private val startup=StartupCue()
+    private val pcm=mutableMapOf<Cue,ShortArray>()
+    private var trackJob:Job?=null
+    var checking by mutableStateOf(false)
+        private set
+    var output by mutableStateOf<OutputCheck?>(null)
+        private set
+    var policy by mutableStateOf(AudioStatus.LOADING)
+        private set
+    var mediaLevel by mutableIntStateOf(0)
+        private set
+    var mediaMaximum by mutableIntStateOf(0)
+        private set
     private var foreground=false
     private var quietClick:Job?=null
     var options by mutableStateOf(prefs.audioOptions())
@@ -46,6 +68,9 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
     var allowQuiet by mutableStateOf(prefs.getBoolean("allowQuietMedia",false))
         private set
     var compatibility by mutableStateOf(prefs.getBoolean("audioCompat",false))
+        private set
+    val companionBuild=app.packageName.endsWith(".soundcheck")
+    var direct by mutableStateOf(prefs.getBoolean("directPCM",companionBuild && !compatibility))
         private set
     var loaded by mutableStateOf(false)
         private set
@@ -60,7 +85,15 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
         player?.release()
         player=null
     }
+    private fun stopTrack() {
+        trackJob?.cancel()
+        trackJob=null
+        checking=false
+        output=null
+    }
     private fun unload() {
+        stopTrack()
+        pcm.clear()
         loading?.cancel()
         quietClick?.cancel()
         stopPlayer()
@@ -69,7 +102,6 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
         samples.clear()
         paths.clear()
         ready.clear()
-        pendingIntro=0L
         loaded=false
         testResult=null
     }
@@ -89,18 +121,23 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
         loading=scope.launch {
             try {
                 for(cue in Cue.entries) {
-                    val path=withContext(Dispatchers.IO) {
+                    val (path,signal)=withContext(Dispatchers.IO) {
                         val file=File(app.cacheDir,"oa-sound2-${style.name}-${cue.name}.wav")
-                        if(!file.isFile || file.length()<=44) {
+                        val wave=soundWave(cue,style)
+                        if(!file.isFile || file.length()!=wave.size.toLong()) {
                             val temp=File.createTempFile("snd",".wav",app.cacheDir)
                             try {
-                                temp.writeBytes(soundWave(cue,style))
+                                temp.writeBytes(wave)
                                 check(temp.renameTo(file) || file.isFile)
                             } finally { temp.delete() }
                         }
-                        file.path
+                        val shorts=ShortArray((wave.size-44)/2)
+                        ByteBuffer.wrap(wave,44,wave.size-44).order(ByteOrder.LITTLE_ENDIAN)
+                            .asShortBuffer().get(shorts)
+                        file.path to shorts
                     }
                     ensureActive()
+                    pcm[cue]=signal
                     paths[cue]=path
                     val id=runCatching { bank?.load(path,1) }.getOrNull() ?: 0
                     if(id!=0) samples[cue]=id
@@ -112,16 +149,81 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
               catch(_:Exception) { failed=true }
         }
     }
+    fun requestStartup() {
+        startup.request()
+        startIfPending()
+    }
     private fun startIfPending() {
-        if(SystemClock.elapsedRealtime()<pendingIntro) play(Cue.START)
+        val id=samples[Cue.START]
+        val prepared=Cue.START in paths && (direct || compatibility || loaded || id in ready)
+        if(startup.take(foreground,prepared)) play(Cue.START)
+    }
+    fun refreshPolicy() {
+        mediaLevel=runCatching { manager.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
+        mediaMaximum=runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
+        val current=status()
+        if(policy!=current) {
+            testResult=null
+            if(current!=AudioStatus.READY) {
+                pool?.autoPause()
+                stopPlayer()
+                stopTrack()
+            }
+        }
+        policy=current
+    }
+    fun enableQuietAndTest() {
+        changeQuietPolicy(true)
+        testOutput()
+    }
+    fun chooseDirect(enabled:Boolean) {
+        stopTrack()
+        stopPlayer()
+        pool?.autoPause()
+        testResult=null
+        direct=enabled
+        if(enabled) compatibility=false
+        prefs.edit().putBoolean("directPCM",enabled).putBoolean("audioCompat",compatibility).apply()
+    }
+    fun testOutput() {
+        refreshPolicy()
+        if(policy!=AudioStatus.READY || !foreground) { report(policy); return }
+        quietClick?.cancel()
+        stopPlayer()
+        pool?.autoPause()
+        testResult=null
+        launchTrack(null,effectGain(options.volume,Cue.START),true)
+    }
+    private fun launchTrack(cue:Cue?,gain:Float,test:Boolean) {
+        val data=cue?.let { pcm[it] }
+        if(cue!=null && data==null) return
+        stopTrack()
+        checking=test
+        trackJob=scope.launch {
+            try {
+                val result=withContext(Dispatchers.IO) {
+                    playPcm(attributes,data ?: referencePcm(),gain) { status()==AudioStatus.READY }
+                }
+                if(test) {
+                    output=result
+                    android.util.Log.i("AurumAudio","PCM frames=${result.played} total=${result.total} route=${result.route}")
+                }
+            } catch(e:CancellationException) { throw e }
+              catch(_:Exception) {
+                if(test) report(AudioStatus.FAIL)
+                else if(cue!=null && status()==AudioStatus.READY && foreground)
+                    paths[cue]?.let { playFile(it,gain,false) }
+            } finally { if(isActive) checking=false }
+        }
     }
     fun changeQuietPolicy(value:Boolean) {
         allowQuiet=value
         prefs.edit().putBoolean("allowQuietMedia",value).apply()
         testResult=null
-        if(!value && status()!=AudioStatus.READY) { pool?.autoPause(); stopPlayer() }
+        refreshPolicy()
     }
     fun changeCompatibility(value:Boolean) {
+        if(value) chooseDirect(false)
         compatibility=value
         prefs.edit().putBoolean("audioCompat",value).apply()
         testResult=null
@@ -133,20 +235,41 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
         options=value
         prefs.edit().audio(value).apply()
         testResult=null
+        refreshPolicy()
         if(!value.enabled) unload()
         else if(!old.enabled || old.style!=value.style || failed) load(value.style)
         else if(value.volume==0) { pool?.autoPause(); stopPlayer() }
     }
-    fun resume() { foreground=true }
+    private val volumeObserver=object:ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange:Boolean) { if(foreground) refreshPolicy() }
+    }
+    private val policyReceiver=object:BroadcastReceiver() {
+        override fun onReceive(context:Context, intent:Intent) { if(foreground) refreshPolicy() }
+    }
+    fun resume() {
+        if(foreground) return
+        foreground=true
+        runCatching { app.contentResolver.registerContentObserver(Settings.System.CONTENT_URI,true,volumeObserver) }
+        runCatching {
+            val filter=IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            filter.addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            ContextCompat.registerReceiver(app,policyReceiver,filter,ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+        refreshPolicy()
+        startIfPending()
+    }
     fun pause() {
         foreground=false
-        pendingIntro=0L
+        runCatching { app.contentResolver.unregisterContentObserver(volumeObserver) }
+        runCatching { app.unregisterReceiver(policyReceiver) }
+        startup.cancel()
+        stopTrack()
         quietClick?.cancel()
         pool?.autoPause()
         stopPlayer()
         testResult=null
     }
-    fun close() { unload(); scope.cancel() }
+    fun close() { if(foreground) pause(); unload(); scope.cancel() }
 
     fun status():AudioStatus = runCatching {
         val filter=notifications.currentInterruptionFilter
@@ -157,7 +280,7 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
 
     // Let the action's more specific sound replace the generic click.
     fun click() {
-        if(!foreground || !options.enabled) return
+        if(!foreground || !options.enabled || checking) return
         quietClick?.cancel()
         quietClick=scope.launch { delay(35); play(Cue.CLICK) }
     }
@@ -167,7 +290,11 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
     }
     fun play(cue:Cue, test:Boolean=false) {
         if(cue!=Cue.CLICK || test) quietClick?.cancel()
-        if(!foreground || !options.enabled) return
+        if(!foreground || !options.enabled || checking && !test) return
+        if(test) {
+            stopTrack()
+            refreshPolicy()
+        }
         val status=status()
         if(!options.allowed(cue,test,status==AudioStatus.READY)) {
             if(test) report(status)
@@ -176,13 +303,12 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
         val now=SystemClock.elapsedRealtime()
         val path=paths[cue]
         if(path==null) {
-            if(cue==Cue.START && !test) pendingIntro=now+480
             if(test) report(if(failed) AudioStatus.FAIL else AudioStatus.LOADING)
             return
         }
         if(!test && !gate.accept(cue,now)) return
-        pendingIntro=0L
         val gain=effectGain(options.volume,cue)
+        if(direct) return launchTrack(cue,gain,test)
         val id=samples[cue]
         val stream=if(!compatibility && id!=null && id in ready) runCatching {
             pool?.play(id,gain,gain,1,0,1f)

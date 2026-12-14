@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         compose.setContent {
             val host = androidx.compose.ui.platform.LocalView.current
             SideEffect { host.isSoundEffectsEnabled = false }
-            LaunchedEffect(Unit) { if (savedInstanceState==null) audio.play(Cue.START) }
+            LaunchedEffect(Unit) { if (savedInstanceState==null) audio.requestStartup() }
             var style by remember { mutableStateOf(initialStyle) }
             LaunchedEffect(style.lightBars) { syncBars(style.lightBars) }
             var manual by remember { mutableIntStateOf(settings.getInt("scale", 0)) }
@@ -453,6 +453,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             @Composable fun Controls() {
                 if (page==0) {
                     val mice = inputs.filter { Role.MOUSE in it.roles && !matchesV60(it.vid,it.pid) }
+                    AudioHint(pt)
                     Text(t("Meu setup","My setup"),style=MaterialTheme.typography.titleMedium)
                     Destination(1, if(target!=null) "Aurum V60" else keyboardTitle,
                         if(target!=null) summary else keyboard?.name ?: t("Aguardando teclado","Waiting for keyboard")) {tab=1}

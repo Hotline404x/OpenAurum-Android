@@ -153,3 +153,11 @@ Passaram 74 testes por variante, incluindo 27 amostras WAV, filtros de som, favo
 Base 12ad074. O usuário relatou ausência de som. A 0.6.0 bloqueava tudo se o volume de sistema fosse zero ou o toque estivesse em vibração. A causa no aparelho ainda não foi confirmada. AppAudio agora usa mídia, ganho ajustado e MediaPlayer se o SoundPool não puder iniciar. AudioTools mostra estado e fornece teste e controles locais. A opção de ouvir com toque silenciado é desligada por padrão. Não há permissão nova. Appearance inclui Vermelho Pichau no índice 5 e mantém os cinco anteriores.
 
 Passaram 77 testes em cada variante, incluindo a política de silêncio, o ganho e o backup com os seis temas. O workflow verifica a seleção do vermelho e o retorno do teste de som pelos dois caminhos no emulador. Falta comprovar a saída acústica no aparelho do usuário.
+
+## 0.6.2 • codex/audio-output • versionCode 24
+
+Continuação do commit a8cd1a9. A 0.6.1 permaneceu muda no aparelho. O emulador API 37 iniciou SoundPool e MediaPlayer nessa versão, mas o teste não media a saída. O tema Vermelho Pichau foi observado nas capturas. Sem diagnóstico do telefone, não atribuir o problema a uma causa única.
+
+A abertura agora aguarda a primeira amostra e o primeiro plano. O app acompanha o estado de volume, toque e Não perturbe. Se houver bloqueio por silencioso, o usuário pode liberar os sons da mídia no Início. AudioTrack reproduz uma sequência de 440, 660 e 880 Hz e informa avanço e rota. A variante local OpenAurum Áudio permite comparar áudio direto ao lado da beta com outra assinatura. A CI usa o monitor de um dispositivo virtual isolado quando disponível. Validação acústica no telefone ainda pendente.
+
+Passaram 80 testes unitários em debug e 80 em optimized, incluindo abertura fora de ordem, rota e análise de frequência das três notas. Os vetores HID continuam idênticos.
