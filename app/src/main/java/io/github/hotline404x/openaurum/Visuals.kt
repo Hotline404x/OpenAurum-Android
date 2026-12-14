@@ -20,10 +20,11 @@ fun hue(angle: Float, saturation: Float = 1f) =
     Color.hsv((angle % 360 + 360) % 360, saturation, 1f).toArgb() and 0xffffff
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun Picker(light: Lighting, update: (Lighting) -> Unit) {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(light.color, hsv)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    FlowRow(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Canvas(Modifier.size(136.dp).pointerInput(light) {
             detectTapGestures { point ->
                 val v = point - Offset(size.width / 2f, size.height / 2f)
@@ -39,7 +40,7 @@ fun Picker(light: Lighting, update: (Lighting) -> Unit) {
             drawCircle(Color.White, 6.dp.toPx(), pos)
             drawCircle(rgb(light.color), 4.dp.toPx(), pos)
         }
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.widthIn(min = 132.dp).weight(1f)) {
             Box(Modifier.fillMaxWidth().height(40.dp).background(rgb(light.color), RoundedCornerShape(10.dp)))
             Text("#%06X".format(light.color))
             for ((index, shift) in listOf(16, 8, 0).withIndex()) {

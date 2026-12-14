@@ -15,3 +15,9 @@
 - [ ] Validar interface 2 por OTG, modo estático, retorno da gravação, LED por tecla e digitação simultânea.
 - [ ] Verificar dispositivos Android 17, telas estreitas, tablets e acessibilidade. Registrar revisões adicionais somente com evidências.
 - [ ] Configurar assinatura de produção e realizar uma atualização de teste.
+
+## Fase 3
+- [x] Adicionar escala persistente, duas colunas em paisagem, ícone adaptativo e teste ABNT2.
+- [x] Distinguir funções HID boot e entradas Android e isolar desconexões de periféricos.
+- [ ] Verificar fisicamente os dois hubs, consumo, reconexões e combinações simultâneas de teclas.
+- [ ] Revisar telas com recortes, fonte ampliada e launchers diferentes. Conferir mapa de teclas específicas do fabricante.

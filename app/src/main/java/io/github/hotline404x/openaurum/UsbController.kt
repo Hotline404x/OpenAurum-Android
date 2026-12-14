@@ -55,7 +55,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     fun report() = buildString {
-        appendLine("OpenAurum 0.2.0 | API " + Build.VERSION.SDK_INT)
+        appendLine("OpenAurum 0.3.0 | API " + Build.VERSION.SDK_INT)
         appendLine("USB Host: " + context.packageManager.hasSystemFeature("android.hardware.usb.host"))
         appendLine("Demo: $demo | 36AE:FE9C | devices: " + devices.size)
         devices.forEach {
@@ -67,8 +67,21 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     val log: String get() = synchronized(lock) { entries.joinToString("\n") }
     val devices: List<UsbDevice> get() = usb.deviceList.values.sortedBy { it.deviceName }
-    val aurum: UsbDevice? get() = devices.singleOrNull {
-        it.vendorId == Protocol.VENDOR_ID && it.productId == Protocol.PRODUCT_ID
+    val aurum: UsbDevice? get() = devices.singleOrNull { it.isV60() }
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val settle = Runnable { changed() }
+    private fun topologyChanged(device: UsbDevice?) {
+        if (device == null || device.isV60()) {
+            generation++
+            denied = false
+            failure = null
+            applied = null
+            pendingDevice = null
+        }
+        handler.removeCallbacks(settle)
+        handler.postDelayed(settle, 850)
+        changed()
     }
 
     private val receiver = object : BroadcastReceiver() {
@@ -85,15 +98,11 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                     changed()
                 }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    topologyChanged(device)
                     record(context.getString(R.string.connected_log))
-                    changed()
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                    generation++
-                    denied = false
-                    failure = null
-                    applied = null
-                    if (device?.deviceName == pendingDevice) pendingDevice = null
+                    topologyChanged(device)
                     record(context.getString(R.string.disconnected_log))
                     changed()
                 }
@@ -132,6 +141,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     fun describe(device: UsbDevice): String = buildString {
+        val pt = context.resources.configuration.locales[0].language == "pt"
+        appendLine(if (device.isV60()) "Aurum V60" else device.roles().label(pt))
         appendLine("VID %04X / PID %04X".format(device.vendorId, device.productId))
         appendLine("${context.getString(R.string.device_id)}: ${device.deviceId}")
         run {
@@ -173,7 +184,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         val expectedGeneration = generation
         worker.execute {
             try {
-                check(expectedGeneration == generation && usb.deviceList[device.deviceName] != null) {
+                check(expectedGeneration == generation && aurum?.deviceName == device.deviceName) {
                     context.getString(R.string.disconnected_log)
                 }
                 val iface = (0 until device.interfaceCount).map(device::getInterface)
@@ -198,8 +209,9 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                     connection.close()
                 }
             } catch (e: Exception) {
-                failure = e.message ?: e.javaClass.simpleName
-                record(context.getString(R.string.error_log, failure))
+                val message = e.message ?: e.javaClass.simpleName
+                if (generation == expectedGeneration) failure = message
+                record(context.getString(R.string.error_log, message))
             } finally {
                 busy = false
                 changed()
@@ -227,6 +239,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                     if (count <= 0) break
                     val reply = buffer.copyOf(count)
                     if (Protocol.matches(reply, expected)) {
+                        check(expectedGeneration == generation) { context.getString(R.string.disconnected_log) }
                         record("IN  ${reply.hex()}")
                         return reply
                     }
@@ -249,6 +262,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     fun close() {
         generation++
+        handler.removeCallbacks(settle)
         context.unregisterReceiver(receiver)
         worker.shutdownNow()
     }

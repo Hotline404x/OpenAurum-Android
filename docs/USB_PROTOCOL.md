@@ -21,3 +21,11 @@ A revisão de referência continua em 5d6a43f. O modo MM varia de 0 a 16. Lemos 
 CustomLightning lê sete relatórios 06 13 3A LL HH a partir de 0 até 336 em passos de 56. A resposta AA 13 contém o endereço e 56 bytes a partir do byte 8. Comparamos apenas os 63 índices conhecidos. Para cada diferença, 06 14 03 LL HH 00 00 00 RR GG BB usa o endereço 3 × índice e verifica o eco nos bytes 3–10. Relemos a tabela antes de selecionar o modo. Uma interrupção pode deixar uma gravação parcial. Reconecte e reaplique o perfil. Não usamos a escrita em lote devido ao problema documentado de três bytes extras. Não há animações enviadas repetidamente pelo app.
 
 Diagnóstico de revisões exige comparar VID/PID, interface 2 HID sem protocolo de teclado, dois endpoints de interrupção de 64 bytes e respostas. O Android não expõe a página de uso no objeto UsbInterface. Nenhum outro PID foi confirmado. O transporte direto usa bulkTransfer nos endpoints de interrupção via USB Host e precisa de teste por aparelho. A API Shizuku permite consultar o serviço e a permissão. A identidade shell via ADB não garante acesso aos nós hidraw ou USB nem contorna SELinux. Não há implementação de transporte Shizuku nem solicitação de privilégios. Referências https://github.com/RikkaApps/Shizuku-API e https://developer.android.com/develop/connectivity/usb/host.
+
+## Hubs e teste de teclado em 0.3.0
+
+A lista USB é plana. O número de portas e a tensão não são deduzidos dela. Classe 9 indica hub. Classe 3, subclasse 1 e protocolos 1 e 2 indicam teclado e mouse boot, respectivamente. Outras interfaces HID ficam sem classificação específica. Um dispositivo composto pode anunciar ambas as funções.
+
+InputManager fornece uma lista independente que pode incluir Bluetooth. O testador usa somente eventos da janela com foco e do ID selecionado. A posição vem do scanCode Linux fornecido pelo Android. Não abre interfaces, solicita permissões USB ou grava eventos. O sistema pode interceptar algumas teclas.
+
+Nenhum comando foi adicionado. O destino de configuração exige um único 36AE:FE9C e a interface de configuração verificada. O controlador invalida operações ao desconectar o V60 e agenda nova enumeração após 850 ms. Remover outro dispositivo identificado preserva a sessão. Uma queda de energia pode parecer uma remoção comum. Não há repetição automática de gravação após reconectar.

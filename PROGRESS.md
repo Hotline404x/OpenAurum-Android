@@ -17,3 +17,9 @@ Continuação do PR 1, commit afbd15d. O usuário confirmou instalação do APK 
 O build local com SDK 35 e JDK 17 passou em testDebugUnitTest e assembleDebug. Oito testes JVM passaram, incluindo todos os modos com respostas simuladas, uma diferença por tecla e rejeição de campos inválidos. Certificado do APK local idêntico ao da sessão anterior, verificado com apksigner. GitHub Actions gera artefatos de diagnóstico. Releases por tag dependem de chave persistente nos quatro secrets do README.
 
 Pendências reais incluem acesso HID no celular, preservação da digitação, Android 17, revisão de telas em dispositivos e validação física de efeitos e perfis. Se Android ocultar o dispositivo ou recusar a interface, coletar o relatório antes de considerar outro transporte. Não há acesso Shizuku a USB comprovado. A grade mostra Enter em dois segmentos e permite rolagem horizontal. A gravação por tecla pode ser parcial em caso de desconexão.
+
+## 0.3.0 — 14/12/2026
+
+Base 497a7d0 da fase 2. Versão 3, SDK 35. MainActivity.kt adapta navegação, painéis e densidade. Peripherals.kt separa entradas e tipos USB. KeyTester.kt desenha o ABNT2 e descarta o estado ao perder foco ou encerrar o teste. A lista USB é atualizada também após estabilização do hub. O ícone usa uma adaptação visual da imagem da conversa em WebP quadrado, com margem e fundo preto. O arquivo original não estava montado no ambiente.
+
+Gradle testDebugUnitTest e assembleDebug passaram localmente com 13 testes JVM. Cobertura inclui listas simuladas de 4 e 7 itens, classificação HID, IDs ambíguos, escala, geometria do teclado, estado de teclas e protocolo anterior. apksigner confirmou o mesmo certificado local das versões 0.1.0 e 0.2.0. A prévia do Actions usa outra chave. Não houve teste físico de hubs, teclado, instalação desta versão, launchers ou Android 17. Próxima etapa é executar o roteiro no README e conferir teclas reservadas e eventuais diferenças de scanCode.

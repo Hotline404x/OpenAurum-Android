@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.2.0-debug
+          name: OpenAurum-Android-0.3.0-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -71,3 +71,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
+  preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/aurum-phase3' && github.event.created
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: build-tools;35.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: OpenAurum-Android-0.3.0-debug
+      - name: Publish experimental APK once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          apk=OpenAurum-Android-0.3.0-debug.apk
+          mv app-debug.apk "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create v0.3.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.3.0 beta 1" \
+            --notes "Teste de teclas ABNT2, lista de periféricos, ícone adaptativo, paisagem e escala de 70 a 130%. Hubs de 4 e 7 portas aguardam teste físico. APK de diagnóstico com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
