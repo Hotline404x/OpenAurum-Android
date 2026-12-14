@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Cinco abas, tema, idioma, prévia local e demonstração.
+- Modos 0–16, mapa ABNT2 de 63 teclas, três cenas e edição de perfis JSON.
+- Nova busca USB, estado do Shizuku, relatório TXT e JSON e conferência de escritas individuais.
+- Validação física pendente.
+
 ## 0.1.0
 
 - Primeiro MVP Android com diagnóstico USB, permissão e listagem de interfaces.

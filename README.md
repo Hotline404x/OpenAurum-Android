@@ -1,27 +1,22 @@
 # OpenAurum Android
 
-Aplicativo Android para diagnosticar e configurar a iluminação do teclado Pichau Aurum V60. Esta primeira versão é um MVP de diagnóstico. O protocolo foi adaptado de [OpenAurum, de its-danilo](https://github.com/its-danilo/openaurum), sob GPL-3.0. Consulte [LICENSE](LICENSE), [protocolo](docs/USB_PROTOCOL.md) e [progresso](PROGRESS.md).
+Versão 0.2.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
 
-## Funcionalidades
+## Uso pelo celular
 
-- Detecta o VID/PID 36AE:FE9C, pede permissão USB e lista interfaces e endpoints dos dispositivos conectados.
-- Lê informações pela interface HID 2 e permite testar cor estática com os comandos documentados no OpenAurum.
-- Mostra e compartilha logs, oferece português do Brasil e inglês e acompanha o tema do sistema.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.2.0-debug e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
-A comunicação no Android, a disponibilidade da interface e a digitação durante o acesso **ainda precisam de teste físico**. O aplicativo não precisa de root ou Shizuku. O SDK alvo é 35 (Android 15), a versão mínima é Android 8 e a compatibilidade com Android 17 precisa de teste. Ele só reivindica a interface 2 e não força sua liberação pelo sistema. Se Android recusar, o log informará isso.
+Em Início, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
-## Instalar e testar
+## Primeiro teste USB
 
-Na aba **Actions** do GitHub, abra uma execução verde de **Android build**, role até **Artifacts** e baixe **OpenAurum-Android-debug**. Descompacte o ZIP no celular, abra o APK e autorize a instalação de aplicativos dessa origem quando solicitado. Artefatos do GitHub podem exigir login e expiram após 30 dias.
+1. Desative Demonstração. Conecte o V60 por OTG, abra Início e toque em Procurar novamente. Confira 36AE:FE9C.
+2. Conceda a permissão e toque em Ler informações do teclado. Confira o firmware no registro. Se falhar, envie o diagnóstico antes de gravar.
+3. Escolha Static em Iluminação, defina verde e brilho máximo e confirme Aplicar no teclado. A gravação é persistente. Verifique a luz e teste a digitação em outro aplicativo.
+4. Em Configurações, copie ou compartilhe o relatório, ou salve em TXT ou JSON. Ele inclui modelos, interfaces, endpoints e pacotes de configuração. Revise antes de enviar.
+5. Desconecte e reconecte. Anote a versão do Android e se a permissão voltou a ser solicitada.
 
-1. Conecte o Aurum V60 por um adaptador USB OTG compatível.
-2. Abra o app e confirme que ele foi detectado.
-3. Toque em **Conceder permissão USB** e aceite a solicitação.
-4. Toque em **Ler informações do teclado** e verifique se aparece a versão do firmware no log.
-5. Escolha uma cor e toque em **Testar cor estática**. A confirmação alerta que o efeito e a cor serão gravados no teclado.
-6. Se algo falhar, toque em **Compartilhar registro** ou **Copiar registro** e envie o texto. O log contém os pacotes USB, sem números de série.
-
-O APK de diagnóstico é assinado com a chave de debug gerada no runner. Cada execução pode usar uma chave diferente, por isso atualizar esse APK pode exigir desinstalação. **Releases** usam uma chave própria persistente, descrita abaixo.
+Android 8 ou superior, SDK alvo 35. Instalação do MVP anterior confirmada pelo usuário. A fase 2 ainda precisa de validação física, inclusive no Android 17. O Android pode ocultar dispositivos HID ou reservar interfaces. O app só usa USB Host sem root e não força a desconexão de drivers. Consulte [protocolo](docs/USB_PROTOCOL.md) e [progresso](PROGRESS.md).
 
 ## Publicar releases assinadas
 
@@ -34,7 +29,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.1.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com notas geradas. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.2.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
