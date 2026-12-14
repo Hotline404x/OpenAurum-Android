@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.*
 
 internal data class Appearance(val theme:Int=0, val accent:Int=-1, val gradient:Boolean=false,
     val glass:Boolean=false, val opacity:Int=100, val motion:Int=100) {
-    init { require(theme in 0..4 && accent in -1..0xffffff && opacity in 50..100 && motion in 0..100) }
+    init { require(theme in 0..5 && accent in -1..0xffffff && opacity in 50..100 && motion in 0..100) }
     fun save(p:SharedPreferences) = p.edit().putInt("theme",theme).putInt("accent",accent)
         .putBoolean("gradient",gradient).putBoolean("glass",glass)
         .putInt("opacity",opacity).putInt("motion",motion).apply()
@@ -29,6 +29,14 @@ internal data class Appearance(val theme:Int=0, val accent:Int=-1, val gradient:
                 primary=Color(0xff00598a),secondaryContainer=Color(0xffb3f3bc),surfaceVariant=Color(0xffcdeaf9))
             4 -> darkColorScheme(background=Color(0xff120923),surface=Color(0xff241032),
                 surfaceVariant=Color(0xff321646),primary=Color(0xffff69cb),secondaryContainer=Color(0xff462e64))
+            5 -> darkColorScheme(
+                background=Color(0xff0d090b), surface=Color(0xff170d11),
+                surfaceVariant=Color(0xff241318), onSurface=Color(0xfffff1f2),
+                onSurfaceVariant=Color(0xffefcdd2), primary=Color(0xffff3b45),
+                primaryContainer=Color(0xff800c22),onPrimaryContainer=Color.White,
+                secondary=Color(0xffff7279),secondaryContainer=Color(0xff650d20),
+                onSecondaryContainer=Color(0xffffe1e5), tertiary=Color(0xffff994d),
+                outline=Color(0xffb26972),outlineVariant=Color(0xff59252e))
             else -> darkColorScheme(primary=Color(0xff68efd4),background=Color(0xff090d15),
                 surface=Color(0xff0e1420),surfaceVariant=Color(0xff161d2b), onSurface=Color(0xffeef3fb),
                 secondaryContainer=Color(0xff23364a),onSecondaryContainer=Color(0xffdeecff),
@@ -36,7 +44,7 @@ internal data class Appearance(val theme:Int=0, val accent:Int=-1, val gradient:
         }
         var tone = if(accent<0) base.primary else rgb(accent)
         // Keep text legible even with a near-black or near-white custom accent.
-        while(if(light) tone.luminance()>.155f else tone.luminance()<.32f)
+        while(if(light) tone.luminance()>.155f else tone.luminance() < (if(theme==5) .245f else .32f))
             tone=lerp(tone, if(light) Color.Black else Color.White,.1f)
         return base.copy(primary=tone,onPrimary=if(light) Color.White else Color.Black,
             surfaceContainerHighest=base.surfaceVariant)
@@ -53,7 +61,7 @@ internal fun AppearanceTools(a:Appearance, pt:Boolean, set:(Appearance)->Unit) {
     var editor by remember { mutableStateOf(false) }
     Panel(t("Personalização","Appearance")) {
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            listOf(t("Escuro","Dark"),t("Claro","Light"),"AMOLED","Frutiger Aero","Cyberpunk").forEachIndexed { i,label ->
+            listOf(t("Escuro","Dark"),t("Claro","Light"),"AMOLED","Frutiger Aero","Cyberpunk",t("Vermelho Pichau","Pichau Red")).forEachIndexed { i,label ->
                 Choice(i==a.theme,{set(a.copy(theme=i))},{Text(label)})
             }
         }

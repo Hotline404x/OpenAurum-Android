@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val settings = getSharedPreferences("settings", 0)
         val initialStyle = settings.appearance()
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         audio = AppAudio(this,settings)
         // The system theme can differ from the app theme. Set both bars before first draw.
         fun syncBars(light: Boolean) {

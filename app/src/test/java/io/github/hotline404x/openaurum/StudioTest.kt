@@ -7,7 +7,7 @@ class StudioTest {
     private val target = Attachment("v60", 17, 3)
 
     @Test fun barsFollowTheChosenTheme() {
-        for (theme in 0..4) assertEquals(theme == 1 || theme == 3,Appearance(theme=theme).lightBars)
+        for (theme in 0..5) assertEquals(theme == 1 || theme == 3,Appearance(theme=theme).lightBars)
     }
 
     @Test fun onlyConnectCanContinueAfterAnEligibleNormalRefusal() {
