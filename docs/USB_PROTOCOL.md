@@ -29,3 +29,7 @@ A lista USB é plana. O número de portas e a tensão não são deduzidos dela. 
 InputManager fornece uma lista independente que pode incluir Bluetooth. O testador usa somente eventos da janela com foco e do ID selecionado. A posição vem do scanCode Linux fornecido pelo Android. Não abre interfaces, solicita permissões USB ou grava eventos. O sistema pode interceptar algumas teclas.
 
 Nenhum comando foi adicionado. O destino de configuração exige um único 36AE:FE9C e a interface de configuração verificada. O controlador invalida operações ao desconectar o V60 e agenda nova enumeração após 850 ms. Remover outro dispositivo identificado preserva a sessão. Uma queda de energia pode parecer uma remoção comum. Não há repetição automática de gravação após reconectar.
+
+### 0.3.1
+
+A captura enviada pelo usuário mostra SEMICO USB Keyboard 1A2C:6004 e SIGMACHIP USB Mouse 1C4F:0048 em Entradas do Android com a lista USB Host vazia. O primeiro par identifica a prévia 100% neste setup. O V60 36AE:FE9C usa 60%. Nenhuma correspondência visual autoriza acesso RGB. O tamanho físico não é um campo obrigatório do protocolo HID. O pulso de 155 ms é local e não gera pacotes.

@@ -113,9 +113,15 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var testing by remember { mutableStateOf(false) }
     val devices = remember(tick, inputs) { usb.devices }
     val target = devices.singleOrNull { it.isV60() }
+    val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
+    val keyboard = keyboards.singleOrNull()
+    val layout = keyboard?.layoutSize() ?: if (keyboards.isEmpty() && target != null) LayoutSize.COMPACT else null
+    val keyboardTitle = (if (pt) "Teclado" else "Keyboard") + (layout?.let { " " + it.percent } ?: "")
     val granted = target != null && usb.hasPermission(target)
     val status = when {
         devices.count { it.isV60() } > 1 -> t("Conecte apenas um V60", "Connect just one V60")
+        target == null && keyboard != null -> keyboard.name + t(" • Entrada Android", " • Android input")
+        target == null && keyboards.size > 1 -> t("Vários teclados detectados", "Multiple keyboards detected")
         devices.isEmpty() -> t("Nenhum USB visível", "No USB devices visible")
         target == null -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
         usb.denied && !granted -> t("Permissão negada", "Permission denied")
@@ -179,11 +185,13 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                         }
                         AnimatedContent(tab, Modifier.weight(1f).fillMaxHeight(), label = "page") { page ->
                             @Composable fun Overview() {
-                                Text("OPENAURUM   /   V60", style = MaterialTheme.typography.labelLarge, color = theme.primary)
+                                Text("OPENAURUM   /   " + keyboardTitle, style = MaterialTheme.typography.labelLarge, color = theme.primary)
                                 Text(titles[page], style = MaterialTheme.typography.headlineSmall)
                                 Text(if (usb.demo) t("Demonstração • USB bloqueado", "Demo • USB blocked") else status)
                                 if (page == 0 || page == 2) {
-                                    Button({ testing = true }) { Text(t("Testar teclas • 100%", "Test keys • Full size")) }
+                                    Button({ testing = true }) {
+                                        Text(t("Teste em tela cheia", "Full screen test") + (layout?.let { " • " + it.percent } ?: ""))
+                                    }
                                 }
                                 if (page == 4) {
                                     Panel(t("Escala da interface", "Interface scale") + " · $scale%") {
@@ -197,10 +205,24 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         }
                                     }
                                 }
+                                if (page == 0 && keyboard != null) {
+                                    Panel(keyboardTitle + "  ·  ABNT2") {
+                                        var live by remember(keyboard, tab) { mutableStateOf(false) }
+                                        if (layout != null) {
+                                            TestBoard(keyboard, live && tab == 0, layout == LayoutSize.COMPACT, false)
+                                            OutlinedButton({ live = !live }) {
+                                                Text(if (live) t("Encerrar teste", "Stop test")
+                                                    else t("Testar teclas aqui", "Test keys here"))
+                                            }
+                                        } else Text(t("Escolha o tamanho no teste em tela cheia.", "Choose a layout in the full screen test."))
+                                    }
+                                }
                                 if (page <= 2) {
-                                    Panel(t("Prévia local", "Local preview") + "  ·  " + modes[light.mode]) {
-                                        Board(light, if (page == 2) selected else emptySet(), page == 2) { key ->
-                                            selected = if (key in selected) selected - key else selected + key
+                                    Panel(t("Prévia RGB do V60", "V60 RGB preview") + "  ·  " + modes[light.mode]) {
+                                        if (page != 0 || keyboard == null) {
+                                            Board(light, if (page == 2) selected else emptySet(), page == 2) { key ->
+                                                selected = if (key in selected) selected - key else selected + key
+                                            }
                                         }
                                         Text(t("Perfil", "Profile") + " • " + (active ?: t("Rascunho", "Draft")))
                                         Text(if (usb.applied == light && !usb.demo) t("Última gravação confirmada", "Last write confirmed")
@@ -230,7 +252,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         Text(t("Se algum periférico sumir, confira OTG, cabos e alimentação do hub. Teste uma porta por vez.",
                                             "If devices disappear, check OTG, cables and hub power. Try one port at a time."))
                                         usb.failure?.let { Text(it, color = theme.error) }
-                                        if (devices.isEmpty()) Text(t("Confira o adaptador, a alimentação e o modo OTG do celular.", "Check the adapter, power and OTG support."))
+                                        if (devices.isEmpty() && keyboards.isEmpty()) Text(t("Confira o adaptador, a alimentação e o modo OTG do celular.", "Check the adapter, power and OTG support."))
                                         OutlinedButton(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
                                         if (target != null) {
                                             Text(usb.describe(target))
@@ -345,7 +367,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         TextButton(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
                                         Text(usb.log, style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Text("OpenAurum Android 0.3.0 • GPL-3.0\nOpenAurum • its-danilo")
+                                    Text("OpenAurum Hotline404x • Android Version " + BuildConfig.VERSION_NAME)
                                 }
                             }
                             val gap = Arrangement.spacedBy(if (landscape) 8.dp else 14.dp)

@@ -4,6 +4,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PeripheralsTest {
+    @Test fun identifyKeyboardOnlyByKnownInputIds() {
+        val semico = Peripheral(13, "SEMICO", 0x1a2c, 0x6004, setOf(Role.KEYBOARD))
+        assertEquals(LayoutSize.FULL, semico.layoutSize())
+        assertEquals(LayoutSize.COMPACT, semico.copy(vid = 0x36ae, pid = 0xfe9c).layoutSize())
+        assertNull(semico.copy(roles = setOf(Role.MOUSE)).layoutSize())
+        assertNull(semico.copy(pid = 0x6005).layoutSize())
+    }
+
+    @Test fun compactKeysAndPulses() {
+        assertEquals(63, compactRows.flatten().map { it.scan }.distinct().size)
+        assertEquals("A", compactRows.flatten().single { it.scan == 30 }.label)
+        assertEquals(2, compactRows.flatten().count { it.scan == 28 })
+        val pulses = mutableListOf<Int>()
+        val held = HeldKeys { pulses.add(it) }
+        held.update(30, 0, 0)
+        held.update(30, 0, 1)
+        held.update(30, 1, 0)
+        assertEquals(listOf(30), pulses)
+        assertTrue(held.down.isEmpty())
+    }
+
     @Test fun onlyCurrentPressesRemainUntilReleaseOrFocusLoss() {
         val held = HeldKeys()
         held.update(30, 0, 0)

@@ -1,5 +1,10 @@
 package io.github.hotline404x.openaurum
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -39,9 +44,30 @@ internal val fullRows = listOf(
         gap(.35f),Cap(105,"←"),Cap(108,"↓"),Cap(106,"→"),gap(.35f),
         Cap(82,"0"),Cap(121,"."),Cap(83,","))
 )
-private val visibleScans = fullRows.flatten().map { it.scan }.toSet() - 0
+// The matrix index used for RGB is unrelated to Android's Linux scan code.
+private val compactScans = listOf(
+    (1..14).toList(),
+    (15..27).toList() + 28,
+    listOf(58) + (30..40) + listOf(43, 28),
+    listOf(42, 86) + (44..53) + listOf(89, 54),
+    listOf(29, 125, 56, 57, 100, 127, 97, 464)
+)
+internal val compactRows = rows.mapIndexed { y, row ->
+    row.mapIndexed { x, key -> Cap(compactScans[y][x], key.label, key.width) }
+}
 
-internal class HeldKeys {
+internal enum class LayoutSize(val percent: String) { FULL("100%"), COMPACT("60%") }
+
+internal fun Peripheral.layoutSize(): LayoutSize? = when {
+    Role.KEYBOARD !in roles -> null
+    matchesV60(vid, pid) -> LayoutSize.COMPACT
+    vid == 0x1a2c && pid == 0x6004 -> LayoutSize.FULL
+    else -> null
+}
+
+private val visibleScans = (fullRows + compactRows).flatten().map { it.scan }.toSet() - 0
+
+internal class HeldKeys(private val pulse: (Int) -> Unit = {}) {
     var down by mutableStateOf(emptySet<Int>())
         private set
     fun clear() { down = emptySet() }
@@ -58,7 +84,10 @@ internal class HeldKeys {
     internal fun update(scan: Int, action: Int, repeat: Int): Boolean {
         if (scan !in visibleScans) return false
         when (action) {
-            KeyEvent.ACTION_DOWN -> if (repeat == 0) down = down + scan
+            KeyEvent.ACTION_DOWN -> if (repeat == 0) {
+                down = down + scan
+                pulse(scan)
+            }
             KeyEvent.ACTION_UP -> down = down - scan
             else -> return false
         }
@@ -67,33 +96,93 @@ internal class HeldKeys {
 }
 
 @Composable
-internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, close: () -> Unit) {
+internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean, expanded: Boolean) {
     val activity = LocalContext.current as MainActivity
-    val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
-    var chosen by remember { mutableStateOf<Int?>(null) }
-    val keyboard = if (chosen == null) keyboards.singleOrNull() else keyboards.find { it.id == chosen }
-    LaunchedEffect(keyboard) {
-        if (keyboard != null) chosen = keyboard.id
-    }
-    val held = remember(keyboard) { HeldKeys() }
-    DisposableEffect(keyboard) {
-        activity.testInput = keyboard?.let { d -> { event -> held.handle(d.id, event) } }
-        activity.clearInput = held::clear
-        onDispose {
-            activity.testInput = null
-            activity.clearInput = null
-            held.clear()
+    val scope = rememberCoroutineScope()
+    val flashing = remember(keyboard, active, compact) { mutableStateMapOf<Int, Job>() }
+    fun pulse(scan: Int) {
+        flashing.remove(scan)?.cancel()
+        flashing[scan] = scope.launch {
+            delay(155)
+            flashing.remove(scan)
         }
     }
+    val held = remember(keyboard, active, compact) { HeldKeys(::pulse) }
+    DisposableEffect(held) {
+        fun clear() {
+            held.clear()
+            flashing.values.forEach { it.cancel() }
+            flashing.clear()
+        }
+        val listening = active && keyboard != null
+        if (listening) {
+            activity.testInput = { event -> held.handle(keyboard!!.id, event) }
+            activity.clearInput = ::clear
+        }
+        onDispose {
+            if (listening) {
+                activity.testInput = null
+                activity.clearInput = null
+            }
+            clear()
+        }
+    }
+    val board = if (compact) compactRows else fullRows
+    val width = if (compact) 15f else 22.7f
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val unit = (maxWidth / width).coerceIn(if (expanded) 30.dp else 22.dp, 66.dp)
+        Box(Modifier.horizontalScroll(rememberScrollState()).height(unit * board.size)) {
+            board.forEachIndexed { y, row ->
+                var x = 0f
+                row.forEach { k ->
+                    if (k.scan != 0) {
+                        val colors = MaterialTheme.colorScheme
+                        val flash = k.scan in flashing
+                        val pressed = k.scan in held.down
+                        val background by animateColorAsState(
+                            when {
+                                flash -> colors.primary
+                                pressed -> colors.tertiaryContainer
+                                else -> colors.surface
+                            }, tween(if (flash) 30 else 110), label = "key")
+                        val shape = RoundedCornerShape(4.dp)
+                        Box(Modifier.offset(unit * x, unit * y)
+                            .size(unit * k.width, unit * k.height).padding(1.dp)
+                            .background(background, shape)
+                            .border(1.dp, colors.primary.copy(alpha = if (pressed) 1f else .45f), shape)
+                            .clickable { pulse(k.scan) }, contentAlignment = Alignment.Center) {
+                            Text(k.label, color = when {
+                                flash -> colors.onPrimary
+                                pressed -> colors.onTertiaryContainer
+                                else -> colors.onSurface
+                            }, fontSize = (unit.value * if (k.label.length >= 4) .31f else .39f).coerceAtMost(16f).sp,
+                                maxLines = 1, softWrap = false)
+                        }
+                    }
+                    x += k.width
+                }
+            }
+            Spacer(Modifier.width(unit * width))
+        }
+    }
+    if (active) Text("●  " + held.down.size, color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
+internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, close: () -> Unit) {
+    val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
+    var chosen by remember { mutableStateOf<Int?>(null) }
+    val keyboard = keyboards.find { it.id == chosen } ?: keyboards.singleOrNull()
+    val layout = keyboard?.layoutSize()
+    var fallback by remember(keyboard) { mutableStateOf(LayoutSize.FULL) }
     BackHandler { close() }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(close) { Text(if (pt) "‹ Voltar" else "‹ Back") }
-                Text(if (pt) "Teste 100%  ·  ABNT2" else "Full size test  ·  ABNT2",
+                Text((if (pt) "Teste " else "Test ") + (layout ?: fallback).percent + "  ·  ABNT2",
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text("●  " + held.down.size, color = MaterialTheme.colorScheme.primary)
             }
             if (keyboards.isEmpty()) Text(if (pt) "Conecte um teclado físico." else "Connect a physical keyboard.")
             if (keyboards.isNotEmpty() && keyboard == null) Text(if (pt) "Escolha um teclado" else "Choose a keyboard")
@@ -102,29 +191,16 @@ internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, close: () -> Unit)
                     FilterChip(keyboard == d, { chosen = d.id }, { Text(d.title(pt)) })
                 }
             }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val unit = (maxWidth / 22.7f).coerceIn(29.dp, 66.dp)
-                Box(Modifier.horizontalScroll(rememberScrollState()).height(unit * 6)) {
-                    fullRows.forEachIndexed { y, row ->
-                        var x = 0f
-                        row.forEach { k ->
-                            val on = k.scan in held.down
-                            val colors = MaterialTheme.colorScheme
-                            if (k.scan != 0) Box(Modifier.offset(unit * x, unit * y)
-                                .size(unit * k.width, unit * k.height).padding(1.dp)
-                                .background(if (on) colors.primary else colors.surfaceVariant, RoundedCornerShape(5.dp)),
-                                contentAlignment = Alignment.Center) {
-                                Text(k.label, color = if (on) colors.onPrimary else colors.onSurfaceVariant,
-                                    fontSize = (unit.value * .31f).coerceAtMost(15f).sp, maxLines = 1)
-                            }
-                            x += k.width
-                        }
+            if (keyboard != null && layout == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LayoutSize.entries.forEach { size ->
+                        FilterChip(fallback == size, { fallback = size }, { Text(size.percent) })
                     }
-                    Spacer(Modifier.width(unit * 22.7f))
                 }
             }
-            Text(if (pt) "Segure para destacar e solte para apagar. Nada é salvo. Algumas teclas são reservadas pelo Android."
-                else "Hold to highlight, release to clear. Nothing is saved. Android reserves some keys.",
+            TestBoard(keyboard, keyboard != null, (layout ?: fallback) == LayoutSize.COMPACT, true)
+            Text(if (pt) "Toque ou pressione para piscar. Nada é salvo. Algumas teclas são reservadas pelo Android."
+                else "Tap or press to flash. Nothing is saved. Android reserves some keys.",
                 style = MaterialTheme.typography.bodySmall)
         }
     }

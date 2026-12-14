@@ -7,3 +7,5 @@ Use apenas comandos e valores confirmados no projeto original. Nunca implemente 
 Na fase 2, use Lighting.kt para os modos, Board.kt para o mapa ABNT2 e Profiles.kt para o formato JSON. Exercite o modo demonstração sem permissão USB e preserve o bloqueio no controlador. Não registre dados de teclas digitadas. Antes de release, confira o certificado, versionCode, versionName, nome do artefato e tag.
 
 Na fase 3, mantenha separados o inventário USB, os dispositivos de entrada e o destino de iluminação. KeyTester.kt trata apenas posições pressionadas durante o teste em foco. Nunca persista nem exporte eventos. Antes de publicar, valide os testes em PeripheralsTest e confira as assinaturas local e do Actions separadamente.
+
+Na 0.3.1, preserve os créditos GPL na documentação e use BuildConfig.VERSION_NAME no rodapé. O teste na tela inicial requer ativação explícita. Mantenha os scan codes de KeyTester.kt separados dos índices RGB de Board.kt.

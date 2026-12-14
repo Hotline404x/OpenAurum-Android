@@ -23,3 +23,9 @@ Pendências reais incluem acesso HID no celular, preservação da digitação, A
 Base 497a7d0 da fase 2. Versão 3, SDK 35. MainActivity.kt adapta navegação, painéis e densidade. Peripherals.kt separa entradas e tipos USB. KeyTester.kt desenha o ABNT2 e descarta o estado ao perder foco ou encerrar o teste. A lista USB é atualizada também após estabilização do hub. O ícone usa uma adaptação visual da imagem da conversa em WebP quadrado, com margem e fundo preto. O arquivo original não estava montado no ambiente.
 
 Gradle testDebugUnitTest e assembleDebug passaram localmente com 13 testes JVM. Cobertura inclui listas simuladas de 4 e 7 itens, classificação HID, IDs ambíguos, escala, geometria do teclado, estado de teclas e protocolo anterior. apksigner confirmou o mesmo certificado local das versões 0.1.0 e 0.2.0. A prévia do Actions usa outra chave. Não houve teste físico de hubs, teclado, instalação desta versão, launchers ou Android 17. Próxima etapa é executar o roteiro no README e conferir teclas reservadas e eventuais diferenças de scanCode.
+
+## 0.3.1 — 14/12/2026
+
+Base 21d9728. O usuário confirmou a detecção do SEMICO 100% e do mouse pela lista de entradas Android na versão anterior. USB Host estava vazio. V60 ainda não testado. O app agora identifica esses layouts por VID/PID do teclado, exibe legendas, oferece teste na própria tela inicial e destaca pressões e toques breves. O rodapé mostra OpenAurum Hotline404x e Android Version com a versão do pacote. Créditos originais no README e documentação.
+
+Gradle testDebugUnitTest e assembleDebug passaram localmente com 15 testes, incluindo correspondência de IDs, mapa de 63 teclas e pulso sem repetição. APK 0.3.1 código 4 verificado com aapt e apksigner, mesmo certificado local do 0.3.0. Falta conferir pulsos e telas no aparelho real.

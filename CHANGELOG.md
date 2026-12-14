@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Teclado 100% para SEMICO e 60% para V60 com legendas e teste na tela inicial.
+- Piscar por toque e tecla física, com destaque durante a pressão.
+- Rodapé OpenAurum Hotline404x com versão Android do app.
+
 ## 0.3.0
 
 - Ícone adaptativo, navegação lateral e escala automática ou manual de 70% a 130%.
