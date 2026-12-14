@@ -1,6 +1,6 @@
 package io.github.hotline404x.openaurum
 
-import kotlin.math.roundToInt
+import kotlin.math.round
 
 /**
  * Adapted from OpenAurum by its-danilo, GPL-3.0:
@@ -53,6 +53,6 @@ object Protocol {
             else -> (4.0 + (r - g) / delta) / 6.0
         }.let { if (it < 0) it + 1 else it }
         val s = if (max == 0.0) 0.0 else delta / max
-        return intArrayOf((h * 255).roundToInt() % 256, (s * 255).roundToInt(), (max * 255).roundToInt())
+        return intArrayOf(round(h * 255).toInt() % 256, round(s * 255).toInt(), round(max * 255).toInt())
     }
 }
