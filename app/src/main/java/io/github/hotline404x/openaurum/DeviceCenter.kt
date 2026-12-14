@@ -48,7 +48,7 @@ internal fun DeviceCenter(items: List<DeviceInfo>, pt: Boolean, onMouse: (Periph
         else {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 items.forEach { device ->
-                    FilterChip(current == device, { selected = device.identity },
+                    Choice(current == device, { selected = device.identity },
                         { Text((device.name ?: device.roles.label(pt))+" #"+device.id) },
                         leadingIcon = { DeviceIcon(device) })
                 }

@@ -94,9 +94,9 @@ private fun Toolbar(title:String, tab:Int, state:SessionUi, pt:Boolean, connect:
         val keyboard=tab==1 || tab==2
         val narrow=maxWidth<625.dp
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.spacedBy(9.dp,Alignment.End)) {
+            horizontalArrangement=Arrangement.spacedBy(9.dp,Alignment.Start)) {
             if(!narrow) {
-                Column(Modifier.width(this@BoxWithConstraints.maxWidth - if(keyboard) 405.dp else 345.dp)) {
+                Column(Modifier.width(this@BoxWithConstraints.maxWidth - if(keyboard) 384.dp else 287.dp)) {
                     Text("OPENAURUM",color=colors.primary, fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold,lineHeight=13.sp)
                     Text(title,style=MaterialTheme.typography.titleLarge)
                 }
@@ -194,9 +194,10 @@ internal fun ModeStrip(pt:Boolean, painted:Boolean, choose:(Int)->Unit) {
 
 @Composable
 internal fun Fold(title:String, expandedInitially:Boolean=false, content:@Composable ColumnScope.()->Unit) {
+    val audio=LocalAudio.current
     var expanded by remember { mutableStateOf(expandedInitially) }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clip(tile).clickable { expanded=!expanded }.heightIn(min=48.dp).padding(horizontal=10.dp),
+        Row(Modifier.fillMaxWidth().clip(tile).clickable { audio.click(); expanded=!expanded }.heightIn(min=48.dp).padding(horizontal=10.dp),
             verticalAlignment=Alignment.CenterVertically) {
             Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             Text(if(expanded) "−" else "+",color=MaterialTheme.colorScheme.primary, fontSize=22.sp)

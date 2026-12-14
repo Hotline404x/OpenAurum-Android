@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0
+
+- Nove efeitos sonoros originais em três estilos. Volume, abertura opcional, modo silencioso e teste individual.
+- 17 cenas em Perfis com miniaturas, favoritas, cópia para edição e Aplicar em um toque. Aurora, Oceano e Pôr do sol reutilizam as tabelas originais.
+- Seis novas cenas. Galaxy e Forest são fixas. Lava, Ice, Purple Dream e Electric Blue usam efeitos nativos.
+- Backup v2 inclui preferências de áudio e favoritas. Importa v1 e preserva o formato dos perfis.
+- Incorpora os ajustes locais da 0.5.1.
+
+## 0.5.1
+
+- Corrige contraste do relógio, indicadores e navegação quando o tema do app difere do Android.
+- Ajusta o alinhamento do título e o espaço para os controles de cor em paisagem.
+
 ## 0.5.0
 
 - Conectar reúne autorização, leitura do V60 e tentativa opcional de reserva exclusiva da interface 2. Desconectar encerra a sessão.

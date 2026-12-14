@@ -9,7 +9,7 @@ class ExpansionTest {
         Appearance(3,0xff33ff,true,true,65,40),mapOf("dpiGoal_7247_72" to "1600"))
 
     @Test fun roundTripAllPresetsAndPreferences() {
-        assertEquals(8,presets.size)
+        assertEquals(17,presets.size)
         assertEquals(backup, Backup.read(backup.encode()))
         assertEquals(backup.copy(profiles=emptyMap(),goals=emptyMap()),
             Backup.read(backup.copy(profiles=emptyMap(),goals=emptyMap()).encode()))

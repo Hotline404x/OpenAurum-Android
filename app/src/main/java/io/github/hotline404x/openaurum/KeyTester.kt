@@ -218,13 +218,13 @@ internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, initial: Int? = nu
             if (keyboards.isNotEmpty() && keyboard == null) Text(if (pt) "Escolha um teclado" else "Choose a keyboard")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 keyboards.forEach { d ->
-                    FilterChip(keyboard == d, { chosen = d.id }, { Text(d.title(pt)) })
+                    Choice(keyboard == d, { chosen = d.id }, { Text(d.title(pt)) })
                 }
             }
             if (keyboard != null && layout == null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LayoutSize.entries.forEach { size ->
-                        FilterChip(fallback == size, { fallback = size }, { Text(size.percent) })
+                        Choice(fallback == size, { fallback = size }, { Text(size.percent) })
                     }
                 }
             }

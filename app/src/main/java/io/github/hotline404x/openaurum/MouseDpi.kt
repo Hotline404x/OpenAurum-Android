@@ -75,8 +75,8 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, sta
                 }
                 if(!running) Text("Peripheral Lab • Mouse",color=MaterialTheme.colorScheme.primary)
                 if (!running) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!calibrate,{ calibrate=false; capture.reset(mouse.id) },{Text(t("Atividade","Activity"))})
-                    FilterChip(calibrate,{ calibrate=true; capture.reset(mouse.id) },{Text(t("Calibrar DPI","Calibrate DPI"))})
+                    Choice(!calibrate,{ calibrate=false; capture.reset(mouse.id) },{Text(t("Atividade","Activity"))})
+                    Choice(calibrate,{ calibrate=true; capture.reset(mouse.id) },{Text(t("Calibrar DPI","Calibrate DPI"))})
                 }
                 if (running) {
                     Text(when {
@@ -136,7 +136,7 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, sta
                             label={Text(t("Meta personalizada • DPI","Custom target • DPI"))}, singleLine=true,
                             keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
                         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                            for (n in listOf(400,800,1200,1600,2400,3200)) FilterChip(goal==n.toString(),{
+                            for (n in listOf(400,800,1200,1600,2400,3200)) Choice(goal==n.toString(),{
                                 goal=n.toString(); prefs.edit().putString(pref,goal).apply()
                             },{Text(t("Meta ","Target ")+n)})
                         }

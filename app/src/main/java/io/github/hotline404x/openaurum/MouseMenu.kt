@@ -58,7 +58,7 @@ internal fun MouseMenu(items: List<DeviceInfo>, selection: String?, select: (Str
         if (mice.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 mice.forEach { item ->
-                    FilterChip(item == current, { select(item.mouseKey) }, {
+                    Choice(item == current, { select(item.mouseKey) }, {
                         Text((item.name ?: "Mouse") + (item.mouse?.let { "  #${it.id}" } ?: "  USB #${item.id}"))
                     })
                 }

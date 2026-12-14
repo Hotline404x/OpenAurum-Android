@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.5.0-optimized
+          name: OpenAurum-Android-0.6.0-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/studio' && github.event.created
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/audio-scenes' && github.event.created
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -83,19 +83,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.5.0-optimized
+          name: OpenAurum-Android-0.6.0-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=OpenAurum-Android-0.5.0-optimized.apk
+          apk=OpenAurum-Android-0.6.0-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.5.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.5.0 beta 1" \
-            --notes "Nova interface em paisagem. Conectar verifica o V60 e Aplicar grava a cena escolhida. O acesso exclusivo opcional se limita à interface 2. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.6.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.6.0 beta 1" \
+            --notes "Sons com três estilos, 17 cenas RGB, favoritos, cópias e aplicação direta no V60. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.5.0-optimized
+          name: OpenAurum-Android-0.6.0-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu
@@ -182,6 +182,14 @@ jobs:
               assert int.from_bytes(png[16:20], "big") > int.from_bytes(png[20:24], "big")
               Path("screens", labels[0] + ".png").write_bytes(png)
               print(labels[0], "landscape", len(png))
+          # Reveal audio controls below the scale and advanced settings in the left pane.
+          width = int.from_bytes(png[16:20], "big")
+          height = int.from_bytes(png[20:24], "big")
+          x = str(int(width * .36))
+          adb("shell","input","swipe",x,str(int(height*.84)),x,str(int(height*.32)),"610")
+          time.sleep(1)
+          adb("shell", "pidof", "io.github.hotline404x.openaurum")
+          Path("screens/Audio.png").write_bytes(adb("exec-out","screencap","-p"))
           PY_UI
           adb emu kill
       - uses: actions/upload-artifact@v4

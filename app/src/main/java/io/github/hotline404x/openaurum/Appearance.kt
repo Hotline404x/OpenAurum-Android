@@ -18,8 +18,9 @@ internal data class Appearance(val theme:Int=0, val accent:Int=-1, val gradient:
         .putBoolean("gradient",gradient).putBoolean("glass",glass)
         .putInt("opacity",opacity).putInt("motion",motion).apply()
 
+    val lightBars get() = theme==1 || theme==3
     fun colors():ColorScheme {
-        val light = theme==1 || theme==3
+        val light = lightBars
         val base = when(theme) {
             1 -> lightColorScheme(primary=Color(0xff00685e))
             2 -> darkColorScheme(background=Color.Black,surface=Color.Black,surfaceVariant=Color(0xff111111),
@@ -48,11 +49,12 @@ internal val LocalStyle = compositionLocalOf { Appearance() }
 @Composable
 internal fun AppearanceTools(a:Appearance, pt:Boolean, set:(Appearance)->Unit) {
     fun t(br:String,en:String)=if(pt) br else en
+    val audio=LocalAudio.current
     var editor by remember { mutableStateOf(false) }
     Panel(t("Personalização","Appearance")) {
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             listOf(t("Escuro","Dark"),t("Claro","Light"),"AMOLED","Frutiger Aero","Cyberpunk").forEachIndexed { i,label ->
-                FilterChip(i==a.theme,{set(a.copy(theme=i))},{Text(label)})
+                Choice(i==a.theme,{set(a.copy(theme=i))},{Text(label)})
             }
         }
         val color = MaterialTheme.colorScheme.primary.toArgb() and 0xffffff
@@ -61,12 +63,12 @@ internal fun AppearanceTools(a:Appearance, pt:Boolean, set:(Appearance)->Unit) {
         if(editor) HexEditor(if(a.accent<0) color else a.accent,{editor=false}) {set(a.copy(accent=it)); editor=false}
         Text(t("O contraste do destaque é ajustado ao tema.","Accent contrast adapts to the theme."))
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            FilterChip(a.gradient,{set(a.copy(gradient=!a.gradient))},{Text(t("Gradiente RGB","RGB gradient"))})
-            FilterChip(a.glass,{set(a.copy(glass=!a.glass))},{Text(t("Vidro líquido","Liquid glass"))})
+            Choice(a.gradient,{set(a.copy(gradient=!a.gradient))},{Text(t("Gradiente RGB","RGB gradient"))})
+            Choice(a.glass,{set(a.copy(glass=!a.glass))},{Text(t("Vidro líquido","Liquid glass"))})
         }
         Text(t("Opacidade dos cartões","Card opacity")+"  ·  ${a.opacity}%")
-        Slider(a.opacity.toFloat(),{set(a.copy(opacity=it.toInt()))},steps=9,valueRange=50f..100f)
+        Slider(a.opacity.toFloat(),{set(a.copy(opacity=it.toInt()))},onValueChangeFinished={audio.play(Cue.SELECT)},steps=9,valueRange=50f..100f)
         Text(t("Intensidade das animações","Motion intensity")+"  ·  ${a.motion}%")
-        Slider(a.motion.toFloat(),{set(a.copy(motion=it.toInt()))},steps=9,valueRange=0f..100f)
+        Slider(a.motion.toFloat(),{set(a.copy(motion=it.toInt()))},onValueChangeFinished={audio.play(Cue.SELECT)},steps=9,valueRange=0f..100f)
     }
 }

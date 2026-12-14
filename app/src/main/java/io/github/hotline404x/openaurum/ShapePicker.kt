@@ -40,7 +40,7 @@ internal fun ShapePicker(pt: Boolean, selected: Set<Int>, ink: Int, select: (Set
     }
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
         KeyShape.entries.forEach { shape ->
-            FilterChip(active?.shape == shape, { select(shape.selection()) },
+            Choice(active?.shape == shape, { select(shape.selection()) },
                 { Text(if (pt) shape.pt else shape.en) })
         }
     }
