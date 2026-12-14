@@ -101,3 +101,7 @@
 
 - [x] Indicador nativo de bateria por entrada em Início e Mouse.
 - [ ] Conferir o M348 em BT e 2,4 GHz e a troca de entradas no hub real.
+
+## 0.4.4
+
+- [x] Restringir as consultas de bateria à aba Mouse.

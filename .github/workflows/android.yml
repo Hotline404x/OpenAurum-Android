@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.4.3-optimized
+          name: OpenAurum-Android-0.4.4-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/battery' && github.event.created
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/mouse-battery' && github.event.created
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -83,19 +83,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.4.3-optimized
+          name: OpenAurum-Android-0.4.4-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=OpenAurum-Android-0.4.3-optimized.apk
+          apk=OpenAurum-Android-0.4.4-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.4.3-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.4.3 beta 1" \
-            --notes "Bateria de mouses e teclados compatíveis no Android 12 ou superior. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.4.4-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.4.4 beta 1" \
+            --notes "Bateria somente na aba Mouse no Android 12 ou superior. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.4.3-optimized
+          name: OpenAurum-Android-0.4.4-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu

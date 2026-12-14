@@ -1,10 +1,10 @@
 # OpenAurum Android
 
-Versão 0.4.3 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.4.4 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
 
-## Bateria dos periféricos
+## Bateria do mouse
 
-Em **Início**, selecione o teclado ou o mouse na central. O indicador também aparece na aba **Mouse**. Requer Android 12 ou superior e uma entrada que informe a carga ao Android. A leitura ocorre ao abrir a tela ou retomar o aplicativo, a cada minuto enquanto a tela estiver ativa e ao tocar em **Atualizar**. O Android pode fornecer dados em cache. Com até 20% de carga, o app destaca o nível baixo, exceto durante carregamento ou carga completa.
+O indicador aparece exclusivamente na aba **Mouse**, para o mouse selecionado. Requer Android 12 ou superior e uma entrada que informe a carga ao Android. A leitura ocorre ao abrir a tela ou retomar o aplicativo, a cada minuto enquanto a tela estiver ativa e ao tocar em **Atualizar**. O Android pode fornecer dados em cache. Com até 20% de carga, o app destaca o nível baixo, exceto durante carregamento ou carga completa.
 
 Se aparecer **Indisponível** com o receptor USB, tente parear o mouse pelo Bluetooth nas configurações do Android e selecione a nova entrada. Nem todo periférico transmite bateria, mesmo em Bluetooth. O app não faz pareamento, não pede novas permissões e não armazena histórico de carga.
 
@@ -66,7 +66,7 @@ A versão 0.3.6 podia fechar antes da primeira tela ao criar o diagnóstico. Ins
 
 ## Uso pelo celular
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.4.3-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.4.4-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Início, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -91,7 +91,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.4.3 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.4.4 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
@@ -119,7 +119,7 @@ Em Início, confira USB e Entradas do Android. O mesmo aparelho pode constar nas
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow da criação da branch codex/battery prepara a prévia v0.4.3-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow da criação da branch codex/mouse-battery prepara a prévia v0.4.4-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 

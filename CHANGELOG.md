@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+
+- A leitura e o indicador de bateria ficam exclusivamente na aba Mouse.
+
 ## 0.4.3
 
 - Indicador de bateria em Início e Mouse para entradas compatíveis no Android 12 ou posterior. Inclui atualização manual, alerta visual de carga baixa e estado de carregamento quando disponível.
