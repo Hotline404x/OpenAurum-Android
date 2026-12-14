@@ -34,3 +34,8 @@
 - [x] Paisagem desde a inicialização, abertura RGB sem pausa, movimento entre abas e realce de periféricos.
 - [x] Separar desenho da roda e das teclas da recomposição da tela.
 - [ ] Medir tempos de quadro no aparelho com o mesmo perfil e escala da 0.3.2. Conferir início a frio, rotação e redução de movimento.
+
+## 0.3.4
+- [x] Reduzir trabalho por quadro no arraste e retirar a sobreposição de páginas na navegação.
+- [x] Oferecer prévia com R8 e depuração desativada, preservando o certificado de teste local.
+- [ ] Comparar tempos de quadro em dispositivo físico, incluindo trocas rápidas de aba e roda em movimento.

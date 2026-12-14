@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4
+
+- Navegação com uma única página ativa e transição de 80 ms.
+- Camadas separadas para cores e legendas. Atualização dos canais durante o gesto sem recalcular o layout dos controles.
+- Relatório USB sob demanda e consulta de estado do Shizuku fora da linha principal.
+- Prévia com R8 e depuração desativada.
+
 ## 0.3.3
 
 - Orientação horizontal desde a janela inicial e transição do ícone para o painel.

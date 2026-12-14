@@ -90,11 +90,12 @@ internal fun Modifier.arrive(window: Boolean = false): Modifier = composed {
     }
 }
 
-internal fun AnimatedContentTransitionScope<Int>.tabMotion(motion: Boolean): ContentTransform {
-    if (!motion) return EnterTransition.None togetherWith ExitTransition.None
-    val sign = if (targetState > initialState) 1 else -1
-    return ((fadeIn(tween(175)) + slideInHorizontally(tween(210)) { sign * it / 18 }) togetherWith
-        (fadeOut(tween(110)) + slideOutHorizontally(tween(145)) { -sign * it / 28 })).using(null)
+// A short translation with no initial transparency or overlapping outgoing page.
+internal fun Modifier.pageEntrance(): Modifier = composed {
+    if (!LocalMotion.current) return@composed this
+    val offset = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { offset.animateTo(0f, tween(80, easing = LinearOutSlowInEasing)) }
+    graphicsLayer { translationX = offset.value * 5.dp.toPx() }
 }
 
 internal enum class ActionStyle { Solid, Outline, Text }

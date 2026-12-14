@@ -1,10 +1,10 @@
 # OpenAurum Android
 
-Versão 0.3.3 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.3.4 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
 
 ## Uso pelo celular
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.3.3-debug e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.3.4-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Início, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -29,11 +29,11 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.3.3 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.3.4 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
-Use JDK 17, Android SDK 35 e execute ./gradlew testDebugUnitTest assembleDebug. A interface fica em MainActivity.kt, o acesso USB em UsbController.kt, o protocolo em Protocol.kt, e os testes em app/src/test. Consulte [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [PROGRESS.md](PROGRESS.md) e [CHANGELOG.md](CHANGELOG.md) antes de continuar.
+Use JDK 17, Android SDK 35 e execute ./gradlew testDebugUnitTest assembleOptimized. A interface fica em MainActivity.kt, o acesso USB em UsbController.kt, o protocolo em Protocol.kt, e os testes em app/src/test. Consulte [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [PROGRESS.md](PROGRESS.md) e [CHANGELOG.md](CHANGELOG.md) antes de continuar.
 
 ## Licença
 
@@ -49,7 +49,7 @@ base64 -w 0 openaurum-release.jks > openaurum-keystore-base64.txt
 
 Use openaurum como AURUM_KEY_ALIAS e as senhas escolhidas nos outros segredos. Confira se a versão do OpenJDK disponível no Termux possui esse nome de pacote. Guarde uma cópia segura da keystore fora do celular antes de publicar qualquer versão.
 
-## Teclados e hubs na versão 0.3.3
+## Teclados e hubs na versão 0.3.4
 
 Em Configurações, use Escala da interface. Desative Automática para ajustar de 70% a 130%. Solte o controle para salvar. Em paisagem, a navegação fica à esquerda e há dois painéis com rolagem independente quando a largura útil permite.
 
@@ -57,7 +57,7 @@ Em Início, confira USB e Entradas do Android. O mesmo aparelho pode constar nas
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow da criação da branch codex/landscape-motion prepara a prévia v0.3.3-beta.1 em Releases com APK de diagnóstico e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow da criação da branch codex/fast-preview prepara a prévia v0.3.4-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 
@@ -70,3 +70,11 @@ O Android recebe a orientação sensorLandscape desde a janela inicial. O celula
 Um brilho lateral verde-água indica entrada de periférico, laranja indica remoção e violeta indica troca simultânea na lista. A opção do Android para remover animações desativa a abertura animada e os pulsos. A prévia de iluminação fica estática nesse modo. A comunicação com o teclado continua igual.
 
 Para conferir a fluidez, abra Iluminação em modo demonstração, escolha Static sem Multicolorido e faça círculos rápidos e movimentos verticais. Verifique se o marcador acompanha o dedo, se a cor final permanece após soltar e se a rolagem continua funcionando fora do disco. Repita em Teclado. Teste a abertura com o aparelho inicialmente na vertical, alterne abas e repita com animações desativadas.
+
+## Desempenho em 0.3.4
+
+O APK de teste distribuído usa a variante optimized, com R8, depuração desativada e assinatura de diagnóstico. A compilação local mantém o certificado local anterior. O APK do Actions usa outra chave. Para reproduzir os testes e a compilação, use `./gradlew testDebugUnitTest testOptimizedUnitTest assembleOptimized`. O arquivo fica em `app/build/outputs/apk/optimized/app-optimized.apk`.
+
+A troca de abas mostra a nova página imediatamente e usa uma translação curta, sem desenhar a anterior em paralelo. Durante o arraste, as cores do V60 e as legendas ficam em camadas separadas. O disco, o marcador e os valores dos canais também evitam trabalho repetido de layout. Ao soltar, os controles Material continuam disponíveis para ajustes individuais.
+
+Compare com a 0.3.3 no mesmo aparelho e com a mesma escala. Arraste em círculos em Static, teste cada controle RGB depois de soltar, alterne rapidamente entre Início, Iluminação, Teclado e Configurações e confira a seleção de teclas após deslizar horizontalmente. O tamanho do APK não mede o tempo de quadro.
