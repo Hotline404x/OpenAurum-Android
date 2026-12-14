@@ -6,6 +6,10 @@ import org.junit.Test
 class StudioTest {
     private val target = Attachment("v60", 17, 3)
 
+    @Test fun barsFollowTheChosenTheme() {
+        for (theme in 0..4) assertEquals(theme == 1 || theme == 3,Appearance(theme=theme).lightBars)
+    }
+
     @Test fun onlyConnectCanContinueAfterAnEligibleNormalRefusal() {
         fun retry(request: Attachment?=target, probe:Probe?=Probe.INFO, write:Boolean=false,
                   trial:Boolean=false, blocked:Boolean=true, revision:Int=3, demo:Boolean=false) =

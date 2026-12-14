@@ -137,3 +137,13 @@ VersionCode 19. Removida a consulta de bateria de DeviceCenter. Única chamada e
 Continuação de codex/mouse-battery (211c645). Studio.kt e MainActivity.kt agrupam as ferramentas e mantêm cabeçalho e navegação em paisagem. Conectar e Desconectar gerenciam uma sessão lógica. UsbController.kt verifica a permissão e lê o V60. Aplicar reutiliza o caminho HID e espera o retorno. Configurações → Avançado concentra diagnósticos. Permanecem as restrições de Giro monocromático, DPI estimado e bateria exclusiva do menu Mouse.
 
 Build local otimizado com R8 e assinatura verificada compatível com o APK local 0.4.4. Passaram 68 testes em debug e 68 em optimized. Os 45 relatórios de 64 bytes coincidiram com os vetores Python. Simulação local do controlador com substitutos Android conferiu autorização, reserva normal e exclusiva, opção desativada, recusa dupla, envio, resposta inválida, demonstração e desconexão. O teste de captura de mouse simulou foco, lotes e calibração. O workflow inclui emulador API 37 e capturas das seis áreas. A confirmação física anterior de RGB não valida a nova versão. Ainda falta repetir os testes físicos do ROADMAP.
+
+## 0.5.1 • codex/studio • versionCode 21
+
+O [workflow 49387811394](https://github.com/Hotline404x/OpenAurum-Android/actions/runs/49387811394) publicou a prévia 0.5.0, abriu o APK duas vezes e percorreu as seis áreas em paisagem no Android 17 emulado. A revisão das capturas revelou ícones escuros sobre a barra escura. A 0.5.1 acompanha o tema local nas duas barras desde a abertura e ajusta título e largura dos controles RGB. A simulação adicional bloqueou escrita com dois V60, recusa de permissão e remoção durante a autorização. Falha de liberação não gerou recibo. A validação com periféricos físicos permanece pendente.
+
+## 0.6.0 • codex/audio-scenes • versionCode 22
+
+Continua 9945496 e inclui os ajustes locais de 0.5.1. Nove sons sintetizados em três estilos, SoundPool com ciclo de vida e controle por evento. Configurações → Áudio oferece volume, abertura e prévias. Perfis reúne os oito originais, três tabelas do editor e seis novas cenas. Duplicar cria um perfil local. A estrela salva um ID. Backup v2 lê arquivos v1. O fluxo de USB e HID permanece o de 0.5.0.
+
+Passaram 74 testes por variante, incluindo 27 amostras WAV, filtros de som, favoritos, leitura v1, gradientes, cópias e 17 cenas com memória simulada. Comparação dos 45 vetores Python sem diferença. Simulações adicionais do controlador USB e captura de mouse passaram. O teste em hardware desta versão está pendente.

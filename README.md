@@ -1,6 +1,20 @@
 # OpenAurum Android
 
-Versão 0.5.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.6.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+
+## Áudio
+
+Em **Configurações → Áudio**, controle o volume, a abertura e os efeitos gerais. Toque no nome de um dos nove sons para ouvi-lo no estilo Futurista, Minimalista ou Frutiger Aero. A prévia da abertura funciona mesmo com a abertura automática desligada, desde que os efeitos estejam ativos. O volume inicial é 35%. Silencioso, vibração, Não perturbe ou volume de sistema zero silenciam o app. As opções não alteram o volume do aparelho.
+
+A abertura, os avisos de conexão e desconexão, as abas, os cliques e as seleções têm sons curtos. Aplicar indica o início da operação. Sucesso em uma gravação RGB exige retorno válido do V60. Falhas de USB ou de permissão têm sinal próprio. O app não sonoriza digitação e não precisa de microfone.
+
+## Cenas RGB
+
+Abra **Perfis**. Toque no nome ou na miniatura para carregar a prévia. A estrela adiciona ou remove uma favorita. **Duplicar** salva uma cópia editável com nome exclusivo e abre Teclado. Volte a Perfis para atualizar a cópia. **Meus perfis** reúne os arquivos locais. Com um V60 verificado, **Aplicar** em cada cena grava diretamente na memória do teclado. Não desligue o hub até terminar.
+
+Aurora, Oceano e Pôr do sol (Sunset) mantêm as cores por tecla. Galaxy combina estrelas e violeta. Forest usa um degradê de verde. Essas tabelas são fixas, como Cyberpunk, Frutiger Aero e Gamer. O brilho é incorporado ao RGB. Lava usa Maré, Ice usa Chuva, Purple Dream usa Respiração e Electric Blue usa Meteoro. Esses efeitos usam uma cor e o movimento do próprio V60. Onda do oceano (Ocean), Neon, Rainbow, AMOLED e Minimalista foram mantidos. O Giro de Rainbow é sempre multicolorido.
+
+O backup completo v2 guarda áudio e favoritas. A leitura aceita backups v1 com valores padrão para as opções novas. Perfis individuais mantêm o formato anterior.
 
 ## Usar o V60
 
@@ -50,7 +64,7 @@ A meta de DPI é uma referência local. O app não lê nem grava a configuraçã
 
 ## Perfis, editor e backup
 
-**Perfis** carrega oito cenas prontas e permite salvar, editar, duplicar, renomear, excluir e transferir perfis individuais. Aplicar em um perfil salvo grava diretamente no V60 verificado. Em **Teclado** selecione uma região ou teclas, defina as duas cores e escolha **Prévia de gradiente estático**. O modo 16 usa a tabela existente do V60. Não há escrita contínua por quadro.
+**Perfis** carrega 17 cenas prontas e permite salvar, editar, duplicar, renomear, excluir e transferir perfis individuais. Aplicar em um perfil salvo grava diretamente no V60 verificado. Em **Teclado** selecione uma região ou teclas, defina as duas cores e escolha **Prévia de gradiente estático**. O modo 16 usa a tabela existente do V60. Não há escrita contínua por quadro.
 
 Em **Configurações**, personalize tema, destaque, gradiente, opacidade, reflexos de vidro e intensidade das transições. O contraste pode ajustar a cor. O backup completo em JSON inclui perfis, rascunho RGB, aparência, idioma, escala, demonstração e metas locais de DPI. O limite é 1 MiB com até 512 perfis e 512 metas. Restauração substitui dados locais após validação e confirmação e reinicia a tela. Não inclui logs, credenciais, permissões ou autorização de acesso exclusivo. Guarde uma cópia do estado anterior.
 
@@ -64,7 +78,7 @@ Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **P
 
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.5.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.6.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -81,7 +95,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.5.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.6.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
@@ -109,7 +123,7 @@ Em Configurações → Avançado, confira USB e Entradas do Android. O mesmo apa
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow da criação da branch codex/studio prepara a prévia v0.5.0-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow de criação da branch codex/audio-scenes prepara a prévia v0.6.0-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 

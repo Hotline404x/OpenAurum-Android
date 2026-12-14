@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -31,6 +32,7 @@ import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private lateinit var usb: UsbController
+    private lateinit var audio: AppAudio
     internal lateinit var capture: MouseCapture
     private var tick by mutableIntStateOf(0)
     internal var testInput: ((KeyEvent) -> Boolean)? = null
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onPause() {
         active = false
+        audio.pause()
         if (::capture.isInitialized && capture.running) capture.stop(MouseCapture.Phase.LOST)
         clearInput?.invoke()
         super.onPause()
@@ -59,26 +62,38 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val settings = getSharedPreferences("settings", 0)
+        val initialStyle = settings.appearance()
+        audio = AppAudio(this,settings)
+        // The system theme can differ from the app theme. Set both bars before first draw.
+        fun syncBars(light: Boolean) {
+            val bars = if (light) SystemBarStyle.light(android.graphics.Color.TRANSPARENT,android.graphics.Color.BLACK)
+                       else SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        }
+        syncBars(initialStyle.lightBars)
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             splashScreen.setOnExitAnimationListener { it.remove() }
         }
         window.setBackgroundDrawableResource(R.color.launch_bg)
         usb = UsbController(this) { runOnUiThread { tick++ } }
         usb.demo(getSharedPreferences("settings", 0).getBoolean("demo", false))
-        val settings = getSharedPreferences("settings", 0)
         capture = MouseCapture(this)
         val compose = androidx.compose.ui.platform.ComposeView(this)
         capture.addView(compose)
         setContentView(capture)
         compose.setContent {
-            var style by remember { mutableStateOf(settings.appearance()) }
+            val host = androidx.compose.ui.platform.LocalView.current
+            SideEffect { host.isSoundEffectsEnabled = false }
+            LaunchedEffect(Unit) { if (savedInstanceState==null) audio.play(Cue.START) }
+            var style by remember { mutableStateOf(initialStyle) }
+            LaunchedEffect(style.lightBars) { syncBars(style.lightBars) }
             var manual by remember { mutableIntStateOf(settings.getInt("scale", 0)) }
             val density = LocalDensity.current
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val scale = scalePercent(manual, maxWidth.value.toInt(), maxHeight.value.toInt())
                 val motion = motionEnabled() && style.motion > 0
-                CompositionLocalProvider(LocalMotion provides motion, LocalStyle provides style,
+                CompositionLocalProvider(LocalAudio provides audio, LocalMotion provides motion, LocalStyle provides style,
                     LocalDensity provides Density(density.density * scale / 100f, density.fontScale)) {
                     key(settings.getInt("epoch", 0)) { Dashboard(usb, tick, manual, scale, { style = it; it.save(settings) }) {
                         manual = it
@@ -94,8 +109,8 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    override fun onResume() { super.onResume(); active = true; usb.resumePermission(); tick++ }
-    override fun onDestroy() { usb.close(); super.onDestroy() }
+    override fun onResume() { super.onResume(); active = true; audio.resume(); usb.resumePermission(); tick++ }
+    override fun onDestroy() { audio.close(); usb.close(); super.onDestroy() }
 }
 
 @Composable
@@ -126,6 +141,12 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     fun notice(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
     val style = LocalStyle.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val audio = LocalAudio.current
+    var previousTab by remember { mutableIntStateOf(tab) }
+    LaunchedEffect(tab) {
+        if (previousTab!=tab) audio.play(Cue.NAV)
+        previousTab=tab
+    }
     var fallback by rememberSaveable { mutableStateOf(settings.getBoolean("exclusiveOnConnect",true)) }
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
     val light = remember(draft) { decode(draft) }
@@ -138,6 +159,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var ink by rememberSaveable { mutableIntStateOf(light.color) }
     var selected by remember { mutableStateOf(emptySet<Int>()) }
     var name by rememberSaveable { mutableStateOf("") }
+    var favorites by remember { mutableStateOf(settings.getStringSet("favoriteScenes",emptySet()).orEmpty().intersect(presets.keys)) }
     var saved by remember { mutableStateOf(profiles.all.keys.sorted()) }
     var dialog by remember { mutableStateOf("") }
     val active = remember(draft, saved, dialog) {
@@ -158,6 +180,24 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var pendingRevision by remember { mutableIntStateOf(-1) }
     var pendingId by remember { mutableStateOf<Int?>(null) }
     val devices = remember(tick, inputs) { usb.devices }
+    val deviceIds=remember(devices,inputs) {
+        buildSet {
+            devices.forEach { add("usb/${it.deviceId}") }
+            inputs.forEach { add("input/${it.id}") }
+        }
+    }
+    // Keep observing even while a full-screen tester temporarily replaces the visual pulse.
+    var previousDevices by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(deviceIds) {
+        val before=previousDevices
+        if(before==null) withFrameNanos { }
+        previousDevices=deviceIds
+        if(before!=null) when(deviceChange(before,deviceIds)) {
+            Change.Added,Change.Replaced -> audio.play(Cue.CONNECT)
+            Change.Removed -> audio.play(Cue.DISCONNECT)
+            null -> Unit
+        }
+    }
     val revision = usb.revision
     val target = devices.singleOrNull { it.isV60() }
     fun confirmWrite(value: Lighting, test: Probe? = null) {
@@ -223,15 +263,28 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     }
     val session = SessionUi(canWrite,usb.busy,usb.requesting,usb.writing,usb.demo,summary,
         canWrite && !light.previewOnly)
+    var verified by remember { mutableStateOf(canWrite) }
+    LaunchedEffect(canWrite) {
+        if (verified!=canWrite && usb.failure==null && !usb.busy)
+            audio.play(if(canWrite) Cue.CONNECT else Cue.DISCONNECT)
+        verified=canWrite
+    }
+    LaunchedEffect(usb.writing) { if(usb.writing) audio.play(Cue.APPLY) }
     var seenReceipt by remember { mutableIntStateOf(usb.receipt) }
     LaunchedEffect(usb.receipt,usb.busy,usb.failure,usb.denied) {
         if (!usb.busy) {
             if (usb.receipt != seenReceipt) {
                 seenReceipt = usb.receipt
-                if (canWrite && usb.applied != null) notice(t("Ajustes confirmados pelo V60","Settings confirmed by V60"))
-            } else if (usb.failure != null) notice(t("Falha no USB. Veja Configurações → Avançado.",
+                if (canWrite && usb.applied != null) {
+                    audio.play(Cue.SUCCESS)
+                    notice(t("Ajustes confirmados pelo V60","Settings confirmed by V60"))
+                }
+            } else if (usb.failure != null || usb.denied) {
+                audio.play(Cue.ERROR)
+                if (usb.failure != null) notice(t("Falha no USB. Veja Configurações → Avançado.",
                 "USB failed. See Settings → Advanced."))
-            else if (usb.denied) notice(t("Permissão USB negada","USB permission denied"))
+                else notice(t("Permissão USB negada","USB permission denied"))
+            }
         }
     }
     var payload by rememberSaveable { mutableStateOf("") }
@@ -259,7 +312,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             update(decode(text))
             name = ""
             notice(t("Prévia importada. Dê um nome e salve.", "Preview imported. Name and save it."))
-        }.onFailure { notice(t("Perfil inválido", "Invalid profile")) }
+        }.onFailure { audio.play(Cue.ERROR); notice(t("Perfil inválido", "Invalid profile")) }
     }
     val theme = remember(style.theme,style.accent) { style.colors() }
     MaterialTheme(colorScheme = theme, typography=studioType, shapes=Shapes(small=RoundedCornerShape(10.dp),medium=RoundedCornerShape(14.dp),large=RoundedCornerShape(18.dp))) {
@@ -282,6 +335,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 canWrite -> usb.disconnect()
                 target == null -> {
                     usb.refresh()
+                    audio.play(Cue.ERROR)
                     notice(if(devices.count { it.isV60() }>1) t("Use um V60 por vez","Use one V60 at a time")
                         else t("Conecte o V60 pelo USB OTG","Plug in a V60 via USB OTG"))
                 }
@@ -297,7 +351,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     Panel(t("Acesso ao V60","V60 access")) {
                         Text(t("Permitir acesso exclusivo à interface de configuração se necessário.",
                             "Allow exclusive access to the configuration interface when needed."))
-                        Switch(fallback, {fallback=it; settings.edit().putBoolean("exclusiveOnConnect",it).apply()},enabled=!usb.busy && !usb.requesting && !canWrite)
+                        Toggle(fallback, {fallback=it; settings.edit().putBoolean("exclusiveOnConnect",it).apply()},enabled=!usb.busy && !usb.requesting && !canWrite)
                         Text(t("Vale para a próxima conexão. A digitação usa interfaces separadas.",
                             "For the next connection. Typing uses separate interfaces."))
                         if (target!=null && usb.exclusive(target)) {
@@ -307,7 +361,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                 usb.disableExclusive()
                             }) {Text(t("Desativar acesso exclusivo","Disable exclusive access"))}
                         }
-                        if (offer && target!=null && !usb.busy) {
+                        if (offer && !usb.busy) {
                             OutlineAction({
                                 pendingRevision=revision
                                 pendingId=target.deviceId
@@ -334,17 +388,18 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 if (page == 4) {
                     Panel(t("Escala da interface", "Interface scale") + " · $scale%") {
                         Text(t("Automática", "Automatic"))
-                        Switch(manual == 0, { setScale(if (it) 0 else scale) })
+                        Toggle(manual == 0, { setScale(if (it) 0 else scale) })
                         if (manual != 0) {
                             var size by remember(manual) { mutableFloatStateOf(manual.toFloat()) }
                             Text("70%   ·   ${size.roundToInt()}%   ·   130%")
                             Slider(size, { size = it }, valueRange = 70f..130f, steps = 59,
-                                onValueChangeFinished = { setScale(size.roundToInt()) })
+                                onValueChangeFinished = { audio.play(Cue.SELECT); setScale(size.roundToInt()) })
                         }
                     }
                 }
                 if (page == 4) {
                     Destination(4,titles[7],t("USB, testes do V60 e diagnóstico","USB, V60 tests and diagnostics")) {tab=7}
+                    AudioTools(pt)
                     BackupTools(pt,!usb.busy && !usb.requesting)
                 }
                 if (page <= 2) {
@@ -472,6 +527,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                             DropdownMenu(expanded, { expanded = false }) {
                                 modes.indices.forEach { i ->
                                     DropdownMenuItem(text = { Text(effectName(i, pt)) }, onClick = {
+                                        audio.play(Cue.SELECT)
                                         update(light.copy(mode = i, spinPreview = i == 3 && light.previewOnly)); expanded = false
                                     })
                                 }
@@ -480,7 +536,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         Text(effectDescription(light.mode, pt), style = MaterialTheme.typography.bodySmall, color=theme.onSurface.copy(.72f))
                         if (light.mode == 3) {
                             Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"))
-                            Switch(light.previewOnly, { update(light.copy(spinPreview = it)) })
+                            Toggle(light.previewOnly, { update(light.copy(spinPreview = it)) })
                             if (light.previewOnly) {
                                 Text(t("O V60 só gira em RGB. Pause para montar um desenho fixo de uma cor ou escolha uma onda animada.",
                                     "The V60 spins in RGB only. Pause to make a single-color still or choose an animated wave."))
@@ -491,7 +547,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                     }
                                 } else {
                                     Text(t("Posição do feixe", "Beam position")+" • ${(paused*360).roundToInt()}°")
-                                    Slider(paused, { spin.paused = it })
+                                    Slider(paused, { spin.paused = it },onValueChangeFinished={audio.play(Cue.SELECT)})
                                     Action({ update(light.stillSpin(paused)) }) {
                                         Text(t("Preparar quadro fixo • sem movimento", "Prepare still frame • no motion"))
                                     }
@@ -509,14 +565,14 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         } else if (light.mode in 1..15 && light.mode != 4) {
                             Row(verticalAlignment=Alignment.CenterVertically) {
                                 Text(t("Multicolorido","Multicolor"),Modifier.weight(1f))
-                                Switch(light.rainbow, { update(light.copy(rainbow = it)) })
+                                Toggle(light.rainbow, { update(light.copy(rainbow = it)) })
                             }
                         }
                         if (!light.multi && light.mode != 0) Picker(light,
                             preview = wheelPreview, update = ::update)
                         if (light.mode != 0) {
                             Text(t("Brilho", "Brightness") + " • " + light.level * 10 + "%")
-                            Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, steps = if (light.multi) 3 else 9)
+                            Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, onValueChangeFinished={audio.play(Cue.SELECT)}, steps = if (light.multi) 3 else 9)
                         }
                         if (light.mode in 2..15) {
                             Text(t("Velocidade", "Speed") + " • " + when (light.speed) {
@@ -524,16 +580,14 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                 1 -> t("Média", "Medium")
                                 else -> t("Rápida", "Fast")
                             })
-                            Slider(light.speed / 2f, { update(light.copy(speed = (it * 2).roundToInt())) }, steps = 1)
+                            Slider(light.speed / 2f, { update(light.copy(speed = (it * 2).roundToInt())) }, onValueChangeFinished={audio.play(Cue.SELECT)}, steps = 1)
                         }
                     }
                     Fold(t("Cenas por tecla", "Per-key scenes")) {
-                        listOf(t("Aurora", "Aurora"), t("Pôr do sol", "Sunset"), t("Oceano", "Ocean")).forEachIndexed { i, label ->
+                        perKeyScenes.forEach { id ->
                             OutlineAction({
-                                update(light.copy(mode = 16, paint = keys.associateWith {
-                                    hue(listOf(140f, 320f, 180f)[i] + (it % 21) * listOf(9f, 5f, 3f)[i])
-                                }))
-                            }) { Text(label) }
+                                update(light.copy(mode=16, paint=presets.getValue(id).paint))
+                            }) { Text(sceneTitle(id,pt)) }
                         }
                     }
                 }
@@ -547,7 +601,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         }
                         Picker(light.copy(color = ink)) { ink = it.color }
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Checkbox(isolate, { isolate = it })
+                            Checkbox(isolate, { audio.play(Cue.SELECT); isolate = it })
                             Text(t("Apagar as outras teclas", "Turn off other keys"))
                         }
                         Action({
@@ -560,38 +614,57 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 }
 
                 if (page == 3) {
-                    PresetPanel(pt) { title, value ->
-                        name = if (title in saved) "" else title
-                        update(value)
-                        tab = 1
-                    }
-                    saved.forEach { profile -> key(profile) {
-                        Fold(profile) {
-                            val json = profiles.getString(profile, null) ?: return@Fold
-                            val value = remember(json) { decode(json) }
-                            Action({ name = profile; update(value); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
-                            if (canWrite && !usb.busy && !usb.demo && !value.previewOnly) OutlineAction({
-                                update(value)
-                                name = profile
-                                confirmWrite(value)
-                            }) { Text(t("Aplicar", "Apply")) }
-                            CopyProfile(pt, saved) { dest, rename ->
-                                val edit = profiles.edit().putString(dest, json)
-                                if (rename) edit.remove(profile)
-                                edit.apply()
-                                saved = profiles.all.keys.sorted()
-                                if (rename && name == profile) name = dest
+                    if (saved.isNotEmpty()) Fold(t("Meus perfis","My profiles")+"  ·  "+saved.size) {
+                        saved.forEach { profile -> key(profile) {
+                            Fold(profile) {
+                                val json = profiles.getString(profile, null) ?: return@Fold
+                                val value = remember(json) { decode(json) }
+                                Action({ name = profile; update(value); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
+                                if (canWrite && !usb.busy && !usb.demo && !value.previewOnly) OutlineAction({
+                                    update(value)
+                                    name = profile
+                                    confirmWrite(value)
+                                }) { Text(t("Aplicar", "Apply")) }
+                                CopyProfile(pt, saved) { dest, rename ->
+                                    val edit = profiles.edit().putString(dest, json)
+                                    if (rename) edit.remove(profile)
+                                    edit.apply()
+                                    saved = profiles.all.keys.sorted()
+                                    if (rename && name == profile) name = dest
+                                }
+                                LabelAction({ payload = json; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar", "Export")) }
+                                LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
                             }
-                            LabelAction({ payload = json; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar", "Export")) }
-                            LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
-                        }
-                    } }
+                        } }
+                    }
+                    PresetPanel(pt, canWrite && !usb.busy && !usb.requesting && !usb.demo, light,
+                        usb.applied.takeIf { canWrite }, favorites, favorite={id ->
+                            favorites=if(id in favorites) favorites-id else favorites+id
+                            settings.edit().putStringSet("favoriteScenes",favorites).apply()
+                        }, load={title,value ->
+                            name=title.takeUnless { it in saved }.orEmpty()
+                            update(value)
+                        }, duplicate={title,value ->
+                            if(saved.size>=512) notice(t("Limite de perfis atingido","Profile limit reached"))
+                            else {
+                                name=sceneCopy(title,saved,pt)
+                                profiles.edit().putString(name,value.json()).apply()
+                                saved=profiles.all.keys.sorted()
+                                update(value)
+                                tab=1
+                                notice(t("Cópia salva","Copy saved")+" · "+name)
+                            }
+                        }, applyScene={title,value ->
+                            name=title.takeUnless { it in saved }.orEmpty()
+                            update(value)
+                            confirmWrite(value)
+                        })
                 }
                 if (page == 4) {
                     AppearanceTools(style,pt,changeStyle)
                     Panel(t("Preferências", "Preferences")) {
                         Text(t("Demonstração", "Demo"))
-                        Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
+                        Toggle(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
 
                         OutlineAction({
                             settings.edit().putString("lang", if (pt) "en" else "pt-BR").apply()
@@ -658,12 +731,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 }
             }
         }
-        PeripheralPulse(remember(devices, inputs) {
-            buildSet {
-                devices.forEach { add("usb/${it.deviceId}") }
-                inputs.forEach { add("input/${it.id}") }
-            }
-        })
+        PeripheralPulse(deviceIds)
         if (dialog.isNotEmpty()) AlertDialog(modifier = Modifier.arrive(window = true), onDismissRequest = { dialog = "" },
             title = { Text(when (dialog) {
                 "exclusive" -> t("Acesso normal recusado. Testar acesso exclusivo?", "Normal access refused. Test exclusive access?")
@@ -684,8 +752,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 when (dialog) {
                     "exclusive" -> usb.testExclusive(pendingRevision, pendingId)
                     "apply" -> pendingLight?.let { usb.apply(it, pendingRevision, pendingId, pendingTest) }
-                    "delete" -> profiles.edit().remove(name.trim()).apply()
-                    "save" -> profiles.edit().putString(name.trim(), draft).apply()
+                    "delete" -> { profiles.edit().remove(name.trim()).apply(); audio.play(Cue.SUCCESS) }
+                    "save" -> { profiles.edit().putString(name.trim(), draft).apply(); audio.play(Cue.SUCCESS) }
                 }
                 saved = profiles.all.keys.sorted()
                 dialog = ""

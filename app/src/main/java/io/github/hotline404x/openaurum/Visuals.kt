@@ -39,6 +39,7 @@ internal fun wheelColor(dx: Float, dy: Float, radius: Float): Int {
 @OptIn(ExperimentalLayoutApi::class)
 fun Picker(light: Lighting, preview: MutableState<Int?> = remember { mutableStateOf(null) }, update: (Lighting) -> Unit) {
     // Read the live position only at draw time. Do not restart input on a color change.
+    val audio=LocalAudio.current
     val current by rememberUpdatedState(light)
     val commit by rememberUpdatedState(update)
     val pointOnWheel = remember { mutableStateOf<Offset?>(null) }
@@ -49,8 +50,8 @@ fun Picker(light: Lighting, preview: MutableState<Int?> = remember { mutableStat
         FloatArray(3).also { android.graphics.Color.colorToHSV(light.color, it) }
     }
     val spectrum = remember { Brush.sweepGradient((0..6).map { rgb(hue(it * 60f)) }) }
-    FlowRow(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Canvas(Modifier.size(128.dp).graphicsLayer().drawWithCache {
+    FlowRow(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Canvas(Modifier.size(116.dp).graphicsLayer().drawWithCache {
             val radius = size.minDimension / 2f
             val tint = Brush.radialGradient(listOf(Color.White, Color.Transparent), radius = radius)
             onDrawBehind {
@@ -82,6 +83,7 @@ fun Picker(light: Lighting, preview: MutableState<Int?> = remember { mutableStat
                         change.consume()
                         sample(change.position)
                         if (!change.pressed) {
+                            audio.play(Cue.SELECT)
                             commit(current.copy(color = last))
                             break
                         }
@@ -100,12 +102,13 @@ fun Picker(light: Lighting, preview: MutableState<Int?> = remember { mutableStat
             drawCircle(Color.White, 6.5.dp.toPx() * marker, pos)
             drawCircle(rgb(preview.value ?: light.color), 4.5.dp.toPx() * marker, pos)
         }
-        ChannelControls(Modifier.widthIn(min = 132.dp).weight(1f), light, preview, update)
+        ChannelControls(Modifier.widthIn(min = 120.dp).weight(1f), light, preview, update)
     }
 }
 
 @Composable
 private fun ChannelControls(modifier: Modifier, light: Lighting, preview: State<Int?>, update: (Lighting) -> Unit) {
+    val audio=LocalAudio.current
     val foreground = LocalContentColor.current
     val accent = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.secondaryContainer
@@ -129,7 +132,7 @@ private fun ChannelControls(modifier: Modifier, light: Lighting, preview: State<
     Column(modifier.graphicsLayer()) {
         var editing by remember { mutableStateOf(false) }
         val label = stringResource(R.string.hex_label)
-        Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { editing = true }) {
+        Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { audio.click(); editing = true }) {
             Spacer(Modifier.fillMaxWidth().height(25.dp).drawBehind {
                 drawRoundRect(rgb(preview.value ?: light.color), cornerRadius = CornerRadius(10.dp.toPx()))
             })
@@ -148,7 +151,7 @@ private fun ChannelControls(modifier: Modifier, light: Lighting, preview: State<
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Text("RGB"[index] + " " + value, Modifier.width(52.dp).readout(shift))
                 Slider(value / 255f, { update(light.copy(color = (light.color and (255 shl shift).inv()) or
-                    ((it * 255).roundToInt() shl shift))) }, modifier = Modifier.weight(1f).drawWithContent {
+                    ((it * 255).roundToInt() shl shift))) }, onValueChangeFinished={audio.play(Cue.SELECT)}, modifier = Modifier.weight(1f).drawWithContent {
                     val live = preview.value
                     if (live == null) {
                         drawContent()

@@ -112,3 +112,11 @@
 - [x] Reorganizar as seis áreas em paisagem, validar os vetores e simular permissões, reserva, falha HID e remoção.
 - [ ] Testar em Android 17 físico com OTG direto e hubs, incluindo recusa de permissão, retorno ao app, reconexão, digitação, mouse, editor e escala de 70% a 130%.
 - [ ] Conferir no V60 real a aplicação em um toque após reserva normal e após a alternativa exclusiva.
+
+- [x] Abrir duas vezes e percorrer as seis áreas no emulador Android 17 em 0.5.0. Corrigir contraste das barras na 0.5.1. Conferir novamente em aparelho físico.
+
+## 0.6.0
+
+- [x] Sons, três estilos, favoritas, cópias, aplicação das cenas no fluxo existente e compatibilidade com backups antigos.
+- [ ] Ouvir os 27 timbres no telefone em Android 17, verificar silencioso, retorno do segundo plano e volume.
+- [ ] Conferir as seis cenas novas no V60 e testar conexão pelo hub com mouse. Verificar salvos, favoritas e backup no telefone antes de distribuir uma versão estável.

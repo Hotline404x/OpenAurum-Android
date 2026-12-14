@@ -18,13 +18,14 @@ private fun snapshot(settings:SharedPreferences,profiles:SharedPreferences) = Ba
     profiles.all.mapValues { decode(it.value as String) },
     decode(settings.getString("draft",null) ?: Lighting().json()), settings.getInt("scale",0),
     settings.getBoolean("demo",false),settings.getString("lang","").orEmpty(),settings.appearance(),
-    settings.all.filterKeys { it.startsWith("dpiGoal_") }.mapValues { it.value as String })
+    settings.all.filterKeys { it.startsWith("dpiGoal_") }.mapValues { it.value as String },
+    settings.audioOptions(),settings.getStringSet("favoriteScenes",emptySet()).orEmpty().intersect(presets.keys))
 
 private fun Backup.install(settings:SharedPreferences, saved:SharedPreferences) {
     val p=saved.edit().clear()
     profiles.forEach { (k,v) -> p.putString(k,v.json()) }
     check(p.commit())
-    val e=settings.edit().putString("draft",draft.json()).putString("lang",lang).putInt("scale",scale)
+    val e=settings.edit().audio(audio).putStringSet("favoriteScenes",favorites).putString("draft",draft.json()).putString("lang",lang).putInt("scale",scale)
         .putBoolean("demo",demo).putInt("epoch",settings.getInt("epoch",0)+1)
         .putInt("theme",style.theme).putInt("accent",style.accent).putBoolean("gradient",style.gradient)
         .putBoolean("glass",style.glass).putInt("opacity",style.opacity).putInt("motion",style.motion)
@@ -79,8 +80,8 @@ internal fun BackupTools(pt:Boolean,enabled:Boolean) {
         }
     }
     Panel(t("Backup completo","Full backup")) {
-        Text(t("Perfis, prévia RGB, aparência, preferências e metas de DPI. Sem eventos ou permissões USB.",
-            "Profiles, RGB preview, appearance, preferences and DPI targets. Excludes events and USB permissions."))
+        Text(t("Perfis, favoritas, áudio, prévia RGB, aparência, preferências e metas de DPI. Sem eventos ou permissões USB.",
+            "Profiles, favorites, audio, RGB preview, appearance, preferences and DPI targets. Excludes events and USB permissions."))
         Action({save.launch("OpenAurum-backup.json")},enabled=enabled && !busy){ Text(t("Exportar JSON","Export JSON")) }
         Action({load.launch(arrayOf("application/json","text/plain","application/octet-stream"))},enabled=enabled && !busy){
             Text(t("Restaurar JSON","Restore JSON"))

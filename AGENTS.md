@@ -43,3 +43,9 @@ Na 0.4.4, mantenha PeripheralBattery exclusivamente em MouseMenu.kt.
 ## 0.5.0
 
 Studio.kt organiza as seis seções. MainActivity.kt mantém as ferramentas e o estado. Esta versão substitui o fluxo manual de 0.3.9. Apenas um toque em Conectar pode iniciar o fallback opcional de leitura da interface 2. Respeite exclusiveOnConnect e não inclua essa preferência no backup. Nunca inicie esse teste por simples enumeração. Aplicar é a ação explícita de escrita e não abre diálogo adicional. Preserve os diálogos dos testes avançados. Rode StudioTest e a suíte de regressão.
+
+Na 0.5.1, preserve a sincronização das barras do sistema com Appearance.lightBars e revise o artefato OpenAurum-Android-17-UI ao alterar o layout.
+
+## 0.6.0
+
+AppAudio.kt gerencia SoundPool e o ciclo de vida. SoundDesign.kt gera PCM local sem dependências. Mantenha a geração fora da UI e respeite o modo silencioso até nos testes. A confirmação de escrita usa o recibo do controlador. Favoritas usam IDs de Scenes.kt independentes de idioma. Preserve Ocean e Oceano distintos. Backup v2 lê v1. Rode AudioScenesTest, ExpansionTest e regressões de HID. Não introduza gravações periódicas para animar o modo 16.

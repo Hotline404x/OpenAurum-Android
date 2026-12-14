@@ -110,15 +110,17 @@ internal fun Action(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     style: ActionStyle = ActionStyle.Solid, content: @Composable RowScope.() -> Unit
 ) {
+    val audio=LocalAudio.current
+    val clicked={ audio.click(); onClick() }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val size by animateFloatAsState(if (LocalMotion.current && pressed) 1f - LocalStyle.current.motion*.0004f else 1f,
         tween(if (pressed) 70 else 150), label = "press")
     val surface = modifier.graphicsLayer { scaleX = size; scaleY = size }
     when (style) {
-        ActionStyle.Solid -> Button(onClick, surface, enabled, interactionSource = source, content = content)
-        ActionStyle.Outline -> OutlinedButton(onClick, surface, enabled, interactionSource = source, content = content)
-        ActionStyle.Text -> TextButton(onClick, surface, enabled, interactionSource = source, content = content)
+        ActionStyle.Solid -> Button(clicked, surface, enabled, interactionSource = source, content = content)
+        ActionStyle.Outline -> OutlinedButton(clicked, surface, enabled, interactionSource = source, content = content)
+        ActionStyle.Text -> TextButton(clicked, surface, enabled, interactionSource = source, content = content)
     }
 }
 
@@ -139,7 +141,7 @@ internal fun deviceChange(before: Set<String>, after: Set<String>): Change? = wh
 
 @Composable
 internal fun PeripheralPulse(ids: Set<String>) {
-    if (!LocalMotion.current) return
+    if(!LocalMotion.current) return
     val intensity = remember { Animatable(0f) }
     var previous by remember { mutableStateOf<Set<String>?>(null) }
     var accent by remember { mutableStateOf(Color.Transparent) }
@@ -148,11 +150,11 @@ internal fun PeripheralPulse(ids: Set<String>) {
         if (before == null) withFrameNanos { }
         previous = ids
         if (before == null) return@LaunchedEffect
-        accent = when (deviceChange(before, ids)) {
+        val change=deviceChange(before, ids) ?: return@LaunchedEffect
+        accent = when (change) {
             Change.Added -> Color(0xff56f4d4)
             Change.Removed -> Color(0xffffa360)
             Change.Replaced -> Color(0xffac93ff)
-            null -> return@LaunchedEffect
         }
         intensity.snapTo(.85f)
         intensity.animateTo(0f, tween(650))
