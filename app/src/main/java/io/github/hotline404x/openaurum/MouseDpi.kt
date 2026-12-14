@@ -36,7 +36,7 @@ internal fun MouseDpi(inputs: List<Peripheral>, devices: List<UsbDevice>, pt: Bo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, close: () -> Unit) {
+internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, startCalibration: Boolean, close: () -> Unit) {
     fun t(br:String,en:String) = if(pt) br else en
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("settings",0) }
@@ -45,7 +45,7 @@ internal fun MouseLab(mouse: Peripheral, capture: MouseCapture, pt: Boolean, clo
     var goal by remember { mutableStateOf(prefs.getString(pref,"").orEmpty()) }
     var cm by remember { mutableStateOf("10") }
     var trials by remember { mutableStateOf(emptyList<Double>()) }
-    var calibrate by remember { mutableStateOf(false) }
+    var calibrate by remember { mutableStateOf(startCalibration) }
     val distance = centimeters(cm)
     val phase = capture.phase
     val running = capture.running
