@@ -93,3 +93,11 @@ Passaram 37 testes por variante, comparação com os 45 pacotes do projeto de re
 Base ee875ae. A prévia 0.3.9 foi publicada e o teste de abertura no emulador Android 17 passou no Actions. Na 0.3.10, o seletor compartilhado por Iluminação e Teclado abre HexEditor ao tocar na amostra ou no lápis. Aceita RRGGBB e AARRGGBB do Android, com ou sem #. A cor de exemplo #FF8938DF produz RGB 137, 56, 223. Os perfis seguem com 24 bits e o brilho não depende da opacidade. A confirmação usa a atualização local existente.
 
 Passaram 41 testes em cada variante, incluindo o exemplo, códigos inválidos, zeros à esquerda e tinta por tecla. Passaram lintVitalOptimized, R8 e assembleOptimized. Versão 0.3.10 código 13. Assinatura local igual à 0.3.9. SHA-256 do APK da sessão 12a61a6d196b7c2ea0a50b8a1d9596b496f371614488d4906f68c43da0125490. Teste da colagem no celular e validação física do RGB pendentes.
+
+## 0.3.11 — 14/12/2026
+
+Base 2eb423d. O usuário informou mouse M348 de 2,4 GHz com dongle e pediu a tradução dos efeitos e Spin de uma cor. O programa oficial e o OpenAurum original só permitem Spin RGB no V60. Effects.kt traduz e descreve os 17 modos. A prévia de giro de uma cor anima o brilho, aceita HEX e pode ser salva. Há atalho para escolher a onda horizontal na mesma cor. O programa não transmite a simulação e mantém o modo Spin multicolorido original.
+
+MouseDpi.kt, MouseCapture.kt e DpiMeasurement.kt implementam medição por distância, meta por VID/PID e acesso aos ajustes do Android. A medição é aproximada. O VID/PID genérico e o modelo informado não forneceram protocolo documentado para ler ou gravar DPI no receptor. Nenhuma alteração de DPI do sensor é enviada. Não há registro de movimentos.
+
+Passaram 46 testes nas variantes debug e optimized, 45 pacotes de referência, lint vital, R8 e assembleOptimized. Testes incluíram estimativa de DPI, filtragem de dispositivos e bloqueio de qualquer relatório para a simulação de giro. Versão 0.3.11 código 14. Certificado igual ao APK local da 0.3.10. SHA-256 do APK local c1ce8025f6ae984a7376c64e7e309de820960787f73e705ffe8cdbf50d5347e4. Validação física do mouse e do V60 continua pendente.

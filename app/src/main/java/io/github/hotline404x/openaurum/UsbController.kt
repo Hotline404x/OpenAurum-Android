@@ -248,13 +248,14 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     internal fun apply(light: Lighting, expectedRevision: Int, expectedId: Int?, test: Probe? = null) {
+        if (light.previewOnly) return
         require(test == null || test.light == light)
         execute(test, light, expectedRevision, expectedId)
     }
 
     private fun execute(test: Probe?, light: Lighting?, expectedGeneration: Int, expectedId: Int? = null, trial: Boolean = false) {
         if (busy) return
-        val title = test?.let { t(it.br, it.en) } ?: modes[requireNotNull(light).mode]
+        val title = test?.let { t(it.br, it.en) } ?: effectName(requireNotNull(light).mode, pt)
         fun stop(message: String) {
             result = "$title • $message"
             record(result)
@@ -375,9 +376,9 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                                 step("HID 06 0A")
                                 mode = confirmedMode(session::command)
                                 trace("MODE=${modes[mode]}")
-                                outcome = "Firmware $version • ${modes[mode]}"
+                                outcome = "Firmware $version • ${effectName(mode, pt)}"
                                 if (sent != null && light != null) {
-                                    check(mode == light.mode) { context.getString(R.string.mode_mismatch, modes[mode]) }
+                                    check(mode == light.mode) { context.getString(R.string.mode_mismatch, effectName(mode, pt)) }
                                     step("HID 06 16 • readback")
                                     val stored = session.command(Protocol.stored(mode), 0x16)
                                     check(verifySettings(sent, stored)) {

@@ -100,3 +100,9 @@ A [análise estática do programa 1.1.0](PICHAU_V60.md) confirma o uso de Output
 ### Entrada HEX em 0.3.10
 
 O seletor HEX trabalha localmente com RGB de 24 bits. O alfa de AARRGGBB é descartado. Digitar, colar ou confirmar a cor não inicia transferências. A gravação usa a ação já existente após leitura do V60, com o mesmo protocolo.
+
+### Giro e mouse na 0.3.11
+
+O recurso de iluminação do V60 no programa oficial desativa cor e paleta nos modos 3 e 4. Na [referência](https://github.com/its-danilo/openaurum/blob/5d6a43f9840c139a7e28599c8043260920f754dd/openaurum/protocol.py) esses modos estão em NO_MONO. O giro de uma cor é uma variação de brilho desenhada no app. A marca opcional spinPreview em um perfil do modo 3 impede aplicar esse rascunho. A alternativa de onda horizontal usa o modo 5 existente, só após ação separada. Não há escrita por quadro.
+
+O M348 de 2,4 GHz foi informado pelo usuário. A captura anterior indicava SIGMACHIP 1C4F:0048. Não foi confirmado um protocolo de ajuste do sensor para esse receptor. Não foi localizado um dispositivo com esse VID no catálogo consultado do libratbag. O medidor não pede acesso USB. Usa [captura de ponteiro do Android](https://developer.android.com/develop/ui/views/touch-and-input/gestures/movement#pointer-capture) e SOURCE_MOUSE_RELATIVE. O [AOSP](https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/services/inputflinger/reader/mapper/CursorInputMapper.cpp) desativa aceleração nesse modo. O cálculo é a magnitude do deslocamento relativo acumulado multiplicada por 2,54 e dividida pela distância em centímetros. Erro na distância, eventos perdidos ou processamento do fabricante afetam a estimativa. Não se trata de leitura do sensor. Só a meta por VID/PID fica salva, sem histórico de movimento.

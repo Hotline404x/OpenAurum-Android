@@ -60,7 +60,7 @@ internal fun rememberInputs(): List<Peripheral> {
                 val roles = buildSet {
                     if (d.supportsSource(InputDevice.SOURCE_KEYBOARD) &&
                         d.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC) add(Role.KEYBOARD)
-                    if (d.supportsSource(InputDevice.SOURCE_MOUSE)) add(Role.MOUSE)
+                    if (d.supportsSource(InputDevice.SOURCE_MOUSE) || d.supportsSource(InputDevice.SOURCE_MOUSE_RELATIVE)) add(Role.MOUSE)
                 }
                 if (roles.isEmpty()) null else Peripheral(id, d.name, d.vendorId, d.productId, roles)
             }

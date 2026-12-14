@@ -69,3 +69,9 @@
 ## 0.3.10
 - [x] Permitir digitar ou colar código RGB ou ARGB nos dois seletores.
 - [ ] Conferir no celular a colagem com teclado virtual e físico, o cancelamento e a pintura de teclas selecionadas em paisagem.
+
+## 0.3.11
+- [x] Traduzir efeitos e explicar os movimentos. Simular o Giro de uma cor com bloqueio USB.
+- [x] Estimar o DPI por distância, com comparação a uma meta e indicação de velocidade do cursor.
+- [ ] Conferir estimativas com o receptor M348 e régua, testar troca de foco e desconexão. Só implementar alteração física do sensor com protocolo confirmado.
+- [ ] Conferir o efeito de uma cor no app e a onda horizontal no V60 físico após teste de leitura.
