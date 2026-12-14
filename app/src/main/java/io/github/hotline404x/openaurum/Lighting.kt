@@ -9,13 +9,16 @@ data class Lighting(
     val level: Int = 10,
     val speed: Int = 1,
     val rainbow: Boolean = false,
-    val paint: Map<Int, Int> = emptyMap()
+    val paint: Map<Int, Int> = emptyMap(),
+    val spinPreview: Boolean = false
 ) {
     init {
         require(mode in modes.indices && level in 0..10 && speed in 0..2)
         require(color in 0..0xffffff && paint.all { it.key in keys && it.value in 0..0xffffff })
     }
-    val multi get() = mode in 3..4 || rainbow && mode in 1..15
+    val previewOnly get() = mode == 3 && spinPreview
+    val multi get() = !previewOnly && (mode in 3..4 || rainbow && mode in 1..15)
+    fun horizontalWave() = copy(mode = 5, rainbow = false, spinPreview = false)
     val factor: Double get() {
         if (level == 0) return 0.0
         val minimum = when (mode) {
@@ -45,6 +48,7 @@ class LightingSession(private val exchange: (ByteArray, Int) -> ByteArray) {
     }
 
     fun apply(light: Lighting): ByteArray {
+        require(!light.previewOnly) { "Single-color Spin is preview only" }
         val m = light.mode
         val stored = send(6, 22, 0, 0, 0, 1, 0, m)
         require(stored.size >= 16 && stored[7].toInt() == m)

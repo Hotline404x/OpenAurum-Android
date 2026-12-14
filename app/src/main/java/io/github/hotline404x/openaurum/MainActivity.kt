@@ -165,7 +165,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
             LinkState.BUSY -> t("Comunicando com o V60…", "Communicating with V60…")
             LinkState.FAILED -> t("USB autorizado • falha de comunicação", "USB authorized • communication failed")
             LinkState.VERIFIED -> t("V60 respondeu • firmware ", "V60 responded • firmware ") + usb.firmware
-            LinkState.APPLIED -> t("V60 confirmou o modo ", "V60 confirmed mode ") + modes[light.mode]
+            LinkState.APPLIED -> t("V60 confirmou o modo ", "V60 confirmed mode ") + effectName(light.mode, pt)
         }
         inputV60 -> t("V60 só como entrada • sem acesso USB", "V60 input only • no USB access")
         keyboard != null -> keyboard.name + t(" • Entrada Android", " • Android input")
@@ -276,6 +276,11 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         }
                                     }
                                 }
+                                if (page == 4 || (page == 0 && inputs.any { Role.MOUSE in it.roles })) {
+                                    Panel(t("Mouse • DPI e ponteiro", "Mouse • DPI and pointer")) {
+                                        MouseDpi(inputs, pt, tick)
+                                    }
+                                }
                                 if (page == 0 && keyboard != null) {
                                     Panel((keyboard.layoutSize()?.percent ?: keyboard.name) + "  ·  ABNT2") {
                                         var live by remember(keyboard, tab) { mutableStateOf(false) }
@@ -289,7 +294,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     }
                                 }
                                 if (page <= 2) {
-                                    Panel(t("Prévia RGB do V60", "V60 RGB preview") + "  ·  " + modes[light.mode]) {
+                                    Panel(t("Prévia RGB do V60", "V60 RGB preview") + "  ·  " + effectName(light.mode, pt)) {
+                                        if (light.previewOnly) Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"), color = theme.primary)
                                         if (page != 0 || keyboard == null) {
                                             Board(light, if (page == 2) selected else emptySet(), page == 2, wheelPreview) { key ->
                                                 selected = if (key in selected) selected - key else selected + key
@@ -357,10 +363,10 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                         Text(t("Desativar acesso exclusivo", "Disable exclusive access"))
                                                     }
                                                 }
-                                                if (page in 1..2 && canWrite) {
+                                                if (page in 1..2 && canWrite && !light.previewOnly) {
                                                     Action({ confirmWrite(light) }, enabled = !usb.busy,
                                                         modifier = Modifier.fillMaxWidth()) {
-                                                        Text(t("Aplicar no teclado", "Apply to keyboard") + " • " + modes[light.mode])
+                                                        Text(t("Aplicar no teclado", "Apply to keyboard") + " • " + effectName(light.mode, pt))
                                                     }
                                                 }
                                                 Action(usb::readInfo, enabled = !usb.busy, style = ActionStyle.Outline) {
@@ -370,14 +376,14 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                 if (usb.lastExclusive.isNotEmpty()) {
                                                     Text(t("Último teste exclusivo", "Last exclusive test") + " • " + usb.lastExclusive)
                                                 }
-                                                if (!canWrite && !usb.busy) {
+                                                if (!canWrite && !usb.busy && !light.previewOnly) {
                                                     Text(t("Aplicar será liberado após ler firmware e modo.",
                                                         "Apply becomes available after reading firmware and mode."))
                                                 }
                                                 if (page == 0 || page == 4) {
                                                     LabelAction({ tab = 1 }) { Text(t("Abrir iluminação", "Open lighting")) }
                                                 }
-                                                usb.activeMode?.let { Text(t("Último modo lido • ", "Last mode read • ") + modes[it]) }
+                                                usb.activeMode?.let { Text(t("Último modo lido • ", "Last mode read • ") + effectName(it, pt)) }
                                             }
                                             if (usb.result.isNotEmpty() && usb.failure == null) Text(usb.result)
                                             if (usb.askVisual && !usb.busy) {
@@ -446,16 +452,27 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     Panel(t("Efeito", "Effect")) {
                                         var expanded by remember { mutableStateOf(false) }
                                         Box {
-                                            OutlineAction({ expanded = true }) { EffectLabel(modes[light.mode], expanded) }
+                                            OutlineAction({ expanded = true }) { EffectLabel(effectName(light.mode, pt), expanded) }
                                             DropdownMenu(expanded, { expanded = false }) {
-                                                modes.forEachIndexed { i, mode ->
-                                                    DropdownMenuItem(text = { Text("$i  $mode") }, onClick = {
-                                                        update(light.copy(mode = i)); expanded = false
+                                                modes.indices.forEach { i ->
+                                                    DropdownMenuItem(text = { Text(effectName(i, pt)) }, onClick = {
+                                                        update(light.copy(mode = i, spinPreview = i == 3 && light.previewOnly)); expanded = false
                                                     })
                                                 }
                                             }
                                         }
-                                        if (light.mode in 1..15 && light.mode !in 3..4) {
+                                        Text(effectDescription(light.mode, pt), style = MaterialTheme.typography.bodyMedium)
+                                        if (light.mode == 3) {
+                                            Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"))
+                                            Switch(light.previewOnly, { update(light.copy(spinPreview = it)) })
+                                            if (light.previewOnly) {
+                                                Text(t("Esta simulação não é enviada ao V60. Para usar um efeito de uma cor no teclado, experimente a onda horizontal.",
+                                                    "This preview cannot be sent to the V60. Try a single-color wave on the keyboard instead."))
+                                                OutlineAction({ update(light.horizontalWave()) }) {
+                                                    Text(t("Usar onda horizontal nesta cor", "Use horizontal wave in this color"))
+                                                }
+                                            }
+                                        } else if (light.mode in 1..15 && light.mode != 4) {
                                             Text(t("Multicolorido", "Multicolor"))
                                             Switch(light.rainbow, { update(light.copy(rainbow = it)) })
                                         }
@@ -466,7 +483,11 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, steps = if (light.multi) 3 else 9)
                                         }
                                         if (light.mode in 2..15) {
-                                            Text(t("Velocidade", "Speed") + " • " + light.speed)
+                                            Text(t("Velocidade", "Speed") + " • " + when (light.speed) {
+                                                0 -> t("Lenta", "Slow")
+                                                1 -> t("Média", "Medium")
+                                                else -> t("Rápida", "Fast")
+                                            })
                                             Slider(light.speed / 2f, { update(light.copy(speed = (it * 2).roundToInt())) }, steps = 1)
                                         }
                                     }
@@ -589,7 +610,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
             text = { Text(when (dialog) {
                 "exclusive" -> t("O Android poderá soltar temporariamente o driver da interface 2. Este teste só lê firmware e modo. Se funcionar, o app poderá repetir o acesso nesta conexão ao testar ou aplicar. Pode ser preciso reconectar o V60.",
                     "Android may temporarily detach the driver on interface 2. This test only reads firmware and mode. If successful, the app may repeat this access when testing or applying on this connection. You may need to reconnect the V60.")
-                "apply" -> (pendingTest?.let { t(it.br, it.en) } ?: modes[pendingLight?.mode ?: light.mode]) +
+                "apply" -> (pendingTest?.let { t(it.br, it.en) } ?: effectName(pendingLight?.mode ?: light.mode, pt)) +
                     t(" • Teste experimental. Mantenha o cabo conectado.", " • Experimental. Keep cable connected.") +
                     if (target != null && usb.exclusive(target)) t(" Acesso exclusivo à interface 2 se necessário.",
                         " Exclusive access to interface 2 if needed.") else ""

@@ -27,3 +27,5 @@ Na 0.3.8 o usuário autorizou uma exceção opcional a claimInterface(false) som
 Em 0.3.9, consulte docs/PICHAU_V60.md. Nunca versione componentes da Pichau. Teste a recusa normal e a exclusiva separadamente. A janela pode abrir ao receber uma recusa normal, mas o teste exige toque de confirmação. Preserve o bloqueio de escrita até concluir a leitura de firmware e modo para o mesmo Attachment.
 
 Na 0.3.10, HexColor.kt interpreta RRGGBB e AARRGGBB. Mantenha o valor final em 24 bits. HexEditor.kt só altera a prévia ao confirmar. Teste HexColorTest e preserve o desenho incremental da roda em Visuals.kt.
+
+Na 0.3.11, preserve os números dos efeitos. Effects.kt contém os textos. Giro de uma cor é só prévia, com bloqueios na tela, em UsbController e em LightingSession. Não anime via gravações na memória. MouseCapture usa apenas eventos relativos do mouse selecionado durante o teste. Nunca registre movimentos, confunda meta com DPI medido ou use o transporte do V60 em receptores. Rode MouseEffectsTest.

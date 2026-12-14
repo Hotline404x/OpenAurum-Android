@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.11
+
+- Nomes e explicações dos 17 modos em português. Velocidade lenta, média ou rápida.
+- Simulação de giro de uma cor com opção de mudar para onda horizontal na mesma cor. Spin monocromático bloqueado no USB.
+- Estimativa de DPI com movimento relativo, seleção do mouse, meta local e atalho para os ajustes do Android. Sem gravação no receptor.
+
 ## 0.3.10
 
 - Digitação e colagem de HEX nas abas Iluminação e Teclado, com validação e amostra antes de confirmar.

@@ -312,7 +312,10 @@ private fun effectColors(light: Lighting, cell: BoardCell, phase: Float, trigger
         14 -> phase + (x % 3 + y % 3) / 5.0
         else -> phase - (x + 2 * y) / 20.0
     }.toDouble()
-    val pulse = if (light.mode in 2..15 && light.mode !in 3..4)
+    val pulse = if (light.previewOnly) {
+        val beam = (0.5 + 0.5 * cos(wave * 2 * PI)).toFloat()
+        .06f + .94f * beam * beam * beam * beam
+    } else if (light.mode in 2..15 && light.mode !in 3..4)
         (0.15 + 0.85 * (0.5 - 0.5 * cos(wave * 2 * PI))).toFloat() else 1f
     val color = when {
         light.mode == 0 -> Color.Black
