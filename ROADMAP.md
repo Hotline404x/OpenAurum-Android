@@ -25,3 +25,7 @@
 ## 0.3.1
 - [x] Usar os identificadores do SEMICO e V60 para selecionar 100% e 60%, exibir legendas e destacar toques breves.
 - [ ] Conferir o destaque físico nos dois modelos, incluindo Enter ABNT2, numérico e modificadores.
+
+## 0.3.2
+- [x] Toque, arraste contínuo e marcador animado nos seletores de cor.
+- [ ] Conferir no celular o arraste vertical, os limites da roda e a rolagem fora do círculo.

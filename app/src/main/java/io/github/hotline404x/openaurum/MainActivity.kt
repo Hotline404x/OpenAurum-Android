@@ -98,7 +98,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var dark by remember { mutableStateOf(settings.getBoolean("dark", true)) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
-    val light = remember(draft) { decode(draft) }
+    val savedLight = remember(draft) { decode(draft) }
+    var wheelPreview by remember { mutableStateOf<Int?>(null) }
+    val light = wheelPreview?.let { savedLight.copy(color = it) } ?: savedLight
     fun update(value: Lighting) {
         draft = value.json()
         settings.edit().putString("draft", draft).apply()
@@ -108,7 +110,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var name by rememberSaveable { mutableStateOf("") }
     var saved by remember { mutableStateOf(profiles.all.keys.sorted()) }
     var dialog by rememberSaveable { mutableStateOf("") }
-    val active = profiles.all.keys.firstOrNull { profiles.getString(it, null) == draft }
+    val active = if (wheelPreview == null) profiles.all.keys.firstOrNull {
+        profiles.getString(it, null) == draft
+    } else null
     val inputs = rememberInputs()
     var testing by remember { mutableStateOf(false) }
     val devices = remember(tick, inputs) { usb.devices }
@@ -291,7 +295,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                             Text(t("Multicolorido", "Multicolor"))
                                             Switch(light.rainbow, { update(light.copy(rainbow = it)) })
                                         }
-                                        if (!light.multi && light.mode != 0) Picker(light, ::update)
+                                        if (!light.multi && light.mode != 0) Picker(light,
+                                            preview = { wheelPreview = it }, update = ::update)
                                         if (light.mode != 0) {
                                             Text(t("Brilho", "Brightness") + " • " + light.level * 10 + "%")
                                             Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, steps = if (light.multi) 3 else 9)

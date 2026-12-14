@@ -29,3 +29,9 @@ Gradle testDebugUnitTest e assembleDebug passaram localmente com 13 testes JVM. 
 Base 21d9728. O usuário confirmou a detecção do SEMICO 100% e do mouse pela lista de entradas Android na versão anterior. USB Host estava vazio. V60 ainda não testado. O app agora identifica esses layouts por VID/PID do teclado, exibe legendas, oferece teste na própria tela inicial e destaca pressões e toques breves. O rodapé mostra OpenAurum Hotline404x e Android Version com a versão do pacote. Créditos originais no README e documentação.
 
 Gradle testDebugUnitTest e assembleDebug passaram localmente com 15 testes, incluindo correspondência de IDs, mapa de 63 teclas e pulso sem repetição. APK 0.3.1 código 4 verificado com aapt e apksigner, mesmo certificado local do 0.3.0. Falta conferir pulsos e telas no aparelho real.
+
+## 0.3.2 — 14/12/2026
+
+Base b223c88. Visuals.kt acompanha o primeiro dedo até soltar, limita a saturação na borda e anima o marcador. MainActivity.kt mantém a prévia de iluminação em memória durante o arraste. O gesto de tinta também funciona na aba Teclado. Nenhum comando USB novo.
+
+Gradle testDebugUnitTest e assembleDebug passaram localmente. Os 18 testes JVM incluem centro, borda, direção e saturação da roda. APK código 5 verificado com aapt e apksigner, mesmo certificado local do 0.3.1. O comportamento do gesto e a fluidez ainda precisam ser conferidos em aparelho físico.

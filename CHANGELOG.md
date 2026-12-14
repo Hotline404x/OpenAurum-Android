@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Arraste contínuo no seletor circular de Iluminação e Teclado, com marcador animado e atualização imediata da cor.
+
 ## 0.3.1
 
 - Teclado 100% para SEMICO e 60% para V60 com legendas e teste na tela inicial.
