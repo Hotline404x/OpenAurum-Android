@@ -1,6 +1,6 @@
 # OpenAurum Android
 
-Versão 0.4.1 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.4.2 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
 
 ## Menu Mouse e formatos de luz
 
@@ -12,7 +12,7 @@ Escolha uma cor e toque em **Pintar na prévia**, ou defina também a cor final 
 
 ## Efeitos em português
 
-Em **Iluminação**, escolha um efeito para ver como a luz se movimenta. **Giro (Spin)** tem a opção **Giro de uma cor • só na prévia**. Escolha a cor pelo círculo, controles RGB ou código HEX. A simulação pode ser salva em um perfil. O Spin físico do V60 é multicolorido. Para usar uma só cor em movimento no teclado, toque em **Usar onda horizontal nesta cor**, confira a prévia e confirme a aplicação separadamente.
+Em **Iluminação**, escolha um efeito para ver como a luz se movimenta. **Giro (Spin)** tem a opção **Giro de uma cor • só na prévia**. Escolha a cor pelo círculo, controles RGB ou código HEX. A simulação pode ser salva em um perfil. O Spin físico do V60 é multicolorido. Para projetar um quadro parado no teclado, toque em **Pausar e escolher posição**, ajuste o ângulo e escolha **Preparar quadro fixo**. Confira a prévia de Cor por tecla antes de confirmar **Aplicar no teclado**. A conversão substitui o rascunho local. Salve o perfil animado antes se quiser manter os dois. Para uma única cor em movimento no V60, selecione onda horizontal ou vertical na mesma cor e confirme separadamente. Nenhuma das ondas faz rotação.
 
 ## Central e Peripheral Lab
 
@@ -27,6 +27,8 @@ No teclado, abra **Testar teclas**, toque na combinação alvo e mantenha as tec
 ## Mouse e DPI
 
 Em **Calibrar DPI**, marque uma distância no mousepad, por exemplo 10 cm. Informe a distância de 1 a 200 cm e toque em **Medir DPI**. Espere o ponteiro sumir. Mova até a segunda marca sem levantar nem girar o mouse. Clique com o botão esquerdo ou toque em **Concluir**. Repita pelo menos três vezes. A estimativa usa até cinco medições e mostra uma margem indicativa que combina variação e uma hipótese de ±1 mm na régua. Não cobre todos os erros do Android, da superfície ou do sensor.
+
+Para comparar os níveis, em **Mouse → Calibrar DPI** escolha uma meta como 400 ou 3200. Meça três vezes no mesmo nível. Se houver botão de DPI no mouse, mude fisicamente o nível entre séries e toque em **Novo nível**. Mantenha a mesma distância. O app compara apenas séries de três a cinco medições e avisa quando a margem deixa a escolha ambígua. Os números dos testes representam a ordem das medições. Volte ao ajuste desejado no próprio mouse e confira com a régua. A comparação é descartada ao mudar a distância ou sair do laboratório.
 
 A meta de DPI é uma referência local. O app não lê nem grava a configuração interna do M348. Se houver um botão DPI no mouse, alterne o nível e meça novamente. O atalho do Android abre os ajustes do sistema, onde você pode procurar a velocidade do ponteiro. Ela só muda o cursor. Nenhum comando USB é enviado ao mouse ou dongle.
 
@@ -58,7 +60,7 @@ A versão 0.3.6 podia fechar antes da primeira tela ao criar o diagnóstico. Ins
 
 ## Uso pelo celular
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.4.1-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.4.2-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Início, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -83,7 +85,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.4.1 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.4.2 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
@@ -111,7 +113,7 @@ Em Início, confira USB e Entradas do Android. O mesmo aparelho pode constar nas
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow da criação da branch codex/mouse-shapes prepara a prévia v0.4.1-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow da criação da branch codex/dpi-spin prepara a prévia v0.4.2-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 

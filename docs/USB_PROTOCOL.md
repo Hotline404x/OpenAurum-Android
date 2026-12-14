@@ -118,3 +118,9 @@ Com deslocamento líquido inferior a 10 contagens ou inferior a 80% do trajeto, 
 ## 0.4.1 • Formatos e menu Mouse
 
 Cada formato seleciona índices do mapa ABNT2. As duas partes do Enter compartilham o índice 76. Os formatos móveis usam quatro fileiras para evitar a barra de espaço. A moldura inclui a borda inferior. Selecionar ou mover uma figura não altera o perfil nem envia relatórios. Pintar monta a tabela local do modo 16. Por padrão a base é o desenho local anterior com a cor do rascunho para índices sem pintura. A opção de fundo apagado define RGB zero nos demais índices. A aplicação explícita segue o fluxo de leitura, comparação e confirmação já existente. A aba Mouse usa o inventário e dados do Android sem abrir sessão HID.
+
+## 0.4.2 • Limites da aplicação física
+
+O HEAD do OpenAurum consultado permanece em 5d6a43f. O modo 3 está em NO_MONO. O módulo 2517 do software Pichau 1.1.0 para 36AE:FE9C indica color e palette desativados no modo 3. A tabela por tecla persiste em flash segundo a seção de segurança da referência. Nenhum caminho volátil verificado foi encontrado. SpinFrame usa centros físicos das teclas e trata o Enter como um LED. A conversão opcional produz apenas um rascunho estático no modo 16. A gravação continua separada, manual e com leitura de volta. As ondas usam os modos existentes 5 e 7.
+
+O identificador anteriormente observado, 1C4F:0048, não corresponde à entrada homônima M348 de outro fabricante no catálogo usb.ids. No catálogo de dispositivos do libratbag consultado não foi localizada correspondência de protocolo. A meta e o nível medido não determinam os estágios programados no receptor. Os números de teste são locais e não geram relatórios USB. As séries exigem três medições e ficam em memória. O app aponta ambiguidade quando a faixa de distância até a meta da melhor série pode se sobrepor à de outra.

@@ -190,14 +190,17 @@ internal fun keyColors(color: Color, strength: Float): KeyColors {
 }
 
 @Composable
-fun Board(light: Lighting, selected: Set<Int>, interactive: Boolean, preview: State<Int?>, select: (Int) -> Unit) {
-    val time = if (light.mode in 2..15 && LocalMotion.current) {
+internal fun Board(light: Lighting, selected: Set<Int>, interactive: Boolean, preview: State<Int?>,
+                   spin: SpinCursor, select: (Int) -> Unit) {
+    val freeze = light.previewOnly && spin.paused != null
+    val time = if (!freeze && light.mode in 2..15 && LocalMotion.current) {
         rememberInfiniteTransition(label = "RGB").animateFloat(0f, 1f,
             infiniteRepeatable(tween(5400 - 1600 * light.speed, easing = LinearEasing)), label = "phase")
     } else null
     var trigger by remember { mutableIntStateOf(64) }
     val amount = when {
         light.mode == 16 -> 1f
+        light.previewOnly -> remember(light.level) { Lighting(mode=16, level=light.level).factor.toFloat() }
         light.multi -> light.level / 10f
         else -> light.factor.toFloat()
     }
@@ -224,7 +227,8 @@ fun Board(light: Lighting, selected: Set<Int>, interactive: Boolean, preview: St
                 Canvas(Modifier.matchParentSize().graphicsLayer()) {
                     val dx = size.width / 15
                     val dy = size.height / 5
-                    val phase = time?.value ?: 0f
+                    val phase = if (freeze) spin.paused ?: 0f else time?.value ?: 0f
+                    if (light.previewOnly) spin.drawn = phase
                     val base = rgb(preview.value ?: light.color)
                     val uniform = when {
                         light.mode == 0 -> keyColors(Color.Black, amount)
@@ -293,6 +297,7 @@ internal fun boardKeyAt(x: Float, y: Float): Key? = boardCells.firstOrNull {
 private fun effectColors(light: Lighting, cell: BoardCell, phase: Float, trigger: Int,
                          base: Color, amount: Float): KeyColors {
     val (key, _, x, y) = cell
+    if (light.previewOnly) return keyColors(base, spinStrength(key.index, phase) * amount)
     val distance = if (light.mode in 11..12) hypot(
         (key.index % 21 - trigger % 21).toDouble(), (key.index / 21 - trigger / 21).toDouble()
     ) else 0.0
@@ -312,10 +317,7 @@ private fun effectColors(light: Lighting, cell: BoardCell, phase: Float, trigger
         14 -> phase + (x % 3 + y % 3) / 5.0
         else -> phase - (x + 2 * y) / 20.0
     }.toDouble()
-    val pulse = if (light.previewOnly) {
-        val beam = (0.5 + 0.5 * cos(wave * 2 * PI)).toFloat()
-        .06f + .94f * beam * beam * beam * beam
-    } else if (light.mode in 2..15 && light.mode !in 3..4)
+    val pulse = if (light.mode in 2..15 && light.mode !in 3..4)
         (0.15 + 0.85 * (0.5 - 0.5 * cos(wave * 2 * PI))).toFloat() else 1f
     val color = when {
         light.mode == 0 -> Color.Black

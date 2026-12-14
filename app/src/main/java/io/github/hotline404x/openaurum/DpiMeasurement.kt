@@ -36,3 +36,16 @@ internal class DpiMeasurement(private val deviceId: Int, private val distanceCm:
 internal fun dpiTarget(value: String): Int? =
     value.takeIf { it.length in 1..6 && it.all { c -> c in '0'..'9' } }
         ?.toIntOrNull()?.takeIf { it > 0 }
+
+// Session-only estimates for physical button positions tested by the user.
+// Reject a ranking if the nearest two uncertainty intervals overlap.
+internal data class StageComparison(val closest: Int, val ambiguous: Boolean, val withinMargin: Boolean)
+
+internal fun compareStages(stages: List<Estimate>, target: Int): StageComparison? {
+    if (target <= 0) return null
+    val eligible = stages.indices.filter { stages[it].runs >= 3 }
+    fun gap(i: Int) = abs(stages[i].dpi - target)
+    val best = eligible.minByOrNull { gap(it) } ?: return null
+    val ambiguous = eligible.any { it != best && gap(it)-stages[it].margin <= gap(best)+stages[best].margin }
+    return StageComparison(best, ambiguous, gap(best)<=stages[best].margin)
+}

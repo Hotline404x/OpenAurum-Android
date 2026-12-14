@@ -89,3 +89,10 @@
 - [x] Aba exclusiva de mouse com troca de entrada e atalhos de teste e calibração.
 - [x] Oito formatos editáveis, miniatura, deslocamento e opção de apagar o fundo.
 - [ ] Conferir o alinhamento das figuras no V60 real e a troca de entrada após reconectar um receptor no hub.
+
+## 0.4.2
+
+- [x] Comparar níveis medidos em sessão e diferenciar meta de configuração física.
+- [x] Converter uma posição do Giro simulado em cena estática de uma cor.
+- [ ] Identificar de forma verificável o receptor e o protocolo do M348 antes de oferecer ajuste real. Não há garantia de níveis 400 ou 3200.
+- [ ] Spin monocromático animado no teclado segue indisponível. Reavaliar somente com modo de uma cor comprovado ou controle volátil verificado que dispense gravações por quadro.
