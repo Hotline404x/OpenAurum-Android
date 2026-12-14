@@ -37,3 +37,5 @@ A captura enviada pelo usuário mostra SEMICO USB Keyboard 1A2C:6004 e SIGMACHIP
 Na versão 0.3.2, o arraste no seletor circular só altera a prévia local. Soltar o dedo não aciona gravação USB. Nenhuma alteração de protocolo.
 
 Na versão 0.3.3, o brilho nas bordas compara conjuntos de identificadores das listas que o app já recebe. O efeito indica uma mudança observada pelo Android e não confirma permissão, alimentação ou comunicação HID. Não há consultas, transferências ou comandos adicionais para produzir a animação.
+
+Na 0.3.4 o relatório de compatibilidade é montado ao copiar, compartilhar ou exportar. A consulta de estado do Shizuku é assíncrona. Não houve mudanças de transporte, protocolo, autorização ou gravação no dispositivo.

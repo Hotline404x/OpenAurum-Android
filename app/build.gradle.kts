@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.hotline404x.openaurum"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.3"
+        versionCode = 7
+        versionName = "0.3.4"
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -34,10 +34,18 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (signingConfigs.findByName("releaseKey") != null) {
                 signingConfig = signingConfigs.getByName("releaseKey")
             }
+        }
+        // Same optimizer as production, signed for local updates only.
+        create("optimized") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
         }
     }
 }

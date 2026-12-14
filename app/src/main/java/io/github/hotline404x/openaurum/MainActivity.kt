@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().arrive(),
+    Card(Modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .13f))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -115,7 +115,6 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
     val light = remember(draft) { decode(draft) }
     val wheelPreview = remember { mutableStateOf<Int?>(null) }
-    val previewing by remember { derivedStateOf { wheelPreview.value != null } }
     fun update(value: Lighting) {
         draft = value.json()
         settings.edit().putString("draft", draft).apply()
@@ -125,9 +124,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     var name by rememberSaveable { mutableStateOf("") }
     var saved by remember { mutableStateOf(profiles.all.keys.sorted()) }
     var dialog by rememberSaveable { mutableStateOf("") }
-    val active = if (!previewing) profiles.all.keys.firstOrNull {
-        profiles.getString(it, null) == draft
-    } else null
+    val active = remember(draft, saved, dialog) {
+        saved.firstOrNull { profiles.getString(it, null) == draft }
+    }
     val inputs = rememberInputs()
     var testing by remember { mutableStateOf(false) }
     val devices = remember(tick, inputs) { usb.devices }
@@ -136,7 +135,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
     val keyboard = keyboards.singleOrNull()
     val layout = keyboard?.layoutSize() ?: if (keyboards.isEmpty() && target != null) LayoutSize.COMPACT else null
     val keyboardTitle = (if (pt) "Teclado" else "Keyboard") + (layout?.let { " " + it.percent } ?: "")
-    val granted = target != null && usb.hasPermission(target)
+    val granted = remember(tick, target) { target != null && usb.hasPermission(target) }
     val status = when {
         devices.count { it.isV60() } > 1 -> t("Conecte apenas um V60", "Connect just one V60")
         target == null && keyboard != null -> keyboard.name + t(" • Entrada Android", " • Android input")
@@ -200,7 +199,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                                 titles.forEachIndexed { i, title ->
                                     val zoom by animateFloatAsState(if (tab == i && motion) 1.12f else 1f,
-                                        tween(160), label = "tab")
+                                        tween(80), label = "tab")
                                     FilledTonalIconToggleButton(tab == i, { tab = i },
                                         colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
                                             checkedContainerColor = theme.primary, checkedContentColor = theme.onPrimary)) {
@@ -209,8 +208,10 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 }
                             }
                         }
-                        AnimatedContent(tab, Modifier.weight(1f).fillMaxHeight(),
-                            transitionSpec = { tabMotion(motion) }, label = "page") { page ->
+                        // Dispose the old page immediately. Keep only one layout and draw pass.
+                        key(tab) {
+                            val page = tab
+                            val pageModifier = Modifier.weight(1f).fillMaxHeight().pageEntrance()
                             @Composable fun Overview() {
                                 Text("OPENAURUM   /   " + keyboardTitle, style = MaterialTheme.typography.labelLarge, color = theme.primary)
                                 Text(titles[page], style = MaterialTheme.typography.headlineSmall)
@@ -252,9 +253,13 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                 selected = if (key in selected) selected - key else selected + key
                                             }
                                         }
-                                        Text(t("Perfil", "Profile") + " • " + (active ?: t("Rascunho", "Draft")))
-                                        Text(if (usb.applied == light && !previewing && !usb.demo) t("Última gravação confirmada", "Last write confirmed")
-                                            else t("Prévia aproximada • sem envio automático", "Approximate preview • no auto-send"))
+                                        @Composable fun ProfileStatus() {
+                                            val previewing by remember { derivedStateOf { wheelPreview.value != null } }
+                                            Text(t("Perfil", "Profile") + " • " + (active?.takeUnless { previewing } ?: t("Rascunho", "Draft")))
+                                            Text(if (usb.applied == light && !previewing && !usb.demo) t("Última gravação confirmada", "Last write confirmed")
+                                                else t("Prévia aproximada • sem envio automático", "Approximate preview • no auto-send"))
+                                        }
+                                        ProfileStatus()
                                         if (page == 0) {
                                             Text(t("Modo demonstração", "Demo mode"))
                                             Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
@@ -377,22 +382,26 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         }) { Text(if (pt) "English" else "Português (Brasil)") }
                                     }
                                     Panel(t("Método • USB nativo", "Method • Native USB")) {
-                                        val state = runCatching {
-                                            when {
-                                                !Shizuku.pingBinder() -> t("Serviço indisponível", "Service unavailable")
-                                                Shizuku.checkSelfPermission() == 0 -> t("Permissão concedida", "Permission granted")
-                                                else -> t("Sem permissão", "Permission not granted")
+                                        val state by produceState(t("Verificando…", "Checking…"), tick) {
+                                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                runCatching {
+                                                    when {
+                                                        !Shizuku.pingBinder() -> t("Serviço indisponível", "Service unavailable")
+                                                        Shizuku.checkSelfPermission() == 0 -> t("Permissão concedida", "Permission granted")
+                                                        else -> t("Sem permissão", "Permission not granted")
+                                                    }
+                                                }.getOrDefault(t("Indisponível", "Unavailable"))
                                             }
-                                        }.getOrDefault(t("Indisponível", "Unavailable"))
+                                        }
                                         Text("Shizuku • $state")
                                         Text(t("O acesso HID via ADB não foi confirmado. Apenas USB Host está disponível.", "HID access over ADB is unverified. Only USB Host is available."))
                                     }
                                     Panel(t("Diagnóstico", "Diagnostics")) {
-                                        val report = usb.report()
-                                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report)) }) { Text(ctx.getString(R.string.copy_logs)) }
-                                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
-                                        OutlineAction({ payload = report; saveText.launch("OpenAurum.txt") }) { Text("TXT") }
-                                        OutlineAction({ payload = JSONObject().put("report", report).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
+                                        fun report() = usb.report()
+                                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
+                                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
+                                        OutlineAction({ payload = report(); saveText.launch("OpenAurum.txt") }) { Text("TXT") }
+                                        OutlineAction({ payload = JSONObject().put("report", report()).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
                                         LabelAction(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
                                         Text(usb.log, style = MaterialTheme.typography.bodySmall)
                                     }
@@ -402,13 +411,13 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                             val gap = Arrangement.spacedBy(if (landscape) 8.dp else 14.dp)
                             val pane = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(if (landscape) 8.dp else 14.dp)
                             if (split && (page != 3 || saved.isNotEmpty())) {
-                                Row(Modifier.fillMaxSize()) {
+                                Row(pageModifier) {
                                     Column(pane.weight(1f), verticalArrangement = gap) { Overview() }
                                     Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),
                                         verticalArrangement = gap) { Controls() }
                                 }
                             } else {
-                                Column(pane.fillMaxWidth(), verticalArrangement = gap) {
+                                Column(pageModifier.then(pane), verticalArrangement = gap) {
                                     Overview()
                                     Controls()
                                 }

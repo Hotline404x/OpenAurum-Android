@@ -139,12 +139,15 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
                         val colors = MaterialTheme.colorScheme
                         val flash = k.scan in flashing
                         val pressed = k.scan in held.down
-                        val background by animateColorAsState(
-                            when {
-                                flash -> colors.primary
-                                pressed -> colors.tertiaryContainer
-                                else -> colors.surface
-                            }, tween(if (flash) 30 else 110), label = "key")
+                        val target = when {
+                            flash -> colors.primary
+                            pressed -> colors.tertiaryContainer
+                            else -> colors.surface
+                        }
+                        // The inactive Home diagram needs no per-key animation jobs.
+                        val background = if (expanded || active) {
+                            animateColorAsState(target, tween(if (flash) 30 else 110), label = "key").value
+                        } else target
                         val shape = RoundedCornerShape(4.dp)
                         Box(Modifier.offset(unit * x, unit * y)
                             .size(unit * k.width, unit * k.height).padding(1.dp)
