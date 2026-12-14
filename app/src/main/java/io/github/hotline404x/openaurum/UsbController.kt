@@ -18,7 +18,56 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private val worker = Executors.newSingleThreadExecutor()
     private val journal = UsbJournal(context.getString(R.string.started))
     private val actionPermission = "${context.packageName}.USB_PERMISSION"
-    private var pendingDevice: String? = null
+    private var pendingDevice: Attachment? = null
+    private var connectionRequest: Attachment? = null
+    private val permissionTimeout = Runnable {
+        if (pendingDevice != null) {
+            pendingDevice = null
+            connectionRequest = null
+            failure = t("Tempo de autorização esgotado", "Permission timed out")
+            record(failure!!)
+        }
+    }
+    var receipt = 0
+        private set
+    var writing = false
+        private set
+
+    // Connect grants one read-only retry on the exact V60 selected by the user.
+    internal fun connect(expectedRevision: Int, expectedId: Int?, allowExclusive: Boolean) {
+        if (busy || requesting || demo) return
+        val current = aurum
+        if (current == null || current.deviceId != expectedId || revision != expectedRevision) {
+            failure = context.getString(R.string.no_keyboard)
+            record(failure!!)
+            return
+        }
+        access.reset()
+        applied = null
+        askVisual = false
+        denied = false
+        failure = null
+        connectionRequest = current.attachment().takeIf { allowExclusive }
+        requestPermission(current)
+    }
+
+    fun disconnect() {
+        if (busy) return
+        generation++
+        requestId++
+        connectionRequest = null
+        pendingDevice = null
+        handler.removeCallbacks(permissionTimeout)
+        access.reset()
+        askVisual = false
+        failure = null
+        denied = false
+        applied = null
+        firmware = null
+        activeMode = null
+        result = ""
+        record("USB Host • session ended")
+    }
     private var requestId = 0
     private val pt get() = context.resources.configuration.locales[0].language == "pt"
     private fun t(br: String, en: String) = if (pt) br else en
@@ -74,11 +123,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     fun demo(enabled: Boolean) {
         if (busy) return
-        if (enabled) {
-            access.reset()
-            pendingDevice = null
-            askVisual = false
-        }
+        if (enabled && !demo) disconnect()
         demo = enabled
         changed()
     }
@@ -94,23 +139,25 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     fun resumePermission() {
         val pending = pendingDevice ?: return
         val current = aurum ?: return
-        if (current.deviceName == pending && usb.hasPermission(current)) finishPermission()
+        if (current.attachment() == pending && usb.hasPermission(current)) finishPermission()
     }
 
     private fun finishPermission() {
         val pending = pendingDevice ?: return
         pendingDevice = null
+        handler.removeCallbacks(permissionTimeout)
         val current = aurum
-        if (current == null || current.deviceName != pending || demo) {
+        if (current == null || current.attachment() != pending || demo) {
+            connectionRequest = null
             record(context.getString(R.string.disconnected_log))
             return
         }
         // Android's actual grant for the currently connected V60 is authoritative.
         denied = !usb.hasPermission(current)
-        if (denied) access.reset()
+        if (denied) { access.reset(); connectionRequest = null }
         record(context.getString(if (denied) R.string.permission_denied else R.string.permission_granted))
         result = context.getString(if (denied) R.string.permission_denied else R.string.permission_granted)
-        if (!denied) readInfo()
+        if (!denied) execute(Probe.INFO, null, revision, current.deviceId)
     }
 
     fun refresh() {
@@ -149,6 +196,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private fun topologyChanged(device: UsbDevice?) {
         if (device == null || device.isV60()) {
             generation++
+            handler.removeCallbacks(permissionTimeout)
+            connectionRequest = null
             lastExclusive = ""
             access.reset()
             result = ""
@@ -197,17 +246,16 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     fun hasPermission(device: UsbDevice) = usb.hasPermission(device)
 
-    fun requestPermission() {
-        if (demo || busy) return
-        val device = aurum ?: return record(context.getString(R.string.no_keyboard))
+    private fun requestPermission(device: UsbDevice) {
         if (usb.hasPermission(device)) {
             pendingDevice = null
-            return readInfo()
+            return execute(Probe.INFO, null, revision, device.deviceId)
         }
         failure = null
         denied = false
         access.reset()
-        pendingDevice = device.deviceName
+        pendingDevice = device.attachment()
+        handler.postDelayed(permissionTimeout, 45000)
         requestId++
         val intent = Intent(actionPermission).setPackage(context.packageName).putExtra("requestId", requestId)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT
@@ -215,6 +263,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
             usb.requestPermission(device, PendingIntent.getBroadcast(context, requestId, intent, flags))
         } catch (e: Exception) {
             pendingDevice = null
+            handler.removeCallbacks(permissionTimeout)
+            connectionRequest = null
             failure = e.javaClass.simpleName
             return record(context.getString(R.string.error_log, failure))
         }
@@ -255,16 +305,23 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     }
 
     private fun execute(test: Probe?, light: Lighting?, expectedGeneration: Int, expectedId: Int? = null, trial: Boolean = false) {
-        if (busy) return
+        if (busy || requesting) return
+        val requested = connectionRequest
+        connectionRequest = null
         val title = test?.let { t(it.br, it.en) } ?: effectName(requireNotNull(light).mode, pt)
         fun stop(message: String) {
             result = "$title • $message"
+            if (light != null || test == Probe.INFO) {
+                failure = result
+                applied = null
+                access.reset()
+            }
             record(result)
         }
         if (demo) return stop(t("Demonstração ativa", "Demo enabled"))
         if (generation != expectedGeneration) return stop(context.getString(R.string.disconnected_log))
         val device = aurum ?: return stop(t("É necessário um único V60 no USB", "Exactly one USB V60 required"))
-        if ((light != null || trial) && device.deviceId != expectedId) return stop(context.getString(R.string.disconnected_log))
+        if ((light != null || trial || expectedId != null) && device.deviceId != expectedId) return stop(context.getString(R.string.disconnected_log))
         askVisual = false
         failure = null
         val granted = usb.hasPermission(device)
@@ -285,9 +342,10 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         if (test == Probe.PERMISSION) return stop(context.getString(R.string.permission_granted))
         pendingDevice = null
         denied = false
+        writing = light != null
         busy = true
         failure = null
-        if (light != null) applied = null
+        if (light != null || test == Probe.INFO) applied = null
         result = "$title …"
         changed()
         worker.execute {
@@ -404,6 +462,9 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                     trace("close() OK")
                 }
                 connected()
+                check(aurum?.attachment() == attachment && usb.hasPermission(device)) {
+                    context.getString(R.string.disconnected_log)
+                }
                 handler.post {
                     if (generation == expectedGeneration) {
                         if (test == Probe.INFO && version != null && mode != null) {
@@ -421,7 +482,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                         }
                         if (confirmed != null) {
                             applied = confirmed
-                            askVisual = true
+                            askVisual = test != null
+                            receipt++
                         }
                         result = "$title • $outcome"
                         trace("END $result")
@@ -446,7 +508,15 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                     }
                 }
             } finally {
-                handler.post { busy = false; changed() }
+                handler.post {
+                    writing = false
+                    busy = false
+                    if (retryConnection(requested, attachment, test, light != null, trial, offerTrial,
+                            generation, demo) && access.canTest(attachment)) {
+                        trace("Connect • normal claim refused, read-only fallback")
+                        testExclusive(expectedGeneration, attachment.id)
+                    } else changed()
+                }
             }
         }
     }
@@ -463,6 +533,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         generation++
         access.reset()
         handler.removeCallbacks(settle)
+        handler.removeCallbacks(permissionTimeout)
         context.unregisterReceiver(receiver)
         worker.shutdownNow()
     }

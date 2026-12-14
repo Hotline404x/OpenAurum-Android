@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.4.4-optimized
+          name: OpenAurum-Android-0.5.0-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/mouse-battery' && github.event.created
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/studio' && github.event.created
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -83,19 +83,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.4.4-optimized
+          name: OpenAurum-Android-0.5.0-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=OpenAurum-Android-0.4.4-optimized.apk
+          apk=OpenAurum-Android-0.5.0-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.4.4-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.4.4 beta 1" \
-            --notes "Bateria somente na aba Mouse no Android 12 ou superior. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.5.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.5.0 beta 1" \
+            --notes "Nova interface em paisagem. Conectar verifica o V60 e Aplicar grava a cena escolhida. O acesso exclusivo opcional se limita à interface 2. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.4.4-optimized
+          name: OpenAurum-Android-0.5.0-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu
@@ -152,4 +152,41 @@ jobs:
             adb shell pidof "$package"
             adb shell dumpsys activity activities | grep -Ei 'resumedactivity.*io\.github\.hotline404x\.openaurum/\.MainActivity'
           done
+          mkdir -p screens
+          python3 - <<'PY_UI'
+          from pathlib import Path
+          import re, subprocess, time, xml.etree.ElementTree as ET
+
+          def adb(*args):
+              return subprocess.check_output(["adb", *args], timeout=25)
+
+          def locate(labels):
+              for _ in range(3):
+                  adb("shell", "uiautomator", "dump", "/sdcard/aurum.xml")
+                  tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/aurum.xml"))
+                  candidates = [list(map(int, re.findall(r"\d+", node.attrib["bounds"])))
+                                for node in tree.iter("node")
+                                if node.get("text", "").strip() in labels]
+                  if candidates:
+                      return min(candidates)
+                  time.sleep(1)
+              raise RuntimeError(f"Missing navigation item {labels}")
+
+          for labels in [("Home", "Início"), ("Keyboard", "Teclado"), ("Mouse",),
+                         ("Profiles", "Perfis"), ("Lab", "Laboratório"), ("Settings", "Configurações")]:
+              x, y, right, bottom = locate(labels)
+              adb("shell", "input", "tap", str((x+right)//2), str((y+bottom)//2))
+              time.sleep(1.5)
+              adb("shell", "pidof", "io.github.hotline404x.openaurum")
+              png = adb("exec-out", "screencap", "-p")
+              assert int.from_bytes(png[16:20], "big") > int.from_bytes(png[20:24], "big")
+              Path("screens", labels[0] + ".png").write_bytes(png)
+              print(labels[0], "landscape", len(png))
+          PY_UI
           adb emu kill
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OpenAurum-Android-17-UI
+          path: screens/*.png
+          retention-days: 7

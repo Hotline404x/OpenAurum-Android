@@ -131,3 +131,9 @@ Continuação de cd67133, versionCode 18. PeripheralBattery.kt consulta a carga 
 ## 0.4.4
 
 VersionCode 19. Removida a consulta de bateria de DeviceCenter. Única chamada em MouseMenu. Passaram 65 testes por variante e assembleOptimized. Sem validação física.
+
+## 0.5.0 • codex/studio • versionCode 20
+
+Continuação de codex/mouse-battery (211c645). Studio.kt e MainActivity.kt agrupam as ferramentas e mantêm cabeçalho e navegação em paisagem. Conectar e Desconectar gerenciam uma sessão lógica. UsbController.kt verifica a permissão e lê o V60. Aplicar reutiliza o caminho HID e espera o retorno. Configurações → Avançado concentra diagnósticos. Permanecem as restrições de Giro monocromático, DPI estimado e bateria exclusiva do menu Mouse.
+
+Build local otimizado com R8 e assinatura verificada compatível com o APK local 0.4.4. Passaram 68 testes em debug e 68 em optimized. Os 45 relatórios de 64 bytes coincidiram com os vetores Python. Simulação local do controlador com substitutos Android conferiu autorização, reserva normal e exclusiva, opção desativada, recusa dupla, envio, resposta inválida, demonstração e desconexão. O teste de captura de mouse simulou foco, lotes e calibração. O workflow inclui emulador API 37 e capturas das seis áreas. A confirmação física anterior de RGB não valida a nova versão. Ainda falta repetir os testes físicos do ROADMAP.

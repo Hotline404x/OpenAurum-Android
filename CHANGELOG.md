@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Conectar reúne autorização, leitura do V60 e tentativa opcional de reserva exclusiva da interface 2. Desconectar encerra a sessão.
+- Aplicar grava os ajustes escolhidos em um toque, com indicação de retorno do teclado. Sem repetição automática de gravação.
+- Nova barra lateral com seis áreas em paisagem. Iluminação e Por tecla ficam em Teclado. Os testes USB e logs ficam em Configurações → Avançado.
+- Prévia do teclado com profundidade, controles de cor compactos, amostras dos perfis e atalho no desenho do mouse.
+
 ## 0.4.4
 
 - A leitura e o indicador de bateria ficam exclusivamente na aba Mouse.

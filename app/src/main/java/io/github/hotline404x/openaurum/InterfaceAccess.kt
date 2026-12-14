@@ -72,3 +72,9 @@ internal fun claimConfiguration(plan: ClaimPlan, eligible: Boolean, claim: (Bool
     if (!eligible || plan == ClaimPlan.NORMAL) return ClaimResult.BLOCKED
     return if (claim(true)) ClaimResult.EXCLUSIVE else ClaimResult.REFUSED
 }
+
+// Never carry permission for an automatic trial over to a probe, write or new device.
+internal fun retryConnection(request: Attachment?, device: Attachment, test: Probe?, writing: Boolean,
+    trial: Boolean, blockedBeforeTransfer: Boolean, generation: Int, demo: Boolean): Boolean =
+    request == device && test == Probe.INFO && !writing && !trial && blockedBeforeTransfer &&
+        device.revision == generation && !demo
