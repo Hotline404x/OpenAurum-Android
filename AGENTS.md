@@ -49,3 +49,7 @@ Na 0.5.1, preserve a sincronização das barras do sistema com Appearance.lightB
 ## 0.6.0
 
 AppAudio.kt gerencia SoundPool e o ciclo de vida. SoundDesign.kt gera PCM local sem dependências. Mantenha a geração fora da UI e respeite o modo silencioso até nos testes. A confirmação de escrita usa o recibo do controlador. Favoritas usam IDs de Scenes.kt independentes de idioma. Preserve Ocean e Oceano distintos. Backup v2 lê v1. Rode AudioScenesTest, ExpansionTest e regressões de HID. Não introduza gravações periódicas para animar o modo 16.
+
+## 0.6.1
+
+Mantenha o áudio em USAGE_MEDIA e STREAM_MUSIC, o silencioso por padrão e o bloqueio em Não perturbe. As escolhas locais de compatibilidade e reprodução no silencioso ficam fora do backup. Não considere um stream aceito como prova de som audível. Appearance 5 identifica Vermelho Pichau. Rode AudioFixTest e confira os testes de reprodução no Android 17.

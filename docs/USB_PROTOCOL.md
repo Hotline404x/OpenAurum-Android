@@ -142,3 +142,7 @@ A 0.5.1 ajusta apenas a apresentação e mantém o controlador, os testes de con
 ## 0.6.0 • cenas e áudio
 
 A prévia, a estrela e Duplicar só afetam o app. Aplicar usa a mesma sessão verificada, bloqueios e leitura de retorno. Galaxy e Forest geram tabelas fixas do modo 16. Aurora, Oceano e Sunset conservam o cálculo anterior. A velocidade não é enviada para tabelas. Lava (15), Ice (9), Purple Dream (2) e Electric Blue (10) usam o caminho monocromático nativo, com brilho e velocidade. A miniatura representa uma amostra. O som de aplicação acompanha o início da escrita. O de sucesso exige o recibo USB do controlador. Sem acesso novo ao mouse, sem áudio via HID e sem alteração de protocolo.
+
+## 0.6.1
+
+A saída de mídia e o tema Vermelho Pichau são locais. O teste de som não abre USB. A correção não altera cenas, relatórios, verificação de sessão nem gravação do V60.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+- Efeitos seguem o volume de mídia do telefone. Testar som indica bloqueio ou início da reprodução. MediaPlayer cobre recusas do SoundPool e pode ser escolhido manualmente.
+- Silencioso e vibração respeitados por padrão, com opção local de ouvir mídia. Não perturbe permanece ativo.
+- Tema Vermelho Pichau com fundos escuros, destaque vermelho e suporte a backup.
+
 ## 0.6.0
 
 - Nove efeitos sonoros originais em três estilos. Volume, abertura opcional, modo silencioso e teste individual.

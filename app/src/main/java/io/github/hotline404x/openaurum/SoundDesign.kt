@@ -86,3 +86,30 @@ internal class CueGate {
         return true
     }
 }
+
+internal enum class AudioStatus(val pt:String, val en:String) {
+    OFF("Efeitos desligados","Effects off"),
+    QUIET("Aumente o volume dos efeitos.","Turn up effects volume."),
+    DND("Não perturbe está ativo.","Do Not Disturb is on."),
+    SILENT("Celular no silencioso ou em vibração.","Phone is silent or vibrating."),
+    MEDIA("Aumente o volume de mídia do celular.","Turn up your phone’s media volume."),
+    UNKNOWN("Não foi possível verificar o áudio do Android.","Could not check Android audio settings."),
+    LOADING("Preparando áudio…","Loading sounds…"),
+    FAIL("O Android não iniciou o som. Tente recarregar.","Android could not start playback. Try reloading."),
+    POOL("Teste iniciado pelo SoundPool.","SoundPool started the test."),
+    PLAYER("Teste iniciado pelo MediaPlayer.","MediaPlayer started the test."),
+    READY("Saída de mídia","Media output")
+}
+
+internal fun audioPolicy(options:AudioOptions, quietPhone:Boolean, allowQuiet:Boolean,
+                         dnd:Boolean, media:Int):AudioStatus = when {
+    !options.enabled -> AudioStatus.OFF
+    options.volume==0 -> AudioStatus.QUIET
+    dnd -> AudioStatus.DND
+    quietPhone && !allowQuiet -> AudioStatus.SILENT
+    media<=0 -> AudioStatus.MEDIA
+    else -> AudioStatus.READY
+}
+
+internal fun effectGain(volume:Int, cue:Cue) =
+    sqrt(volume.coerceIn(0,100)/100f)*cue.gain

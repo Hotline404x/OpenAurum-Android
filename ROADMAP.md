@@ -120,3 +120,8 @@
 - [x] Sons, três estilos, favoritas, cópias, aplicação das cenas no fluxo existente e compatibilidade com backups antigos.
 - [ ] Ouvir os 27 timbres no telefone em Android 17, verificar silencioso, retorno do segundo plano e volume.
 - [ ] Conferir as seis cenas novas no V60 e testar conexão pelo hub com mouse. Verificar salvos, favoritas e backup no telefone antes de distribuir uma versão estável.
+
+## 0.6.1
+
+- [x] Corrigir a dependência do volume de sistema, exibir o motivo de bloqueio, adicionar alternativa e tema vermelho.
+- [ ] Ouvir no celular Android 17 com alto-falante e fones, testar silencioso e compatibilidade. Conferir contraste do vermelho e destaque personalizado.

@@ -147,3 +147,9 @@ O [workflow 49387811394](https://github.com/Hotline404x/OpenAurum-Android/action
 Continua 9945496 e inclui os ajustes locais de 0.5.1. Nove sons sintetizados em três estilos, SoundPool com ciclo de vida e controle por evento. Configurações → Áudio oferece volume, abertura e prévias. Perfis reúne os oito originais, três tabelas do editor e seis novas cenas. Duplicar cria um perfil local. A estrela salva um ID. Backup v2 lê arquivos v1. O fluxo de USB e HID permanece o de 0.5.0.
 
 Passaram 74 testes por variante, incluindo 27 amostras WAV, filtros de som, favoritos, leitura v1, gradientes, cópias e 17 cenas com memória simulada. Comparação dos 45 vetores Python sem diferença. Simulações adicionais do controlador USB e captura de mouse passaram. O teste em hardware desta versão está pendente.
+
+## 0.6.1 • codex/red-audio • versionCode 23
+
+Base 12ad074. O usuário relatou ausência de som. A 0.6.0 bloqueava tudo se o volume de sistema fosse zero ou o toque estivesse em vibração. A causa no aparelho ainda não foi confirmada. AppAudio agora usa mídia, ganho ajustado e MediaPlayer se o SoundPool não puder iniciar. AudioTools mostra estado e fornece teste e controles locais. A opção de ouvir com toque silenciado é desligada por padrão. Não há permissão nova. Appearance inclui Vermelho Pichau no índice 5 e mantém os cinco anteriores.
+
+Passaram 77 testes em cada variante, incluindo a política de silêncio, o ganho e o backup com os seis temas. O workflow verifica a seleção do vermelho e o retorno do teste de som pelos dois caminhos no emulador. Falta comprovar a saída acústica no aparelho do usuário.

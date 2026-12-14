@@ -21,7 +21,7 @@ class ExpansionTest {
         }
         bad { put("demo",0) }
         bad { put("scale",131) }
-        bad { put("theme",5) }
+        bad { put("theme",6) }
         bad { put("gradient","true") }
         bad { put("cmd",1) }
         bad { getJSONObject("draft").put("level",11) }
