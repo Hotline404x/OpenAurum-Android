@@ -37,3 +37,5 @@ Na 0.4.1, preserve os IDs de navegação existentes. Mouse é a página 5, apres
 Na 0.4.2, SpinFrame.kt gera uma tabela estática somente por escolha explícita. Não grave a animação em flash e não habilite cor única no comando do modo 3. Não promova metas ou medições de DpiGuide.kt a estados do sensor. Rode SpinAndDpiTest e MouseEffectsTest.
 
 Na 0.4.3, use PeripheralBattery.kt somente para a entrada selecionada no Android 12+. Não confunda carga ausente com 0% e suspenda leituras em segundo plano. Rode BatteryTest.
+
+Na 0.4.4, mantenha PeripheralBattery exclusivamente em MouseMenu.kt.

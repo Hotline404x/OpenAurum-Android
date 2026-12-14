@@ -58,7 +58,6 @@ internal fun DeviceCenter(items: List<DeviceInfo>, pt: Boolean, onMouse: (Periph
                     Text("● "+t("Conectado","Connected")+"  ·  "+current.roles.label(pt)+
                         "  ·  "+(if(current.usb) "USB" else "Android"), color=MaterialTheme.colorScheme.primary)
                     Text(current.name ?: "—", style=MaterialTheme.typography.titleLarge)
-                    current.input?.let { PeripheralBattery(it, pt) }
                     Text(t("Fabricante","Manufacturer")+"  ·  "+(current.manufacturer ?: "—"))
                     Text(t("Produto USB","USB product")+"  ·  "+(current.product ?: "—"))
                     Text("VID : PID  ·  "+current.signature)

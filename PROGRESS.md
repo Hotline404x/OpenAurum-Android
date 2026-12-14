@@ -127,3 +127,7 @@ Passaram 62 testes em cada variante, os 45 pacotes de referência, simulações 
 ## 0.4.3
 
 Continuação de cd67133, versionCode 18. PeripheralBattery.kt consulta a carga da entrada selecionada em Início e Mouse no Android 12+. Renovação manual, ao retomar e a cada minuto em primeiro plano. Sem novas permissões ou comandos. Passaram 65 testes por variante, lint vital, comparação de 45 pacotes HID e assembleOptimized. Sem teste físico. Conferir o M348 em BT e pelo receptor e a execução de startup-android-17. SHA-256 do APK local e831ab0486ddb17f7638ea79a3fd11f5d7061d4367e23167cc02ece9548ecd07.
+
+## 0.4.4
+
+VersionCode 19. Removida a consulta de bateria de DeviceCenter. Única chamada em MouseMenu. Passaram 65 testes por variante e assembleOptimized. Sem validação física.

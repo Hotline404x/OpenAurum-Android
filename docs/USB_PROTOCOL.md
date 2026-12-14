@@ -128,3 +128,5 @@ O identificador anteriormente observado, 1C4F:0048, não corresponde à entrada 
 ## 0.4.3 • Bateria
 
 A leitura de InputDevice.getBatteryState (API 31+) depende dos dados expostos pelo Android. A consulta confere ID, VID, PID e nome da entrada antes de ler a carga. Sem sondagem HID, comandos próprios, pareamento ou permissão Bluetooth adicional. Valores ausentes, NaN e fora de 0 a 1 não viram porcentagem.
+
+Desde a 0.4.4, somente a aba Mouse consulta a carga da entrada de mouse selecionada.
