@@ -171,6 +171,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
         else -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
     }
     LaunchedEffect(target?.deviceName, granted, usb.demo, usb.revision) {
+        if (dialog == "exclusive" && (!granted || usb.demo || pendingRevision != usb.revision ||
+            target == null || pendingId != target.deviceId || !usb.canTestExclusive(target))) dialog = ""
         if (dialog == "apply" && (!granted || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
     }
     val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações")
@@ -322,6 +324,22 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                                         else t("Autorizar USB e testar V60", "Authorize USB and test V60"))
                                                 }
                                             } else {
+                                                if (usb.canTestExclusive(target)) {
+                                                    Action({
+                                                        pendingId = target.deviceId
+                                                        pendingRevision = usb.revision
+                                                        dialog = "exclusive"
+                                                    }, enabled = !usb.busy) {
+                                                        Text(t("Testar acesso exclusivo • somente leitura",
+                                                            "Test exclusive access • read only"))
+                                                    }
+                                                } else if (usb.exclusive(target)) {
+                                                    Text(t("Acesso exclusivo disponível • apenas interface 2",
+                                                        "Exclusive access available • interface 2 only"))
+                                                    Action(usb::disableExclusive, enabled = !usb.busy, style = ActionStyle.Outline) {
+                                                        Text(t("Desativar acesso exclusivo", "Disable exclusive access"))
+                                                    }
+                                                }
                                                 if (page in 1..2) {
                                                     Action({ confirmWrite(light) }, enabled = !usb.busy,
                                                         modifier = Modifier.fillMaxWidth()) {
@@ -538,13 +556,23 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
         })
         if (dialog.isNotEmpty()) AlertDialog(modifier = Modifier.arrive(window = true), onDismissRequest = { dialog = "" },
             title = { Text(when (dialog) {
+                "exclusive" -> t("Testar a interface 2 do V60?", "Test V60 interface 2?")
                 "apply" -> t("Gravar iluminação na memória do V60?", "Save lighting to V60 memory?")
                 "delete" -> t("Excluir perfil?", "Delete profile?")
                 else -> t("Salvar perfil?", "Save profile?")
             }) },
-            text = { Text(if (dialog == "apply") (pendingTest?.let { t(it.br, it.en) } ?: modes[pendingLight?.mode ?: light.mode]) + t(" • Teste experimental. Mantenha o cabo conectado.", " • Experimental. Keep cable connected.") else name.trim()) },
+            text = { Text(when (dialog) {
+                "exclusive" -> t("O Android poderá soltar temporariamente o driver da interface 2. Este teste só lê firmware e modo. Se funcionar, o app poderá repetir o acesso nesta conexão ao testar ou aplicar. Pode ser preciso reconectar o V60.",
+                    "Android may temporarily detach the driver on interface 2. This test only reads firmware and mode. If successful, the app may repeat this access when testing or applying on this connection. You may need to reconnect the V60.")
+                "apply" -> (pendingTest?.let { t(it.br, it.en) } ?: modes[pendingLight?.mode ?: light.mode]) +
+                    t(" • Teste experimental. Mantenha o cabo conectado.", " • Experimental. Keep cable connected.") +
+                    if (target != null && usb.exclusive(target)) t(" Acesso exclusivo à interface 2 se necessário.",
+                        " Exclusive access to interface 2 if needed.") else ""
+                else -> name.trim()
+            }) },
             confirmButton = { LabelAction({
                 when (dialog) {
+                    "exclusive" -> usb.testExclusive(pendingRevision, pendingId)
                     "apply" -> pendingLight?.let { usb.apply(it, pendingRevision, pendingId, pendingTest) }
                     "delete" -> profiles.edit().remove(name.trim()).apply()
                     "save" -> profiles.edit().putString(name.trim(), draft).apply()

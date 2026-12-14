@@ -2,7 +2,7 @@
 
 Fonte: [OpenAurum protocol.py](https://github.com/its-danilo/openaurum/blob/5d6a43f9840c139a7e28599c8043260920f754dd/openaurum/protocol.py) e [documentação original](https://github.com/its-danilo/openaurum/blob/5d6a43f9840c139a7e28599c8043260920f754dd/docs/PROTOCOL.md), de its-danilo, GPL-3.0.
 
-VID 36AE, PID FE9C. O original seleciona hidraw input2, interface HID 2, página vendor FF00, relatórios de 64 bytes sem report ID. A camada hidraw do Linux usa prefixo 00, enquanto a transferência USB direta implementada aqui envia 64 bytes sem esse prefixo. A presença de endpoints interrupt IN e OUT de 64 bytes e a equivalência do transporte no Android dependem de teste físico. O app rejeita outras interfaces e usa claimInterface(false). Não há detachment forçado de driver.
+VID 36AE, PID FE9C. O original seleciona hidraw input2, interface HID 2, página vendor FF00, relatórios de 64 bytes sem report ID. A camada hidraw do Linux usa prefixo 00, enquanto a transferência USB direta implementada aqui envia 64 bytes sem esse prefixo. A presença de endpoints interrupt IN e OUT de 64 bytes e a equivalência do transporte no Android dependem de teste físico. O app rejeita outras interfaces e começa com claimInterface(false). Consulte a exceção opcional da versão 0.3.8 ao final.
 
 Comandos implementados, todos preenchidos com zeros até 64 bytes:
 
@@ -63,7 +63,7 @@ O prefixo 00 do hidraw é removido pelo Linux para relatórios sem ID. O Android
 - Um par INT de 64 bytes usa UsbRequest nas duas direções.
 - Se só existe um endpoint INT IN de 64 bytes, a saída usa controlTransfer com bmRequestType 0x21, bRequest 0x09, wValue 0x0200 (Output, ID zero), wIndex 2 e wLength 64. Essa rota reproduz a semântica de hidraw. Não há confirmação de que o aparelho do usuário tenha essa topologia.
 - Endpoints ambíguos, tamanho diferente ou ausência de IN bloqueiam os comandos. Não há tentativa de Feature, bulkTransfer ou reenvio por um segundo transporte após falha.
-- A interface precisa ser reivindicada sem forçar a liberação de driver. A recepção fica enfileirada antes do envio. O app aceita conclusões IN e OUT em qualquer ordem e exige o tamanho de saída completo. Registra queue, requestWait, quantidade de bytes, timeout e cancelamento. O limite de espera é 500 ms por conclusão, com até oito respostas e três tentativas de leitura. Escritas em flash têm só uma tentativa. O Python drena o descritor de arquivo ao abrir. O Android usa uma conexão privada, filtra comando e endereço e descarta respostas incompatíveis. Não há espera extra de inicialização no original.
+- A primeira tentativa de reserva ocorre sem forçar a liberação de driver. A recepção fica enfileirada antes do envio. O app aceita conclusões IN e OUT em qualquer ordem e exige o tamanho de saída completo. Registra queue, requestWait, quantidade de bytes, timeout e cancelamento. O limite de espera é 500 ms por conclusão, com até oito respostas e três tentativas de leitura. Escritas em flash têm só uma tentativa. O Python drena o descritor de arquivo ao abrir. O Android usa uma conexão privada, filtra comando e endereço e descarta respostas incompatíveis. Não há espera extra de inicialização no original.
 
 ### Aplicação e verificação
 
@@ -82,3 +82,13 @@ A API não fornece aqui a tensão nem o número de portas. Comparar registros po
 ### Inicialização do diagnóstico em 0.3.7
 
 UsbJournal registra a abertura antes de o controlador registrar o receptor USB. Essa entrada indica somente o início do diagnóstico. Não comprova enumeração, permissão ou comunicação. Nenhuma transferência nova foi incluída. Os relatórios de 64 bytes permanecem iguais aos da versão 0.3.6.
+
+### Reserva opcional da interface 2 • 0.3.8
+
+A captura enviada mostra falha de claimInterface(2,false) depois da autorização e abertura. A IllegalStateException exibida vem da verificação do retorno falso no aplicativo. A API Java não informa errno. O motivo do bloqueio no aparelho ainda não foi medido.
+
+Segundo a [API USB Host](https://developer.android.com/reference/android/hardware/usb/UsbDeviceConnection#claimInterface(android.hardware.usb.UsbInterface,%20boolean)) e a [implementação JNI do AOSP](https://github.com/aosp-mirror/platform_frameworks_base/blob/master/core/jni/android_hardware_UsbDeviceConnection.cpp), com force=true e EBUSY o Android tenta desvincular o driver só da interface indicada e repete a reserva. Se releaseInterface tiver êxito, o Android permite a reconexão do driver. O retorno não comprova que o driver voltou. Em caso de falha pode ser necessário reconectar o cabo. O fabricante pode alterar esse comportamento.
+
+InterfaceAccess.kt só admite a tentativa com um único V60 autorizado, uma configuração, interface 2 única HID 3/0/0 alt 0, endpoints interrupt de 64 bytes separados e teclado boot na 0 ou 1. O teste só é oferecido após retorno falso. Ao confirmar, o app tenta false primeiro e, se ainda necessário, verifica de novo a conexão e a permissão e tenta true uma vez. O teste envia somente 06 05 e 06 0A. O registro inclui plan, eligible, retornos das reservas, liberação e fechamento. A sessão de leitura precisa concluir com sucesso para reutilizar a opção nas ações seguintes daquela conexão. Falhas não disparam gravações. As interfaces de digitação nunca são reivindicadas.
+
+Shizuku via ADB não assegura o acesso hidraw ou a retirada de um driver. A autorização USB já estava concedida. Mantemos USB Host sem root e não executamos shell nem alteramos permissões do telefone.

@@ -27,6 +27,20 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     @Volatile var askVisual = false
         private set
     val revision get() = generation
+    private val access = InterfaceAccess()
+    private fun UsbDevice.attachment() = Attachment(deviceName, deviceId, revision)
+    internal fun canTestExclusive(device: UsbDevice) = access.canTest(device.attachment())
+    internal fun exclusive(device: UsbDevice) = access.active(device.attachment())
+
+    internal fun disableExclusive() {
+        if (busy) return
+        access.reset()
+        record("USB Host • claim(false) only")
+    }
+
+    internal fun testExclusive(expectedRevision: Int, expectedId: Int?) {
+        execute(Probe.INFO, null, expectedRevision, expectedId, trial = true)
+    }
 
     fun visual(yes: Boolean) {
         if (!askVisual) return
@@ -55,6 +69,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     fun demo(enabled: Boolean) {
         if (busy) return
         if (enabled) {
+            access.reset()
             pendingDevice = null
             askVisual = false
         }
@@ -85,6 +100,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         }
         // Android's actual grant for the currently connected V60 is authoritative.
         denied = !usb.hasPermission(current)
+        if (denied) access.reset()
         record(context.getString(if (denied) R.string.permission_denied else R.string.permission_granted))
         result = context.getString(if (denied) R.string.permission_denied else R.string.permission_granted)
         if (!denied) readInfo()
@@ -99,7 +115,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     fun report(inputV60: Boolean) = buildString {
         val snapshot = devices
         appendLine("InputDevice V60=$inputV60 | UsbManager V60=${snapshot.count { it.isV60() }}")
-        appendLine("USB Host • HID interface 2 • claim(false) • 64 B • report ID absent")
+        val exclusive = snapshot.singleOrNull { it.isV60() }?.let { exclusive(it) } == true
+        appendLine("USB Host • HID interface 2 • exclusive fallback=$exclusive • 64 B • report ID absent")
         appendLine("Result=$result | Error=$failure | Busy=$busy")
         appendLine("OpenAurum ${BuildConfig.VERSION_NAME} | API " + Build.VERSION.SDK_INT)
         appendLine("USB Host: " + context.packageManager.hasSystemFeature("android.hardware.usb.host"))
@@ -122,6 +139,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
     private fun topologyChanged(device: UsbDevice?) {
         if (device == null || device.isV60()) {
             generation++
+            access.reset()
             result = ""
             askVisual = false
             denied = false
@@ -177,6 +195,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         }
         failure = null
         denied = false
+        access.reset()
         pendingDevice = device.deviceName
         requestId++
         val intent = Intent(actionPermission).setPackage(context.packageName).putExtra("requestId", requestId)
@@ -223,7 +242,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         execute(test, light, expectedRevision, expectedId)
     }
 
-    private fun execute(test: Probe?, light: Lighting?, expectedGeneration: Int, expectedId: Int? = null) {
+    private fun execute(test: Probe?, light: Lighting?, expectedGeneration: Int, expectedId: Int? = null, trial: Boolean = false) {
         if (busy) return
         val title = test?.let { t(it.br, it.en) } ?: modes[requireNotNull(light).mode]
         fun stop(message: String) {
@@ -233,12 +252,18 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         if (demo) return stop(t("Demonstração ativa", "Demo enabled"))
         if (generation != expectedGeneration) return stop(context.getString(R.string.disconnected_log))
         val device = aurum ?: return stop(t("É necessário um único V60 no USB", "Exactly one USB V60 required"))
-        if (light != null && device.deviceId != expectedId) return stop(context.getString(R.string.disconnected_log))
+        if ((light != null || trial) && device.deviceId != expectedId) return stop(context.getString(R.string.disconnected_log))
         askVisual = false
         failure = null
         val granted = usb.hasPermission(device)
         trace("BEGIN $title • UsbManager 36AE:FE9C id=${device.deviceId} hasPermission=$granted")
-        if (!granted) return stop(context.getString(R.string.need_permission))
+        if (!granted) {
+            access.reset()
+            return stop(context.getString(R.string.need_permission))
+        }
+        val attachment = device.attachment()
+        if (trial && !access.canTest(attachment)) return stop(context.getString(R.string.disconnected_log))
+        val plan = access.plan(attachment, trial, test, light != null)
         if (test == Probe.PERMISSION) return stop(context.getString(R.string.permission_granted))
         pendingDevice = null
         denied = false
@@ -256,6 +281,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                 stage = value
                 trace("$title • $stage")
             }
+            var offerTrial = false
+            var claimResult: ClaimResult? = null
             var outcome = ""
             var confirmed: Lighting? = null
             var version: Int? = null
@@ -286,11 +313,37 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                         val output = endpoints.singleOrNull { it.address == route.output }
                         trace("HID #2 OK • ${route.method}")
                         connected()
-                        step("claimInterface(2,false)")
-                        val claimed = connection.claimInterface(iface, false)
-                        trace("claimInterface(2,false)=$claimed")
-                        check(claimed) { context.getString(R.string.claim_failed) }
+                        val interfaces = (0 until device.interfaceCount).map { i ->
+                            val f = device.getInterface(i)
+                            InterfaceSpec(f.id, f.alternateSetting, f.interfaceClass, f.interfaceSubclass,
+                                f.interfaceProtocol, (0 until f.endpointCount).map { j ->
+                                    val ep = f.getEndpoint(j)
+                                    EndpointSpec(ep.address, ep.type, ep.maxPacketSize)
+                                })
+                        }
+                        val eligible = eligibleForTrial(device.vendorId, device.productId,
+                            device.configurationCount, interfaces)
+                        trace("USB Host • plan=$plan eligible=$eligible")
+                        claimResult = claimConfiguration(plan, eligible) { force ->
+                            connected()
+                            if (force) {
+                                check(aurum?.attachment() == attachment && usb.hasPermission(device)) {
+                                    context.getString(R.string.disconnected_log)
+                                }
+                            }
+                            step("claimInterface(2,$force)")
+                            connection.claimInterface(iface, force).also { trace("$stage=$it") }
+                        }
+                        if (claimResult == ClaimResult.BLOCKED) {
+                            offerTrial = eligible && plan == ClaimPlan.NORMAL
+                            error(context.getString(R.string.claim_failed))
+                        }
+                        if (claimResult == ClaimResult.REFUSED) {
+                            error(t("O Android não liberou a interface 2. Reconecte o V60 e exporte o TXT.",
+                                "Android refused interface 2. Reconnect the V60 and export TXT."))
+                        }
                         try {
+                            connected()
                             outcome = t("Interface 2 reivindicada", "Interface 2 claimed") + " • " + route.method
                             val session = HidSession(connection, input, output, ::connected, ::trace)
                             if (test == Probe.INFO || light != null) {
@@ -319,7 +372,13 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                                 }
                             }
                         } finally {
-                            trace("releaseInterface(2)=${connection.releaseInterface(iface)}")
+                            val released = connection.releaseInterface(iface)
+                            trace("releaseInterface(2)=$released")
+                            if (!released) {
+                                step("releaseInterface(2)")
+                                error(t("Falha ao liberar a interface 2. Reconecte o V60.",
+                                    "Could not release interface 2. Reconnect the V60."))
+                            }
                         }
                     }
                 } finally {
@@ -329,6 +388,9 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                 connected()
                 handler.post {
                     if (generation == expectedGeneration) {
+                        if (claimResult != null) {
+                            access.completed(attachment, plan, claimResult == ClaimResult.EXCLUSIVE)
+                        }
                         version?.let { firmware = it }
                         mode?.let {
                             activeMode = it
@@ -347,6 +409,8 @@ class UsbController(private val context: Context, private val changed: () -> Uni
                 trace("ERROR $message")
                 handler.post {
                     if (generation == expectedGeneration) {
+                        access.reset()
+                        if (offerTrial) access.blocked(attachment)
                         failure = message
                         result = "$title • $message"
                         if (light != null) activeMode = mode
@@ -368,6 +432,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
 
     fun close() {
         generation++
+        access.reset()
         handler.removeCallbacks(settle)
         context.unregisterReceiver(receiver)
         worker.shutdownNow()
