@@ -65,3 +65,7 @@
 - [x] Conferir estaticamente pacote, biblioteca HID e operações de iluminação do instalador oficial 1.1.0.
 - [x] Diferenciar recusa normal e exclusiva, pedir a confirmação de leitura e bloquear gravações antes dela.
 - [ ] Receber TXT de um teste exclusivo no telefone. Se a reserva passar, analisar as transferências e só então testar uma cor.
+
+## 0.3.10
+- [x] Permitir digitar ou colar código RGB ou ARGB nos dois seletores.
+- [ ] Conferir no celular a colagem com teclado virtual e físico, o cancelamento e a pintura de teclas selecionadas em paisagem.

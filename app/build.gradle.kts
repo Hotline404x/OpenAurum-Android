@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.hotline404x.openaurum"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.3.9"
+        versionCode = 13
+        versionName = "0.3.10"
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

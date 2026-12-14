@@ -87,3 +87,9 @@ Base 2617397. As duas capturas da versão 0.3.8 ainda mostram a tentativa normal
 O app oferece a confirmação de acesso exclusivo quando a reserva normal é recusada e o dispositivo passa pelos filtros. O último resultado exclusivo fica separado. A sessão exige leitura válida antes de liberar RGB. Nenhuma gravação é reapresentada automaticamente. A execução da 0.3.8 no Actions publicou a prévia, mas o emulador falhou antes da instalação porque não localizou startup.ini. Na 0.3.9 o workflow define explicitamente o caminho do AVD e verifica sua existência.
 
 Passaram 37 testes por variante, comparação com os 45 pacotes do projeto de referência, lint vital, R8 e assembleOptimized. Um ensaio local da JVM com Android e USB simulados cobriu recusa normal, recusa exclusiva, retenção do resultado, bloqueio de escrita, leitura, teste vermelho e revogação. Versão 0.3.9 código 12. Certificado igual ao da 0.3.8 local. SHA-256 do APK da sessão 22edf7fc6fe08bffd26b4c654b144fef9ef6d9fb84a8f1d9bbf37db92956b5cd. Aguardar o TXT após a confirmação de leitura. Sem teste físico do V60.
+
+## 0.3.10 — 14/12/2026
+
+Base ee875ae. A prévia 0.3.9 foi publicada e o teste de abertura no emulador Android 17 passou no Actions. Na 0.3.10, o seletor compartilhado por Iluminação e Teclado abre HexEditor ao tocar na amostra ou no lápis. Aceita RRGGBB e AARRGGBB do Android, com ou sem #. A cor de exemplo #FF8938DF produz RGB 137, 56, 223. Os perfis seguem com 24 bits e o brilho não depende da opacidade. A confirmação usa a atualização local existente.
+
+Passaram 41 testes em cada variante, incluindo o exemplo, códigos inválidos, zeros à esquerda e tinta por tecla. Passaram lintVitalOptimized, R8 e assembleOptimized. Versão 0.3.10 código 13. Assinatura local igual à 0.3.9. SHA-256 do APK da sessão 12a61a6d196b7c2ea0a50b8a1d9596b496f371614488d4906f68c43da0125490. Teste da colagem no celular e validação física do RGB pendentes.

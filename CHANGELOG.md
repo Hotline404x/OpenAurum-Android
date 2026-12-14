@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.10
+
+- Digitação e colagem de HEX nas abas Iluminação e Teclado, com validação e amostra antes de confirmar.
+- Compatível com RRGGBB e AARRGGBB, com ou sem #. O canal alfa é ignorado pelo seletor RGB.
+
 ## 0.3.9
 
 - Oferece a leitura exclusiva ao receber a recusa normal na interface 2 de um V60 compatível. Exige confirmação e guarda o último resultado exclusivo no diagnóstico da conexão.
