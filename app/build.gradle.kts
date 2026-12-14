@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.hotline404x.openaurum"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.3.11"
+        versionCode = 15
+        versionName = "0.4.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -62,4 +62,5 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

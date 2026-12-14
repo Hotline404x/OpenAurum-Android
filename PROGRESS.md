@@ -101,3 +101,13 @@ Base 2eb423d. O usuário informou mouse M348 de 2,4 GHz com dongle e pediu a tra
 MouseDpi.kt, MouseCapture.kt e DpiMeasurement.kt implementam medição por distância, meta por VID/PID e acesso aos ajustes do Android. A medição é aproximada. O VID/PID genérico e o modelo informado não forneceram protocolo documentado para ler ou gravar DPI no receptor. Nenhuma alteração de DPI do sensor é enviada. Não há registro de movimentos.
 
 Passaram 46 testes nas variantes debug e optimized, 45 pacotes de referência, lint vital, R8 e assembleOptimized. Testes incluíram estimativa de DPI, filtragem de dispositivos e bloqueio de qualquer relatório para a simulação de giro. Versão 0.3.11 código 14. Certificado igual ao APK local da 0.3.10. SHA-256 do APK local c1ce8025f6ae984a7376c64e7e309de820960787f73e705ffe8cdbf50d5347e4. Validação física do mouse e do V60 continua pendente.
+
+## 0.4.0 — 14/12/2026
+
+Continuação de 84acfba, branch codex/peripheral-lab, versionCode 15. O usuário confirmou cores, efeitos e velocidades na versão anterior. Não alteramos os pacotes ou transporte RGB. A observação do último comando fica no diário.
+
+A versão anterior dependia de uma View de 1 dp na janela do diálogo e de um único caminho de eventos. A fórmula de deslocamento já era adequada. Não havia cálculo da margem ou verificação de retorno. Não há captura física para atribuir a falha no M348 a um fator único. Agora a janela focada encaminha os movimentos relativos do dispositivo escolhido durante o teste. O modo em tela usa pixels. O receptor continua sem envio de comandos. Foram adicionados Devices, DeviceCenter, MouseStats, MouseArt, Scenes, Appearance e Backup, com testes em MouseLabTest e ExpansionTest.
+
+Validação local com JDK 17 e SDK 35 em testDebugUnitTest, testOptimizedUnitTest e assembleOptimized. Passaram 55 casos por variante, incluindo simulação de múltiplas entradas, contadores, calibração, perfis e rejeição de backups. A referência Python reproduziu os 45 pacotes. Verificações auxiliares com APIs simuladas cobriram foco, histórico, clique duplicado, leitura sem escrita, recusa, acesso opcional, vermelho, demonstração e desconexão. Nenhum teste físico nesta sessão. A abertura no Android 17 é verificada no job startup-android-17 após o push.
+
+APK da sessão SHA-256 7d9aadd930f121599a66e1e5fb31a642e98cf3e05c83f0e8cbe34cf1b83e665e. Certificado local fad2cad147ac21207e39f49e982532e620f1aceaf64bc70f4169769f56149ab9 igual ao da 0.3.11 da sessão. O GitHub prepara a prévia v0.4.0-beta.1 com certificado próprio temporário. Conferir a execução antes de oferecer a atualização.

@@ -138,6 +138,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         append(log)
     }
 
+    val lastCommand get() = journal.lastCommand
     val recent: String get() = journal.recent
     val log: String get() = journal.log
     val devices: List<UsbDevice> get() = usb.deviceList.values.sortedBy { it.deviceName }

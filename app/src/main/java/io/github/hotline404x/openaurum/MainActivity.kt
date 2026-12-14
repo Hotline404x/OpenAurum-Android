@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -33,11 +34,13 @@ import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private lateinit var usb: UsbController
+    internal lateinit var capture: MouseCapture
     private var tick by mutableIntStateOf(0)
     internal var testInput: ((KeyEvent) -> Boolean)? = null
     internal var clearInput: (() -> Unit)? = null
     private var active = false
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (active && ::capture.isInitialized && capture.button(event)) return true
         if (active && hasWindowFocus() && testInput?.invoke(event) == true) return true
         return super.dispatchKeyEvent(event)
     }
@@ -47,6 +50,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onPause() {
         active = false
+        if (::capture.isInitialized && capture.running) capture.stop(MouseCapture.Phase.LOST)
         clearInput?.invoke()
         super.onPause()
     }
@@ -66,17 +70,23 @@ class MainActivity : ComponentActivity() {
         usb = UsbController(this) { runOnUiThread { tick++ } }
         usb.demo(getSharedPreferences("settings", 0).getBoolean("demo", false))
         val settings = getSharedPreferences("settings", 0)
-        setContent {
+        capture = MouseCapture(this)
+        val compose = androidx.compose.ui.platform.ComposeView(this)
+        capture.addView(compose)
+        setContentView(capture)
+        compose.setContent {
+            var style by remember { mutableStateOf(settings.appearance()) }
             var manual by remember { mutableIntStateOf(settings.getInt("scale", 0)) }
             val density = LocalDensity.current
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val scale = scalePercent(manual, maxWidth.value.toInt(), maxHeight.value.toInt())
-                val motion = motionEnabled()
-                CompositionLocalProvider(LocalMotion provides motion,
+                val motion = motionEnabled() && style.motion > 0
+                CompositionLocalProvider(LocalMotion provides motion, LocalStyle provides style,
                     LocalDensity provides Density(density.density * scale / 100f, density.fontScale)) {
-                    Dashboard(usb, tick, manual, scale) {
+                    key(settings.getInt("epoch", 0)) { Dashboard(usb, tick, manual, scale, { style = it; it.save(settings) }) {
                         manual = it
                         settings.edit().putInt("scale", it).apply()
+                    }
                     }
                 }
                 var opening by remember { mutableStateOf(savedInstanceState == null && motion) }
@@ -92,10 +102,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val style = LocalStyle.current
+    val palette = MaterialTheme.colorScheme
+    val finish = if(style.glass) Modifier.background(Brush.linearGradient(listOf(
+        Color.White.copy(alpha=.15f), palette.primary.copy(alpha=.06f),Color.Transparent,
+        palette.primary.copy(alpha=.09f)))) else Modifier
     Card(Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = palette.surfaceVariant.copy(
+            alpha=style.opacity/100f * if(style.glass) .78f else 1f), contentColor=palette.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .13f))) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(finish.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             content()
         }
@@ -103,14 +120,14 @@ private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, setScale: (Int) -> Unit) {
+private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, changeStyle: (Appearance)->Unit, setScale: (Int) -> Unit) {
     val ctx = LocalContext.current
     val settings = ctx.getSharedPreferences("settings", 0)
     val profiles = ctx.getSharedPreferences("profiles", 0)
     val pt = ctx.resources.configuration.locales[0].language == "pt"
     fun t(br: String, en: String) = if (pt) br else en
     fun notice(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
-    var dark by remember { mutableStateOf(settings.getBoolean("dark", true)) }
+    val style = LocalStyle.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
     val light = remember(draft) { decode(draft) }
@@ -128,6 +145,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
         saved.firstOrNull { profiles.getString(it, null) == draft }
     }
     val inputs = rememberInputs()
+    var mouseTest by remember { mutableStateOf<Peripheral?>(null) }
+    var testId by remember { mutableStateOf<Int?>(null) }
     var testing by remember { mutableStateOf(false) }
     val inputV60 = inputs.any { Role.KEYBOARD in it.roles && matchesV60(it.vid, it.pid) }
     var pendingLight by remember { mutableStateOf<Lighting?>(null) }
@@ -220,17 +239,26 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
             notice(t("Prévia importada. Dê um nome e salve.", "Preview imported. Name and save it."))
         }.onFailure { notice(t("Perfil inválido", "Invalid profile")) }
     }
-    val theme = if (dark) darkColorScheme(primary = Color(0xff63eada), background = Color(0xff0c0e16),
-        surface = Color(0xff111520), surfaceVariant = Color(0xff1b2030), onPrimary = Color(0xff003732))
-        else lightColorScheme(primary = Color(0xff00685e))
+    val theme = remember(style.theme,style.accent) { style.colors() }
     MaterialTheme(colorScheme = theme) {
+        if (mouseTest != null) {
+            val mouse = inputs.firstOrNull { it.id == mouseTest?.id && it.vid == mouseTest?.vid &&
+                it.pid == mouseTest?.pid && Role.MOUSE in it.roles }
+            if (mouse == null) LaunchedEffect(Unit) {
+                mouseTest = null
+                notice(t("Mouse desconectado", "Mouse disconnected"))
+            } else MouseLab(mouse, (ctx as MainActivity).capture, pt) { mouseTest = null }
+            return@MaterialTheme
+        }
         if (testing) {
-            KeyTester(inputs, pt) { testing = false }
+            KeyTester(inputs, pt, testId) { testing = false; testId = null }
             return@MaterialTheme
         }
         val motion = LocalMotion.current
         Surface(Modifier.fillMaxSize(), color = theme.background) {
-            BoxWithConstraints(Modifier.safeDrawingPadding().imePadding()) {
+            val background = if(style.gradient) Modifier.background(Brush.linearGradient(
+                listOf(Color(0x25ff0088),Color(0x200088ff),Color(0x2100ffbb)))) else Modifier
+            BoxWithConstraints(background.safeDrawingPadding().imePadding()) {
                 val landscape = maxWidth > maxHeight
                 val split = landscape && maxWidth >= 610.dp
                 Column {
@@ -240,7 +268,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                                 titles.forEachIndexed { i, title ->
-                                    val zoom by animateFloatAsState(if (tab == i && motion) 1.12f else 1f,
+                                    val zoom by animateFloatAsState(if (tab == i && motion) 1f + .0012f * style.motion else 1f,
                                         tween(80), label = "tab")
                                     FilledTonalIconToggleButton(tab == i, { tab = i },
                                         colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
@@ -276,16 +304,20 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         }
                                     }
                                 }
-                                if (page == 4 || (page == 0 && inputs.any { Role.MOUSE in it.roles })) {
+                                if (page == 0) {
+                                    val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
+                                    DeviceCenter(items, pt, { mouseTest = it }, { testId = it; testing = true }, { tab = 1 })
+                                }
+                                if (page == 4) {
                                     Panel(t("Mouse • DPI e ponteiro", "Mouse • DPI and pointer")) {
-                                        MouseDpi(inputs, pt, tick)
+                                        MouseDpi(inputs, devices, pt) { mouseTest = it }
                                     }
                                 }
                                 if (page == 0 && keyboard != null) {
                                     Panel((keyboard.layoutSize()?.percent ?: keyboard.name) + "  ·  ABNT2") {
                                         var live by remember(keyboard, tab) { mutableStateOf(false) }
                                         if (keyboard.layoutSize() != null) {
-                                            TestBoard(keyboard, live && tab == 0, keyboard.layoutSize() == LayoutSize.COMPACT, false)
+                                            TestBoard(keyboard, live && tab == 0, keyboard.layoutSize() == LayoutSize.COMPACT, false, pt)
                                             OutlineAction({ live = !live }) {
                                                 Text(if (live) t("Encerrar teste", "Stop test")
                                                     else t("Testar teclas aqui", "Test keys here"))
@@ -318,7 +350,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 if (page == 3) {
                                     Panel(t("Salvar ajustes da prévia", "Save preview settings")) {
                                         OutlinedTextField(name, { name = it.take(48) }, label = { Text(t("Nome", "Name")) }, singleLine = true)
-                                        Action({ dialog = "save" }, enabled = name.isNotBlank()) {
+                                        Action({ dialog = "save" }, enabled = validProfileName(name.trim())) {
                                             Text(if (name.trim() in saved) t("Atualizar perfil", "Update profile") else t("Criar perfil", "Create profile"))
                                         }
                                         OutlineAction({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(t("Importar JSON", "Import JSON")) }
@@ -327,6 +359,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                 }
                             }
                             @Composable fun Controls() {
+                                if (page == 0) StatusPanel(pt,devices.size,inputs,status,active,
+                                    usb.lastCommand,usb.activeMode,usb.demo)
                                 if (target != null && page != 3) {
                                     Panel(status) {
                                         if (usb.demo) {
@@ -506,6 +540,10 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                         Text(t("Selecionadas", "Selected") + " • " + selected.size)
                                         OutlineAction({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
                                         Picker(light.copy(color = ink)) { ink = it.color }
+                                        RegionEditor(pt, selected, {selected=it}, ink, {ink=it}) { colors ->
+                                            val previous = keys.associateWith { light.paint[it] ?: light.color }
+                                            update(light.copy(mode=16,paint=previous+colors))
+                                        }
                                         Action({
                                             val previous = keys.associateWith { light.paint[it] ?: light.color }
                                             update(light.copy(mode = 16, paint = previous + selected.associateWith { ink }))
@@ -516,19 +554,40 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, se
                                     LabelAction({ tab = 0 }) { Text(t("Ver conexão USB", "Check USB connection")) }
                                 }
                                 if (page == 3) {
-                                    saved.forEach { profile ->
+                                    PresetPanel(pt) { title, value ->
+                                        name = if (title in saved) "" else title
+                                        update(value)
+                                        tab = 1
+                                    }
+                                    saved.forEach { profile -> key(profile) {
                                         Panel(profile) {
-                                            Action({ name = profile; update(decode(profiles.getString(profile, "")!!)); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
+                                            val json = profiles.getString(profile, null) ?: return@Panel
+                                            val value = remember(json) { decode(json) }
+                                            Action({ name = profile; update(value); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
+                                            if (canWrite && !usb.busy && !usb.demo && !value.previewOnly) OutlineAction({
+                                                update(value)
+                                                name = profile
+                                                confirmWrite(value)
+                                            }) { Text(t("Aplicar no V60", "Apply to V60")) }
+                                            CopyProfile(pt, saved) { dest, rename ->
+                                                val edit = profiles.edit().putString(dest, json)
+                                                if (rename) edit.remove(profile)
+                                                edit.apply()
+                                                saved = profiles.all.keys.sorted()
+                                                if (rename && name == profile) name = dest
+                                            }
+                                            LabelAction({ payload = json; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar", "Export")) }
                                             LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
                                         }
-                                    }
+                                    } }
                                 }
                                 if (page == 4) {
+                                    AppearanceTools(style,pt,changeStyle)
+                                    BackupTools(pt,!usb.busy)
                                     Panel(t("Preferências", "Preferences")) {
                                         Text(t("Demonstração", "Demo"))
                                         Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
-                                        Text(t("Tema escuro", "Dark theme"))
-                                        Switch(dark, { dark = it; settings.edit().putBoolean("dark", it).apply() })
+
                                         OutlineAction({
                                             settings.edit().putString("lang", if (pt) "en" else "pt-BR").apply()
                                             (ctx as ComponentActivity).recreate()

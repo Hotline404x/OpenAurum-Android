@@ -75,3 +75,11 @@
 - [x] Estimar o DPI por distância, com comparação a uma meta e indicação de velocidade do cursor.
 - [ ] Conferir estimativas com o receptor M348 e régua, testar troca de foco e desconexão. Só implementar alteração física do sensor com protocolo confirmado.
 - [ ] Conferir o efeito de uma cor no app e a onda horizontal no V60 físico após teste de leitura.
+
+## 0.4.0
+
+- [x] Central, Peripheral Lab, medição com margem, painel, perfis, temas, regiões e backups.
+- [ ] Validar M348 em Android 17, laterais, DPI estimado, perda de foco e reconexão com hubs de 4 e 7 portas.
+- [ ] Testar backup com o seletor de arquivos real e confirmar a aplicação das novas cenas no V60.
+- [ ] Só habilitar perfis de DPI físico se houver identificação inequívoca, protocolo e leitura de confirmação documentados.
+- [ ] Manter a assinatura de produção nos segredos do repositório para atualizações futuras.
