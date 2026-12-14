@@ -130,3 +130,9 @@ O identificador anteriormente observado, 1C4F:0048, não corresponde à entrada 
 A leitura de InputDevice.getBatteryState (API 31+) depende dos dados expostos pelo Android. A consulta confere ID, VID, PID e nome da entrada antes de ler a carga. Sem sondagem HID, comandos próprios, pareamento ou permissão Bluetooth adicional. Valores ausentes, NaN e fora de 0 a 1 não viram porcentagem.
 
 Desde a 0.4.4, somente a aba Mouse consulta a carga da entrada de mouse selecionada.
+
+## 0.5.0 • sessão no aplicativo
+
+Conectar reúne a solicitação de permissão e a leitura INFO para um único V60. A espera por permissão expira em 45 s. O app verifica o alvo e a concessão real. Se a reserva normal falhar antes de qualquer pacote e o descritor permitir, a preferência local de acesso exclusivo (ativada por padrão) autoriza uma tentativa READ_TRIAL para a mesma conexão. O teste repete a reserva normal antes de usar true na interface 2. Lê apenas firmware e modo. Não há nova tentativa automática depois de falha HID.
+
+O ponto verde exige autorização e leitura válida para o mesmo nome USB, ID e geração. Cada operação fecha o transporte após a resposta e a liberação da interface. Desconectar invalida o estado local, sem alterar o driver de digitação ou revogar a permissão do sistema. Acesso pelo botão Aplicar exige sessão válida. A gravação persiste os ajustes sem outro diálogo. Só se mostra sucesso após as verificações do modo correspondente e a liberação da interface. Os testes de cor em Avançado ainda pedem confirmação. Nenhum novo comando ou transporte foi introduzido.

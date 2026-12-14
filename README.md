@@ -1,6 +1,16 @@
 # OpenAurum Android
 
-Versão 0.4.4 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.5.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+
+## Usar o V60
+
+1. Conecte um único V60 por OTG ou hub e saia da demonstração. Toque em **Conectar**. Aceite a permissão se o Android pedir.
+2. Espere o ponto verde e **Desconectar**. O app precisa ler firmware e modo nesta conexão. O ponto cinza indica que a sessão ainda não foi verificada.
+3. Abra **Teclado → Iluminação**. Para o primeiro teste escolha Luz fixa, desative Multicolorido e ajuste a cor e o brilho. A velocidade aparece nos efeitos compatíveis.
+4. **Aplicar** grava na memória do V60 em um toque. Aguarde o retorno antes de retirar o cabo. Confira a luz e a digitação. A confirmação eletrônica dos ajustes não mede os LEDs.
+5. **Desconectar** encerra a sessão no app e bloqueia novas gravações. A permissão do Android pode continuar válida. Remover o teclado também encerra a sessão.
+
+A barra lateral reúne Início, Teclado, Mouse, Perfis, Laboratório e Configurações. A prévia reage aos controles sem emitir gravações. Use **Configurações → Avançado** para testes USB, acesso exclusivo e exportação do diagnóstico. Veja o [protocolo](docs/USB_PROTOCOL.md) e o [checkpoint](PROGRESS.md).
 
 ## Bateria do mouse
 
@@ -12,17 +22,17 @@ Se aparecer **Indisponível** com o receptor USB, tente parear o mouse pelo Blue
 
 Na barra de navegação, toque no ícone de mouse entre Teclado e Perfis. A aba **Mouse** mostra os dados disponíveis, inclusive VID/PID e números de entrada Android e USB. Se houver mais de um mouse, escolha a entrada pelo número. Um traço indica informação ausente ou associação incerta. A captura só começa quando você inicia o teste no Peripheral Lab. **Testar mouse** abre a atividade e **Calibrar DPI** abre a régua. A meta de DPI serve para comparação.
 
-Em **Teclado → Formatos**, escolha Coração, Contorno (coração vazado), Estrela, Raio, Losango, Seta, X ou Moldura. A miniatura mostra a seleção completa. Mova o formato para a esquerda ou direita e ajuste a seleção tocando nas teclas maiores. A moldura acompanha as bordas e fica fixa.
+Em **Teclado → Por tecla → Formatos**, escolha Coração, Contorno (coração vazado), Estrela, Raio, Losango, Seta, X ou Moldura. A miniatura mostra a seleção completa. Mova o formato para a esquerda ou direita e ajuste a seleção tocando nas teclas maiores. A moldura acompanha as bordas e fica fixa.
 
-Escolha uma cor e toque em **Pintar na prévia**, ou defina também a cor final e toque em **Prévia de gradiente estático**. Para iluminar só a figura, marque **Apagar as outras teclas** antes de pintar. Deixe a opção desligada para preservar as cores restantes do desenho local. Confira o resultado na prévia grande. Use **Aplicar no teclado** e confirme a gravação apenas quando quiser alterar o V60. Em Perfis você pode salvar o resultado pintado.
+Escolha uma cor e toque em **Pintar na prévia**, ou defina também a cor final e toque em **Prévia de gradiente estático**. Para iluminar só a figura, marque **Apagar as outras teclas** antes de pintar. Deixe a opção desligada para preservar as cores restantes do desenho local. Confira o resultado na prévia grande. Use **Aplicar** apenas quando quiser alterar o V60. Em Perfis você pode salvar o resultado pintado.
 
 ## Efeitos em português
 
-Em **Iluminação**, escolha um efeito para ver como a luz se movimenta. **Giro (Spin)** tem a opção **Giro de uma cor • só na prévia**. Escolha a cor pelo círculo, controles RGB ou código HEX. A simulação pode ser salva em um perfil. O Spin físico do V60 é multicolorido. Para projetar um quadro parado no teclado, toque em **Pausar e escolher posição**, ajuste o ângulo e escolha **Preparar quadro fixo**. Confira a prévia de Cor por tecla antes de confirmar **Aplicar no teclado**. A conversão substitui o rascunho local. Salve o perfil animado antes se quiser manter os dois. Para uma única cor em movimento no V60, selecione onda horizontal ou vertical na mesma cor e confirme separadamente. Nenhuma das ondas faz rotação.
+Em **Teclado → Iluminação**, escolha um efeito para ver como a luz se movimenta. **Giro (Spin)** tem a opção **Giro de uma cor • só na prévia**. Escolha a cor pelo círculo, controles RGB ou código HEX. A simulação pode ser salva em um perfil. O Spin físico do V60 é multicolorido. Para projetar um quadro parado no teclado, toque em **Pausar e escolher posição**, ajuste o ângulo e escolha **Preparar quadro fixo**. Confira a prévia de Cor por tecla antes de tocar em **Aplicar**. A conversão substitui o rascunho local. Salve o perfil animado antes se quiser manter os dois. Para uma única cor em movimento no V60, selecione onda horizontal ou vertical na mesma cor e toque em Aplicar. Nenhuma das ondas faz rotação.
 
 ## Central e Peripheral Lab
 
-Em **Início**, selecione o dispositivo pelo nome e número. Cada cartão mostra o que o Android informa. O produto pode ser o receptor. O app mantém as contagens USB e Android separadas porque um único aparelho pode gerar várias entradas ou ficar oculto no USB Host. Se dois receptores forem indistinguíveis, escolha a entrada Android pelo número. O nome do usuário para um modelo não substitui os descritores.
+Em **Início → Dispositivos e testes**, selecione o dispositivo pelo nome e número. Cada cartão mostra o que o Android informa. O produto pode ser o receptor. O app mantém as contagens USB e Android separadas porque um único aparelho pode gerar várias entradas ou ficar oculto no USB Host. Se dois receptores forem indistinguíveis, escolha a entrada Android pelo número. O nome do usuário para um modelo não substitui os descritores.
 
 **Testar mouse e DPI → Atividade → Capturar mouse** oculta o ponteiro por até dois minutos. Pressione os botões, role e mova o mouse. O desenho genérico exibe os botões expostos pelo sistema. A seta mostra a direção e o gráfico mostra o deslocamento em janelas de 20 ms durante dois segundos. A trajetória usa até 256 amostras. Para encerrar use Esc, Voltar ou toque em Parar. Perda de foco cancela a captura. Se o Android recusar, escolha **Teste em tela**. Esse modo conta pixels e está sujeito às bordas e à velocidade do cursor.
 
@@ -40,45 +50,25 @@ A meta de DPI é uma referência local. O app não lê nem grava a configuraçã
 
 ## Perfis, editor e backup
 
-**Perfis** carrega oito cenas prontas e permite salvar, editar, duplicar, renomear, excluir e transferir perfis individuais. O botão Aplicar no V60 exige a confirmação de gravação. Em **Teclado** selecione uma região ou teclas, defina as duas cores e escolha **Prévia de gradiente estático**. O modo 16 usa a tabela existente do V60. Não há escrita contínua por quadro.
+**Perfis** carrega oito cenas prontas e permite salvar, editar, duplicar, renomear, excluir e transferir perfis individuais. Aplicar em um perfil salvo grava diretamente no V60 verificado. Em **Teclado** selecione uma região ou teclas, defina as duas cores e escolha **Prévia de gradiente estático**. O modo 16 usa a tabela existente do V60. Não há escrita contínua por quadro.
 
 Em **Configurações**, personalize tema, destaque, gradiente, opacidade, reflexos de vidro e intensidade das transições. O contraste pode ajustar a cor. O backup completo em JSON inclui perfis, rascunho RGB, aparência, idioma, escala, demonstração e metas locais de DPI. O limite é 1 MiB com até 512 perfis e 512 metas. Restauração substitui dados locais após validação e confirmação e reinicia a tela. Não inclui logs, credenciais, permissões ou autorização de acesso exclusivo. Guarde uma cópia do estado anterior.
 
 ## Escolher uma cor por código HEX
 
-Em **Iluminação**, escolha Luz fixa e desligue Multicolorido. Toque na amostra de cor ou no lápis ao lado do código. Digite ou cole `#8938DF` ou `#FF8938DF` e toque em **Usar cor**. O campo também aceita letras minúsculas e códigos sem #. No padrão Android `#AARRGGBB`, os dois primeiros dígitos são a opacidade. O V60 usa só RGB e o ajuste de brilho continua separado.
+Em **Teclado → Iluminação**, escolha Luz fixa e desligue Multicolorido. Toque na amostra de cor ou no lápis ao lado do código. Digite ou cole `#8938DF` ou `#FF8938DF` e toque em **Usar cor**. O campo também aceita letras minúsculas e códigos sem #. No padrão Android `#AARRGGBB`, os dois primeiros dígitos são a opacidade. O V60 usa só RGB e o ajuste de brilho continua separado.
 
-Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **Pintar na prévia**. A edição é local. Para gravar, use **Aplicar no teclado** após a leitura do V60.
+Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **Pintar na prévia**. A edição é local. Para gravar, use **Aplicar** após a leitura do V60.
 
-## Interface 2 ocupada no V60
+## Conexão e uso pelo celular
 
-Em Iluminação, desligue Demonstração, autorize o USB e escolha **Testar conexão • somente leitura**. Se o Android recusar a reserva normal da interface 2 e a configuração for compatível, o app oferece o acesso exclusivo. Toque em **Testar só leitura**. Se fechar a janela, use **Testar acesso exclusivo • somente leitura** para abrir de novo. Não é preciso abrir o Shizuku.
+O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-**Aplicar** fica disponível após uma leitura bem-sucedida de firmware e modo nesta conexão. A tentativa exclusiva anterior continua visível se você repetir o teste normal. O resultado também está no TXT. Veja a [análise estática do software oficial](docs/PICHAU_V60.md).
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.5.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
-O Android poderá soltar o driver da interface 2 temporariamente. Não toque em Aplicar se o teste falhar. Exporte o TXT em Configurações → Diagnóstico antes de fechar. Se necessário, desconecte e reconecte o V60. A autorização adicional vale apenas para a conexão atual. Para revogar antes, toque em **Desativar acesso exclusivo**.
+Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
-Depois de ler firmware e modo, teste Vermelho uma vez em Configurações → Testes do Aurum V60. Confirme a gravação e observe os LEDs e a digitação. A leitura da memória não comprova a cor dos LEDs.
-
-## Atualização 0.3.7
-
-A versão 0.3.6 podia fechar antes da primeira tela ao criar o diagnóstico. Instale a correção da mesma origem e com a mesma assinatura por cima da anterior. Se o Android recusar a atualização, preserve a instalação e os dados. Abra primeiro sem o hub e confira os perfis. Depois conecte o V60 e teste apenas a leitura. No GitHub Actions, o trabalho startup-android-17 verifica a abertura do APK otimizado em um emulador sem periféricos.
-
-## Uso pelo celular
-
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.4.4-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
-
-Em Início, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
-
-## Primeiro teste USB
-
-1. Desative Demonstração. Conecte o V60 por OTG, abra Início e toque em Procurar novamente. Confira 36AE:FE9C.
-2. No topo de Iluminação, toque em **Autorizar USB e testar V60** e aceite no Android. Se já autorizou, toque em **Testar conexão • somente leitura**. Espere o firmware e o modo. Se falhar, envie o diagnóstico antes de gravar.
-3. Escolha Luz fixa em Iluminação, desative Multicolorido, defina verde e brilho máximo e confirme Aplicar no teclado. A gravação é persistente. Verifique a luz e teste a digitação em outro aplicativo.
-4. Em Configurações, copie ou compartilhe o relatório, ou salve em TXT ou JSON. Ele inclui modelos, interfaces, endpoints e pacotes de configuração. Revise antes de enviar.
-5. Desconecte e reconecte. Anote a versão do Android e se a permissão voltou a ser solicitada.
-
-Android 8 ou superior, SDK alvo 35. Instalação do MVP anterior confirmada pelo usuário. A fase 2 ainda precisa de validação física, inclusive no Android 17. O Android pode ocultar dispositivos HID ou reservar interfaces. O app só usa USB Host sem root e tenta primeiro a reserva normal. Apenas a interface 2 do V60 admite o teste opcional descrito acima. Consulte [protocolo](docs/USB_PROTOCOL.md) e [progresso](PROGRESS.md).
+Android 8 ou superior, SDK alvo 35. O Android pode ocultar dispositivos HID ou reservar interfaces. No emulador Android 17 o workflow confere a abertura e percorre o menu sem periféricos. Repita o teste físico no celular.
 
 ## Publicar releases assinadas
 
@@ -91,7 +81,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.4.4 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.5.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
@@ -115,15 +105,15 @@ Use openaurum como AURUM_KEY_ALIAS e as senhas escolhidas nos outros segredos. C
 
 Em Configurações, use Escala da interface. Desative Automática para ajustar de 70% a 130%. Solte o controle para salvar. Em paisagem, a navegação fica à esquerda e há dois painéis com rolagem independente quando a largura útil permite.
 
-Em Início, confira USB e Entradas do Android. O mesmo aparelho pode constar nas duas listas. Nome, fabricante e VID/PID dependem dos dados do sistema. A tecnologia de membrana não é inferida. Em Início, toque em Testar teclas aqui ou abra Teste em tela cheia para selecionar o teclado físico. A tecla pisca ao pressionar e fica marcada enquanto estiver abaixada. O app não registra a digitação. Teclados genéricos ficam restritos à identificação e ao teste.
+Em Configurações → Avançado, confira USB e Entradas do Android. O mesmo aparelho pode constar nas duas listas. Nome, fabricante e VID/PID dependem dos dados do sistema. A tecnologia de membrana não é inferida. Em Início → Teste rápido, toque em Testar teclas aqui ou abra Laboratório para selecionar o teclado físico. A tecla pisca ao pressionar e fica marcada enquanto estiver abaixada. O app não registra a digitação. Teclados genéricos ficam restritos à identificação e ao teste.
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow da criação da branch codex/mouse-battery prepara a prévia v0.4.4-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow da criação da branch codex/studio prepara a prévia v0.5.0-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 
-Em Iluminação, desative Multicolorido e toque ou arraste dentro do círculo. A distância ao centro controla a saturação. A amostra, os valores RGB e a prévia local acompanham o gesto. Solte para salvar a cor no rascunho. Em Teclado, o mesmo gesto escolhe a tinta para pintar as teclas selecionadas. Aplicar no teclado continua sendo uma ação separada.
+Em Iluminação, desative Multicolorido e toque ou arraste dentro do círculo. A distância ao centro controla a saturação. A amostra, os valores RGB e a prévia local acompanham o gesto. Solte para salvar a cor no rascunho. Em Teclado, o mesmo gesto escolhe a tinta para pintar as teclas selecionadas. Aplicar continua sendo uma ação separada.
 
 ## Abertura e movimento em 0.3.3
 
@@ -141,16 +131,10 @@ A troca de abas mostra a nova página imediatamente e usa uma translação curta
 
 Compare com a 0.3.3 no mesmo aparelho e com a mesma escala. Arraste em círculos em Luz fixa, teste cada controle RGB depois de soltar, alterne rapidamente entre Início, Iluminação, Teclado e Configurações e confira a seleção de teclas após deslizar horizontalmente. O tamanho do APK não mede o tempo de quadro.
 
-## Diagnóstico do V60
-
-Ver o nome e o VID/PID comprova a enumeração USB. O Android precisa autorizar o aplicativo e disponibilizar a interface 2 para que a iluminação funcione. O teste de conexão só lê informações. Escolher uma cor altera a prévia. Para gravar, use **Aplicar no teclado** no topo de Iluminação ou Teclado e confirme. Depois do eco dos ajustes, o app consulta qual modo o V60 informa como ativo. Essa confirmação não mede a cor dos LEDs.
-
-Se a permissão não aparecer, confira Demonstração, reconecte o teclado e tente o botão de autorização novamente. Se a interface estiver ocupada, não insista em gravações. Salve o TXT de Configurações → Diagnóstico. Se possível, faça um segundo teste somente de leitura com o teclado direto no adaptador OTG. Compare o firmware, o modo e a mensagem de erro.
-
 ## Testes controlados do V60
 
-Em Configurações, desative a demonstração, autorize o USB e abra **Testes do Aurum V60**. InputDevice mostra a identificação como teclado. UsbManager deve informar exatamente um V60. Verifique permissão, abertura da conexão, interface 2 e leitura de firmware e modo. Cada teste abre e fecha sua sessão. Uma falha em qualquer passo é motivo para guardar o registro antes de tentar escrever.
+Saia da demonstração, toque em Conectar e abra Configurações → Avançado → **Testes do Aurum V60**. InputDevice mostra a identificação como teclado. UsbManager deve informar exatamente um V60. Verifique permissão, abertura da conexão, interface 2 e leitura de firmware e modo. Cada teste abre e fecha sua sessão. Uma falha em qualquer passo é motivo para guardar o registro antes de tentar escrever.
 
-Se as leituras funcionarem, escolha Vermelho, confirme uma vez e observe os LEDs. Responda à pergunta de confirmação visual no cartão de conexão. Verde, azul, branco e respiração vermelha estão disponíveis separadamente. Cada gravação altera a memória persistente do teclado. Os testes não substituem o perfil local. Para reaplicar seu perfil, carregue-o e confirme Aplicar no teclado.
+Se as leituras funcionarem, escolha Vermelho, confirme uma vez e observe os LEDs. Responda à pergunta de confirmação visual na área avançada. Verde, azul, branco e respiração vermelha estão disponíveis separadamente. Cada gravação altera a memória persistente do teclado. Os testes não substituem o perfil local. Para reaplicar seu perfil, carregue-o e toque em Aplicar.
 
-Em Configurações → Diagnóstico, escolha copiar, compartilhar, TXT ou JSON. Exporte antes de sair ou limpar. Se o teclado sumir, teste a leitura diretamente no OTG e depois com o hub e os outros periféricos. Anote qual relatório corresponde a cada montagem. O usuário confirmou o RGB na versão anterior. Repita a verificação após a atualização e teste os dois hubs separadamente.
+Em Configurações → Avançado → Diagnóstico, escolha copiar, compartilhar, TXT ou JSON. Exporte antes de sair ou limpar. Se o teclado sumir, teste a leitura diretamente no OTG e depois com o hub e os outros periféricos. Anote qual relatório corresponde a cada montagem. O usuário confirmou o RGB na versão anterior. Repita a verificação após a atualização e teste os dois hubs separadamente.

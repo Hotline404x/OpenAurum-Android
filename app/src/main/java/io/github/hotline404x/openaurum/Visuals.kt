@@ -50,7 +50,7 @@ fun Picker(light: Lighting, preview: MutableState<Int?> = remember { mutableStat
     }
     val spectrum = remember { Brush.sweepGradient((0..6).map { rgb(hue(it * 60f)) }) }
     FlowRow(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Canvas(Modifier.size(136.dp).graphicsLayer().drawWithCache {
+        Canvas(Modifier.size(128.dp).graphicsLayer().drawWithCache {
             val radius = size.minDimension / 2f
             val tint = Brush.radialGradient(listOf(Color.White, Color.Transparent), radius = radius)
             onDrawBehind {
@@ -130,7 +130,7 @@ private fun ChannelControls(modifier: Modifier, light: Lighting, preview: State<
         var editing by remember { mutableStateOf(false) }
         val label = stringResource(R.string.hex_label)
         Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label) { editing = true }) {
-            Spacer(Modifier.fillMaxWidth().height(40.dp).drawBehind {
+            Spacer(Modifier.fillMaxWidth().height(25.dp).drawBehind {
                 drawRoundRect(rgb(preview.value ?: light.color), cornerRadius = CornerRadius(10.dp.toPx()))
             })
             Row(Modifier.fillMaxWidth().heightIn(min = 32.dp),
@@ -145,23 +145,25 @@ private fun ChannelControls(modifier: Modifier, light: Lighting, preview: State<
         }
         for ((index, shift) in listOf(16, 8, 0).withIndex()) {
             val value = light.color shr shift and 255
-            Text("RGB"[index] + " " + value, Modifier.fillMaxWidth().readout(shift))
-            Slider(value / 255f, { update(light.copy(color = (light.color and (255 shl shift).inv()) or
-                ((it * 255).roundToInt() shl shift))) }, modifier = Modifier.drawWithContent {
-                val live = preview.value
-                if (live == null) {
-                    drawContent()
-                } else {
-                    val fraction = (live shr shift and 255) / 255f
-                    val x = 2.dp.toPx() + (size.width - 4.dp.toPx()) * fraction
-                    val half = 8.dp.toPx()
-                    val start = Offset(0f, center.y - half)
-                    drawRoundRect(track, start, Size(size.width, half * 2), CornerRadius(half))
-                    drawRoundRect(accent, start, Size(x, half * 2), CornerRadius(half))
-                    drawLine(accent, Offset(x, center.y - 22.dp.toPx()), Offset(x, center.y + 22.dp.toPx()),
-                        4.dp.toPx(), StrokeCap.Round)
-                }
-            })
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("RGB"[index] + " " + value, Modifier.width(52.dp).readout(shift))
+                Slider(value / 255f, { update(light.copy(color = (light.color and (255 shl shift).inv()) or
+                    ((it * 255).roundToInt() shl shift))) }, modifier = Modifier.weight(1f).drawWithContent {
+                    val live = preview.value
+                    if (live == null) {
+                        drawContent()
+                    } else {
+                        val fraction = (live shr shift and 255) / 255f
+                        val x = 2.dp.toPx() + (size.width - 4.dp.toPx()) * fraction
+                        val half = 8.dp.toPx()
+                        val start = Offset(0f, center.y - half)
+                        drawRoundRect(track, start, Size(size.width, half * 2), CornerRadius(half))
+                        drawRoundRect(accent, start, Size(x, half * 2), CornerRadius(half))
+                        drawLine(accent, Offset(x, center.y - 22.dp.toPx()), Offset(x, center.y + 22.dp.toPx()),
+                            4.dp.toPx(), StrokeCap.Round)
+                    }
+                })
+            }
         }
     }
 }
@@ -251,9 +253,13 @@ internal fun Board(light: Lighting, selected: Set<Int>, interactive: Boolean, pr
                         val stroke = if (marked) gap * 2 else gap
                         pen.color = if (marked) android.graphics.Color.WHITE else colors.rim.toArgb()
                         canvas.drawRoundRect(left, top, right, bottom, radius, radius, pen)
+                        val depth = min(dy*.085f, 2.6.dp.toPx())
                         pen.color = colors.fill.toArgb()
-                        canvas.drawRoundRect(left + stroke, top + stroke, right - stroke, bottom - stroke,
+                        canvas.drawRoundRect(left + stroke, top + stroke, right - stroke, bottom - stroke - depth,
                             radius - stroke, radius - stroke, pen)
+                        pen.color = 0x20ffffff
+                        canvas.drawRoundRect(left+stroke+radius*.6f,top+stroke,right-stroke-radius*.6f,
+                            top+stroke+dy*.045f,radius,radius,pen)
                     }
                 }
                 val labelPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply {

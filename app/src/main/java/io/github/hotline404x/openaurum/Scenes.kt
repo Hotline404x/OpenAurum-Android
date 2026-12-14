@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -49,10 +52,29 @@ internal val presets = linkedMapOf(
 @Composable
 internal fun PresetPanel(pt:Boolean, load:(String,Lighting)->Unit) {
     Panel(if(pt) "Perfis prontos" else "Presets") {
-        Text(if(pt) "Um toque carrega a prévia. Confirme antes de gravar no V60."
-            else "Tap to preview. Confirm before writing to the V60.")
         presets.forEach { (name, light) ->
-            OutlineAction({load(name,light)}) { Text(name+"  ·  "+effectName(light.mode,pt)) }
+            val swatch = remember(light) {
+                val stops = when {
+                    light.rainbow -> (0..5).map { rgb(hue(it * 60f)) }
+                    light.paint.isNotEmpty() -> {
+                        val paint = light.paint.values
+                        listOf(rgb(if (paint.size < keys.size) light.color else paint.first()), rgb(paint.last()))
+                    }
+                    else -> listOf(rgb(light.color),rgb(light.color).copy(.4f))
+                }
+                Brush.linearGradient(stops)
+            }
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { load(name,light) }
+                .heightIn(min=50.dp).padding(horizontal=6.dp,vertical=4.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(36.dp).background(swatch,MaterialTheme.shapes.small))
+                Column(Modifier.weight(1f)) {
+                    Text(name,style=MaterialTheme.typography.titleMedium)
+                    Text(effectName(light.mode,pt),style=MaterialTheme.typography.bodySmall,
+                        color=MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("›",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleLarge)
+            }
         }
     }
 }

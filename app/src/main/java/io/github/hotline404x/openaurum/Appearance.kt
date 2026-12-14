@@ -28,8 +28,10 @@ internal data class Appearance(val theme:Int=0, val accent:Int=-1, val gradient:
                 primary=Color(0xff00598a),secondaryContainer=Color(0xffb3f3bc),surfaceVariant=Color(0xffcdeaf9))
             4 -> darkColorScheme(background=Color(0xff120923),surface=Color(0xff241032),
                 surfaceVariant=Color(0xff321646),primary=Color(0xffff69cb),secondaryContainer=Color(0xff462e64))
-            else -> darkColorScheme(primary=Color(0xff63eada),background=Color(0xff0c0e16),
-                surface=Color(0xff111520),surfaceVariant=Color(0xff1b2030))
+            else -> darkColorScheme(primary=Color(0xff68efd4),background=Color(0xff090d15),
+                surface=Color(0xff0e1420),surfaceVariant=Color(0xff161d2b), onSurface=Color(0xffeef3fb),
+                secondaryContainer=Color(0xff23364a),onSecondaryContainer=Color(0xffdeecff),
+                outline=Color(0xff536074),outlineVariant=Color(0xff313d51))
         }
         var tone = if(accent<0) base.primary else rgb(accent)
         // Keep text legible even with a near-black or near-white custom accent.

@@ -9,13 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -108,12 +105,12 @@ internal fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
     val finish = if(style.glass) Modifier.background(Brush.linearGradient(listOf(
         Color.White.copy(alpha=.15f), palette.primary.copy(alpha=.06f),Color.Transparent,
         palette.primary.copy(alpha=.09f)))) else Modifier
-    Card(Modifier.fillMaxWidth(),
+    Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = palette.surfaceVariant.copy(
             alpha=style.opacity/100f * if(style.glass) .78f else 1f), contentColor=palette.onSurface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .13f))) {
-        Column(finish.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        elevation=CardDefaults.cardElevation(defaultElevation=1.dp)) {
+        Column(finish.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if(title.isNotBlank()) Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
     }
@@ -129,6 +126,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     fun notice(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
     val style = LocalStyle.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var fallback by rememberSaveable { mutableStateOf(settings.getBoolean("exclusiveOnConnect",true)) }
     var draft by rememberSaveable { mutableStateOf(settings.getString("draft", null) ?: Lighting().json()) }
     val light = remember(draft) { decode(draft) }
     val spin = remember(light.previewOnly) { SpinCursor() }
@@ -151,14 +149,22 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var mouseTest by remember { mutableStateOf<Peripheral?>(null) }
     var testId by remember { mutableStateOf<Int?>(null) }
     var testing by remember { mutableStateOf(false) }
+    BackHandler(enabled = tab != 0 && dialog.isEmpty() && !testing && mouseTest == null) {
+        tab = if(tab==7) 4 else 0
+    }
     val inputV60 = inputs.any { Role.KEYBOARD in it.roles && matchesV60(it.vid, it.pid) }
     var pendingLight by remember { mutableStateOf<Lighting?>(null) }
     var pendingTest by remember { mutableStateOf<Probe?>(null) }
     var pendingRevision by remember { mutableIntStateOf(-1) }
     var pendingId by remember { mutableStateOf<Int?>(null) }
     val devices = remember(tick, inputs) { usb.devices }
+    val revision = usb.revision
     val target = devices.singleOrNull { it.isV60() }
     fun confirmWrite(value: Lighting, test: Probe? = null) {
+        if (test == null) {
+            usb.apply(value, revision, target?.deviceId)
+            return
+        }
         pendingRevision = usb.revision
         pendingId = target?.deviceId
         pendingLight = value
@@ -195,27 +201,39 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
         devices.isEmpty() -> t("Nenhum USB visível", "No USB devices visible")
         else -> t("V60 ausente • RGB indisponível", "No V60 • RGB unavailable")
     }
-    // Offer once per normal refusal. Never auto-confirm or replay a pending write.
-    var shownOffer by remember { mutableIntStateOf(0) }
-    LaunchedEffect(offer, usb.offerNumber, usb.busy, dialog, testing) {
-        if (offer && !usb.busy && dialog.isEmpty() && !testing && usb.offerNumber != shownOffer) {
-            shownOffer = usb.offerNumber
-            pendingId = target?.deviceId
-            pendingRevision = usb.revision
-            pendingLight = null
-            pendingTest = null
-            dialog = "exclusive"
-        }
-    }
     LaunchedEffect(target?.deviceName, granted, usb.demo, usb.revision, canWrite) {
         if (dialog == "exclusive" && (!granted || usb.demo || pendingRevision != usb.revision ||
             target == null || pendingId != target.deviceId || !usb.canTestExclusive(target))) dialog = ""
         if (dialog == "apply" && (!canWrite || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
     }
-    val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações", "Mouse")
-        else listOf("Home", "Lighting", "Keyboard", "Profiles", "Settings", "Mouse")
-    val icons = listOf(Icons.Default.Home, Icons.Default.Star, Icons.Default.Edit, Icons.AutoMirrored.Filled.List, Icons.Default.Settings, mouseIcon)
-    val navigation = listOf(0, 1, 2, 5, 3, 4)
+    val titles = if(pt) listOf("Início","Teclado","Por tecla","Perfis","Configurações","Mouse","Laboratório","Avançado")
+        else listOf("Home","Keyboard","Per key","Profiles","Settings","Mouse","Lab","Advanced")
+    val summary = when {
+        usb.demo -> t("Demonstração","Demo")
+        devices.count { it.isV60() } > 1 -> t("Vários V60","Multiple V60s")
+        target == null -> t("Sem V60","No V60")
+        usb.requesting -> t("Autorize o USB","Allow USB")
+        usb.writing -> t("Gravando…","Saving…")
+        usb.busy -> t("Verificando…","Checking…")
+        usb.denied -> t("USB negado","USB denied")
+        usb.failure != null -> t("Falha no USB","USB error")
+        canWrite && usb.applied == light -> t("Aplicado","Applied")
+        canWrite -> t("V60 conectado","V60 connected")
+        else -> t("Desconectado","Disconnected")
+    }
+    val session = SessionUi(canWrite,usb.busy,usb.requesting,usb.writing,usb.demo,summary,
+        canWrite && !light.previewOnly)
+    var seenReceipt by remember { mutableIntStateOf(usb.receipt) }
+    LaunchedEffect(usb.receipt,usb.busy,usb.failure,usb.denied) {
+        if (!usb.busy) {
+            if (usb.receipt != seenReceipt) {
+                seenReceipt = usb.receipt
+                if (canWrite && usb.applied != null) notice(t("Ajustes confirmados pelo V60","Settings confirmed by V60"))
+            } else if (usb.failure != null) notice(t("Falha no USB. Veja Configurações → Avançado.",
+                "USB failed. See Settings → Advanced."))
+            else if (usb.denied) notice(t("Permissão USB negada","USB permission denied"))
+        }
+    }
     var payload by rememberSaveable { mutableStateOf("") }
     val saveFile = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching { checkNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(payload) } }
@@ -244,7 +262,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
         }.onFailure { notice(t("Perfil inválido", "Invalid profile")) }
     }
     val theme = remember(style.theme,style.accent) { style.colors() }
-    MaterialTheme(colorScheme = theme) {
+    MaterialTheme(colorScheme = theme, typography=studioType, shapes=Shapes(small=RoundedCornerShape(10.dp),medium=RoundedCornerShape(14.dp),large=RoundedCornerShape(18.dp))) {
         if (mouseTest != null) {
             val mouse = inputs.firstOrNull { it.id == mouseTest?.id && it.vid == mouseTest?.vid &&
                 it.pid == mouseTest?.pid && Role.MOUSE in it.roles }
@@ -259,434 +277,384 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             KeyTester(inputs, pt, testId) { testing = false; testId = null }
             return@MaterialTheme
         }
-        val motion = LocalMotion.current
-        Surface(Modifier.fillMaxSize(), color = theme.background) {
-            val background = if(style.gradient) Modifier.background(Brush.linearGradient(
-                listOf(Color(0x25ff0088),Color(0x200088ff),Color(0x2100ffbb)))) else Modifier
-            BoxWithConstraints(background.safeDrawingPadding().imePadding()) {
-                val landscape = maxWidth > maxHeight
-                val split = landscape && maxWidth >= 610.dp
-                Column {
-                    Row(Modifier.weight(1f)) {
-                        if (landscape) {
-                            Column(Modifier.width(62.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-                                navigation.forEach { i ->
-                                    val zoom by animateFloatAsState(if (tab == i && motion) 1f + .0012f * style.motion else 1f,
-                                        tween(80), label = "tab")
-                                    FilledTonalIconToggleButton(tab == i, { tab = i },
-                                        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-                                            checkedContainerColor = theme.primary, checkedContentColor = theme.onPrimary)) {
-                                        Icon(icons[i], titles[i], Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
-                                    }
+        StudioShell(tab,titles,pt,session,{ tab = it },{
+            when {
+                canWrite -> usb.disconnect()
+                target == null -> {
+                    usb.refresh()
+                    notice(if(devices.count { it.isV60() }>1) t("Use um V60 por vez","Use one V60 at a time")
+                        else t("Conecte o V60 pelo USB OTG","Plug in a V60 via USB OTG"))
+                }
+                else -> usb.connect(revision,target.deviceId,fallback)
+            }
+        },{confirmWrite(light)}) { split ->
+            val page = tab
+            val pageModifier = Modifier.fillMaxSize().pageEntrance()
+            @Composable fun Overview() {
+                if (page == 7) {
+                    LabelAction({tab=4}) { Text("‹ "+titles[4]) }
+                    StatusPanel(pt,devices.size,inputs,status,active,usb.lastCommand,usb.activeMode,usb.demo)
+                    Panel(t("Acesso ao V60","V60 access")) {
+                        Text(t("Permitir acesso exclusivo à interface de configuração se necessário.",
+                            "Allow exclusive access to the configuration interface when needed."))
+                        Switch(fallback, {fallback=it; settings.edit().putBoolean("exclusiveOnConnect",it).apply()},enabled=!usb.busy && !usb.requesting && !canWrite)
+                        Text(t("Vale para a próxima conexão. A digitação usa interfaces separadas.",
+                            "For the next connection. Typing uses separate interfaces."))
+                        if (target!=null && usb.exclusive(target)) {
+                            OutlineAction({
+                                fallback = false
+                                settings.edit().putBoolean("exclusiveOnConnect",false).apply()
+                                usb.disableExclusive()
+                            }) {Text(t("Desativar acesso exclusivo","Disable exclusive access"))}
+                        }
+                        if (offer && target!=null && !usb.busy) {
+                            OutlineAction({
+                                pendingRevision=revision
+                                pendingId=target.deviceId
+                                dialog="exclusive"
+                            }) {Text(t("Teste exclusivo de leitura","Exclusive read test"))}
+                        }
+                        if(usb.lastExclusive.isNotEmpty()) Text(usb.lastExclusive)
+                        usb.failure?.let { Text(it,color=theme.error) }
+                        if (usb.askVisual && !usb.busy) {
+                            Text(t("Os LEDs mudaram no teste?","Did the LEDs change during the test?"))
+                            Row {
+                                LabelAction({usb.visual(true)}) {Text(t("Sim","Yes"))}
+                                LabelAction({usb.visual(false)}) {Text(t("Não","No"))}
+                            }
+                        }
+                    }
+                }
+                if (page==6) {
+                    Destination(1,t("Testar teclado","Test keyboard"),
+                        t("Teclas simultâneas e ghosting","Simultaneous keys and ghosting")) {testing=true}
+                    val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
+                    DeviceCenter(items, pt, { mouseTest = it }, { testId = it; testing = true }, { tab = 1 })
+                }
+                if (page == 4) {
+                    Panel(t("Escala da interface", "Interface scale") + " · $scale%") {
+                        Text(t("Automática", "Automatic"))
+                        Switch(manual == 0, { setScale(if (it) 0 else scale) })
+                        if (manual != 0) {
+                            var size by remember(manual) { mutableFloatStateOf(manual.toFloat()) }
+                            Text("70%   ·   ${size.roundToInt()}%   ·   130%")
+                            Slider(size, { size = it }, valueRange = 70f..130f, steps = 59,
+                                onValueChangeFinished = { setScale(size.roundToInt()) })
+                        }
+                    }
+                }
+                if (page == 4) {
+                    Destination(4,titles[7],t("USB, testes do V60 e diagnóstico","USB, V60 tests and diagnostics")) {tab=7}
+                    BackupTools(pt,!usb.busy && !usb.requesting)
+                }
+                if (page <= 2) {
+                    if (page!=0) ModeStrip(pt,page==2) {tab=it}
+                    KeyboardStage(light,active,pt,page==2,if(page==2) selected else emptySet(),wheelPreview,spin) { key ->
+                        selected=if(key in selected) selected-key else selected+key
+                    }
+                    if (page==0) {
+                        Action({tab=1},modifier=Modifier.fillMaxWidth()) { Text(t("Personalizar teclado","Customize keyboard")) }
+                    }
+                    if (light.previewOnly) Text(t("Giro de uma cor disponível apenas na prévia.",
+                        "Single-color Spin is preview only."),color=theme.primary)
+                    if (page!=0 && canWrite && !light.previewOnly) Text(
+                        if(link==LinkState.APPLIED) t("Ajustes confirmados pelo V60","Settings confirmed by V60")
+                        else t("Aplicar grava a prévia na memória do teclado.","Apply saves the preview to keyboard memory."),
+                        style=MaterialTheme.typography.bodySmall)
+                    if (!canWrite && !usb.demo && target!=null && fallback) Text(
+                        t("Conectar pode reservar temporariamente o controle RGB do V60.",
+                          "Connect may temporarily claim exclusive RGB control."),
+                        style=MaterialTheme.typography.bodySmall)
+                    if (usb.demo) LabelAction({
+                        usb.demo(false)
+                        settings.edit().putBoolean("demo",false).apply()
+                    }) {Text(t("Sair da demonstração","Exit demo"))}
+                }
+                if (page == 0 && keyboard != null) {
+                    Fold(t("Teste rápido","Quick test")+"  ·  "+(keyboard.layoutSize()?.percent ?: keyboard.name)) {
+                        var live by remember(keyboard, tab) { mutableStateOf(false) }
+                        if (keyboard.layoutSize() != null) {
+                            TestBoard(keyboard, live && tab == 0, keyboard.layoutSize() == LayoutSize.COMPACT, false, pt)
+                            OutlineAction({ live = !live }) {
+                                Text(if (live) t("Encerrar teste", "Stop test")
+                                    else t("Testar teclas aqui", "Test keys here"))
+                            }
+                        } else Text(t("Escolha o tamanho no teste em tela cheia.", "Choose a layout in the full screen test."))
+                    }
+                }
+                if (page == 3) {
+                    KeyboardStage(light,active,pt,false,emptySet(),wheelPreview,spin) {}
+                    Panel(t("Salvar ajustes da prévia", "Save preview settings")) {
+                        OutlinedTextField(name, { name = it.take(48) }, label = { Text(t("Nome", "Name")) }, singleLine = true)
+                        Action({ dialog = "save" }, enabled = validProfileName(name.trim())) {
+                            Text(if (name.trim() in saved) t("Atualizar perfil", "Update profile") else t("Criar perfil", "Create profile"))
+                        }
+                        OutlineAction({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(t("Importar JSON", "Import JSON")) }
+                        OutlineAction({ payload = draft; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar prévia", "Export preview")) }
+                    }
+                }
+            }
+            @Composable fun Controls() {
+                if (page==0) {
+                    val mice = inputs.filter { Role.MOUSE in it.roles && !matchesV60(it.vid,it.pid) }
+                    Text(t("Meu setup","My setup"),style=MaterialTheme.typography.titleMedium)
+                    Destination(1, if(target!=null) "Aurum V60" else keyboardTitle,
+                        if(target!=null) summary else keyboard?.name ?: t("Aguardando teclado","Waiting for keyboard")) {tab=1}
+                    Destination(5,"Mouse",mice.firstOrNull()?.name ?: t("Nenhum mouse detectado","No mouse detected")) {tab=5}
+                    Destination(3,titles[3],active ?: t("Rascunho atual","Current draft")) {tab=3}
+                    Fold(t("Dispositivos e testes","Devices and tests")) {
+                        val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
+                        DeviceCenter(items,pt,{mouseTest=it},{testId=it;testing=true},{tab=1})
+                    }
+                }
+                if (page==6) {
+                    Panel(t("Mouse • atividades","Mouse • activity")) {
+                        MouseDpi(inputs,devices,pt) { mouseTest=it }
+                        LabelAction({tab=5}) {Text(t("Abrir mouse","Open mouse"))}
+                    }
+                    Destination(4,t("Diagnóstico avançado","Advanced diagnostics"),t("Conexão e testes USB","USB connection and testing")) {tab=7}
+                }
+                if (page == 7) {
+                    Panel(t("Testes do Aurum V60", "Aurum V60 tests")) {
+                        val yes = t("sim", "yes")
+                        val no = t("não", "no")
+                        Text("InputDevice: ${if (inputV60) yes else no} • UsbManager: ${devices.count { it.isV60() }}")
+                        Text(t("Permissão USB", "USB permission") + " • " + if (granted) yes else no)
+                        if (target == null) Text(t("Conecte um único V60 via OTG.", "Connect one V60 over OTG."))
+                        if (usb.demo) Text(t("Demonstração bloqueia testes USB.", "Demo blocks USB tests."))
+                        for (test in Probe.entries) {
+                            if (test == Probe.RED) {
+                                Text(t("As opções abaixo gravam na memória do V60 após confirmação. Teste uma de cada vez.",
+                                    "The following tests write to V60 memory after confirmation. Run one at a time."))
+                            }
+                            Action({
+                                if (test.light == null) usb.probe(test)
+                                else confirmWrite(test.light, test)
+                            }, enabled = !usb.demo && !usb.busy && !usb.requesting && target != null &&
+                                (test.light == null || canWrite) && (granted || test == Probe.PERMISSION), style = ActionStyle.Outline) {
+                                Text(t(test.br, test.en))
+                            }
+                        }
+                        if (usb.result.isNotEmpty()) Text(usb.result)
+                    }
+                }
+                if (page == 7) {
+                    Panel("USB  ·  OTG") {
+                        if (target == null) Text(status)
+                        Text(t("Se algum periférico sumir, confira OTG, cabos e alimentação do hub. Teste uma porta por vez.",
+                            "If devices disappear, check OTG, cables and hub power. Try one port at a time."))
+                        if (devices.isEmpty() && keyboards.isEmpty()) Text(t("Confira o adaptador, a alimentação e o modo OTG do celular.", "Check the adapter, power and OTG support."))
+                        OutlineAction(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
+                        if (target != null) {
+                            Text(usb.describe(target))
+                            if (usb.recent.isNotBlank()) Text(usb.recent.lineSequence().last(), style = MaterialTheme.typography.bodySmall)
+                        }
+                        devices.filter { it != target }.forEach { device ->
+                            var details by remember(device.deviceName, device.deviceId) { mutableStateOf(false) }
+                            val description = usb.describe(device)
+                            Text(if (details) description else description.substringBefore("\nInterface"))
+                            LabelAction({ details = !details }) { Text(if (details) "−" else "+ Interfaces") }
+                        }
+                    }
+                    Panel(t("Entradas do Android", "Android inputs")) {
+                        Text(t("A mesma entrada pode aparecer também na lista USB.", "Inputs may also appear in the USB list."))
+                        inputs.forEach { Text(it.title(pt)) }
+                    }
+                }
+                if (page == 1) {
+                    Panel("") {
+                        var expanded by remember { mutableStateOf(false) }
+                        Box {
+                            Action({ expanded = true },modifier=Modifier.fillMaxWidth(),style=ActionStyle.Outline) {
+                                Text(t("Efeito","Effect"),Modifier.weight(1f))
+                                EffectLabel(effectName(light.mode, pt), expanded)
+                            }
+                            DropdownMenu(expanded, { expanded = false }) {
+                                modes.indices.forEach { i ->
+                                    DropdownMenuItem(text = { Text(effectName(i, pt)) }, onClick = {
+                                        update(light.copy(mode = i, spinPreview = i == 3 && light.previewOnly)); expanded = false
+                                    })
                                 }
                             }
                         }
-                        // Dispose the old page immediately. Keep only one layout and draw pass.
-                        key(tab) {
-                            val page = tab
-                            val pageModifier = Modifier.weight(1f).fillMaxHeight().pageEntrance()
-                            @Composable fun Overview() {
-                                Text("OPENAURUM   /   " + keyboardTitle, style = MaterialTheme.typography.labelLarge, color = theme.primary)
-                                Text(titles[page], style = MaterialTheme.typography.headlineSmall)
-                                Crossfade(if (usb.demo) t("Demonstração • USB bloqueado", "Demo • USB blocked") else status,
-                                    animationSpec = tween(140), label = "status") { Text(it) }
-                                if (page == 0 || page == 2) {
-                                    Action({ testing = true }) {
-                                        Text(t("Teste em tela cheia", "Full screen test") + (layout?.let { " • " + it.percent } ?: ""))
+                        Text(effectDescription(light.mode, pt), style = MaterialTheme.typography.bodySmall, color=theme.onSurface.copy(.72f))
+                        if (light.mode == 3) {
+                            Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"))
+                            Switch(light.previewOnly, { update(light.copy(spinPreview = it)) })
+                            if (light.previewOnly) {
+                                Text(t("O V60 só gira em RGB. Pause para montar um desenho fixo de uma cor ou escolha uma onda animada.",
+                                    "The V60 spins in RGB only. Pause to make a single-color still or choose an animated wave."))
+                                val paused = spin.paused
+                                if (paused == null) {
+                                    Action(spin::pause) {
+                                        Text(t("Pausar e escolher posição", "Pause and choose position"))
                                     }
-                                }
-                                if (page == 4) {
-                                    Panel(t("Escala da interface", "Interface scale") + " · $scale%") {
-                                        Text(t("Automática", "Automatic"))
-                                        Switch(manual == 0, { setScale(if (it) 0 else scale) })
-                                        if (manual != 0) {
-                                            var size by remember(manual) { mutableFloatStateOf(manual.toFloat()) }
-                                            Text("70%   ·   ${size.roundToInt()}%   ·   130%")
-                                            Slider(size, { size = it }, valueRange = 70f..130f, steps = 59,
-                                                onValueChangeFinished = { setScale(size.roundToInt()) })
-                                        }
+                                } else {
+                                    Text(t("Posição do feixe", "Beam position")+" • ${(paused*360).roundToInt()}°")
+                                    Slider(paused, { spin.paused = it })
+                                    Action({ update(light.stillSpin(paused)) }) {
+                                        Text(t("Preparar quadro fixo • sem movimento", "Prepare still frame • no motion"))
                                     }
+                                    Text(t("Confira a prévia e toque em Aplicar para gravar.",
+                                        "Review the preview, then tap Apply to save."))
+                                    LabelAction({ spin.paused = null }) { Text(t("Retomar prévia", "Resume preview")) }
                                 }
-                                if (page == 0) {
-                                    val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
-                                    DeviceCenter(items, pt, { mouseTest = it }, { testId = it; testing = true }, { tab = 1 })
+                                OutlineAction({ update(light.horizontalWave()) }) {
+                                    Text(t("Usar onda horizontal nesta cor", "Use horizontal wave in this color"))
                                 }
-                                if (page == 4) {
-                                    Panel(t("Mouse • DPI e ponteiro", "Mouse • DPI and pointer")) {
-                                        MouseDpi(inputs, devices, pt) { mouseTest = it }
-                                        LabelAction({ tab = 5 }) { Text(t("Abrir menu do mouse", "Open mouse menu")) }
-                                    }
-                                }
-                                if (page == 0 && keyboard != null) {
-                                    Panel((keyboard.layoutSize()?.percent ?: keyboard.name) + "  ·  ABNT2") {
-                                        var live by remember(keyboard, tab) { mutableStateOf(false) }
-                                        if (keyboard.layoutSize() != null) {
-                                            TestBoard(keyboard, live && tab == 0, keyboard.layoutSize() == LayoutSize.COMPACT, false, pt)
-                                            OutlineAction({ live = !live }) {
-                                                Text(if (live) t("Encerrar teste", "Stop test")
-                                                    else t("Testar teclas aqui", "Test keys here"))
-                                            }
-                                        } else Text(t("Escolha o tamanho no teste em tela cheia.", "Choose a layout in the full screen test."))
-                                    }
-                                }
-                                if (page <= 2) {
-                                    Panel(t("Prévia RGB do V60", "V60 RGB preview") + "  ·  " + effectName(light.mode, pt)) {
-                                        if (light.previewOnly) Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"), color = theme.primary)
-                                        if (page != 0 || keyboard == null) {
-                                            Board(light, if (page == 2) selected else emptySet(), page == 2, wheelPreview, spin) { key ->
-                                                selected = if (key in selected) selected - key else selected + key
-                                            }
-                                        }
-                                        @Composable fun ProfileStatus() {
-                                            val previewing by remember { derivedStateOf { wheelPreview.value != null } }
-                                            Text(t("Perfil", "Profile") + " • " + (active?.takeUnless { previewing } ?: t("Rascunho", "Draft")))
-                                            Text(if (link == LinkState.APPLIED && target != null && !previewing) t("Última gravação confirmada", "Last write confirmed")
-                                                else t("Prévia aproximada • sem envio automático", "Approximate preview • no auto-send"))
-                                        }
-                                        ProfileStatus()
-                                        if (page == 0) {
-                                            Text(t("Modo demonstração", "Demo mode"))
-                                            Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
-                                        }
-                                        if (page == 0) Action({ tab = 1 }) { Text(titles[1]) }
-                                    }
-                                }
-                                if (page == 3) {
-                                    Panel(t("Salvar ajustes da prévia", "Save preview settings")) {
-                                        OutlinedTextField(name, { name = it.take(48) }, label = { Text(t("Nome", "Name")) }, singleLine = true)
-                                        Action({ dialog = "save" }, enabled = validProfileName(name.trim())) {
-                                            Text(if (name.trim() in saved) t("Atualizar perfil", "Update profile") else t("Criar perfil", "Create profile"))
-                                        }
-                                        OutlineAction({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(t("Importar JSON", "Import JSON")) }
-                                        OutlineAction({ payload = draft; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar prévia", "Export preview")) }
-                                    }
+                                OutlineAction({ update(light.horizontalWave().copy(mode=7)) }) {
+                                    Text(t("Usar onda vertical nesta cor", "Use vertical wave in this color"))
                                 }
                             }
-                            @Composable fun Controls() {
-                                if (page == 0) StatusPanel(pt,devices.size,inputs,status,active,
-                                    usb.lastCommand,usb.activeMode,usb.demo)
-                                if (target != null && page != 3) {
-                                    Panel(status) {
-                                        if (usb.demo) {
-                                            Action({
-                                                usb.demo(false)
-                                                settings.edit().putBoolean("demo", false).apply()
-                                            }, enabled = !usb.busy) {
-                                                Text(t("Sair da demonstração", "Exit demo"))
-                                            }
-                                        } else {
-                                            if (!granted) {
-                                                Text(t("Só a prévia muda sem permissão. Ao permitir, o app testa o V60 sem gravar.",
-                                                    "Preview only. Grant access to test the V60 without writing."))
-                                                Action(usb::requestPermission, enabled = !usb.busy) {
-                                                    Text(if (usb.requesting || usb.denied) t("Pedir permissão novamente", "Request permission again")
-                                                        else t("Autorizar USB e testar V60", "Authorize USB and test V60"))
-                                                }
-                                            } else {
-                                                if (offer) {
-                                                    Text(t("A tentativa normal falhou. Confirme o teste de leitura para verificar o acesso exclusivo.",
-                                                        "Normal access failed. Confirm the read test to check exclusive access."))
-                                                    Action({
-                                                        pendingId = target.deviceId
-                                                        pendingRevision = usb.revision
-                                                        dialog = "exclusive"
-                                                    }, enabled = !usb.busy) {
-                                                        Text(t("Testar acesso exclusivo • somente leitura",
-                                                            "Test exclusive access • read only"))
-                                                    }
-                                                } else if (usb.exclusive(target)) {
-                                                    Text(t("Acesso exclusivo disponível • apenas interface 2",
-                                                        "Exclusive access available • interface 2 only"))
-                                                    Action(usb::disableExclusive, enabled = !usb.busy, style = ActionStyle.Outline) {
-                                                        Text(t("Desativar acesso exclusivo", "Disable exclusive access"))
-                                                    }
-                                                }
-                                                if (page in 1..2 && canWrite && !light.previewOnly) {
-                                                    Action({ confirmWrite(light) }, enabled = !usb.busy,
-                                                        modifier = Modifier.fillMaxWidth()) {
-                                                        Text(t("Aplicar no teclado", "Apply to keyboard") + " • " + effectName(light.mode, pt))
-                                                    }
-                                                }
-                                                Action(usb::readInfo, enabled = !usb.busy, style = ActionStyle.Outline) {
-                                                    Text(if (offer) t("Repetir só o acesso normal", "Retry normal access only")
-                                                        else t("Testar conexão • somente leitura", "Test connection • read only"))
-                                                }
-                                                if (usb.lastExclusive.isNotEmpty()) {
-                                                    Text(t("Último teste exclusivo", "Last exclusive test") + " • " + usb.lastExclusive)
-                                                }
-                                                if (!canWrite && !usb.busy && !light.previewOnly) {
-                                                    Text(t("Aplicar será liberado após ler firmware e modo.",
-                                                        "Apply becomes available after reading firmware and mode."))
-                                                }
-                                                if (page == 0 || page == 4) {
-                                                    LabelAction({ tab = 1 }) { Text(t("Abrir iluminação", "Open lighting")) }
-                                                }
-                                                usb.activeMode?.let { Text(t("Último modo lido • ", "Last mode read • ") + effectName(it, pt)) }
-                                            }
-                                            if (usb.result.isNotEmpty() && usb.failure == null) Text(usb.result)
-                                            if (usb.askVisual && !usb.busy) {
-                                                Text(t("Os LEDs mudaram conforme solicitado?", "Did the LEDs change as requested?"))
-                                                Row {
-                                                    LabelAction({ usb.visual(true) }) { Text(t("Sim", "Yes")) }
-                                                    LabelAction({ usb.visual(false) }) { Text(t("Não", "No")) }
-                                                }
-                                            }
-                                            usb.failure?.let {
-                                                Text(it, color = theme.error)
-                                                if (!offer) Text(t("Exporte o TXT em Configurações → Diagnóstico.",
-                                                    "Export TXT in Settings → Diagnostics."))
-                                            }
-                                        }
-                                    }
-                                }
-                                if (page == 4) {
-                                    Panel(t("Testes do Aurum V60", "Aurum V60 tests")) {
-                                        val yes = t("sim", "yes")
-                                        val no = t("não", "no")
-                                        Text("InputDevice: ${if (inputV60) yes else no} • UsbManager: ${devices.count { it.isV60() }}")
-                                        Text(t("Permissão USB", "USB permission") + " • " + if (granted) yes else no)
-                                        if (target == null) Text(t("Conecte um único V60 via OTG.", "Connect one V60 over OTG."))
-                                        if (usb.demo) Text(t("Demonstração bloqueia testes USB.", "Demo blocks USB tests."))
-                                        for (test in Probe.entries) {
-                                            if (test == Probe.RED) {
-                                                Text(t("As opções abaixo gravam na memória do V60 após confirmação. Teste uma de cada vez.",
-                                                    "The following tests write to V60 memory after confirmation. Run one at a time."))
-                                            }
-                                            Action({
-                                                if (test.light == null) usb.probe(test)
-                                                else confirmWrite(test.light, test)
-                                            }, enabled = !usb.demo && !usb.busy && target != null &&
-                                                (test.light == null || canWrite) && (granted || test == Probe.PERMISSION), style = ActionStyle.Outline) {
-                                                Text(t(test.br, test.en))
-                                            }
-                                        }
-                                        if (usb.result.isNotEmpty()) Text(usb.result)
-                                    }
-                                }
-                                if (page == 0 || page == 4) {
-                                    Panel("USB  ·  OTG") {
-                                        if (target == null) Text(status)
-                                        Text(t("Se algum periférico sumir, confira OTG, cabos e alimentação do hub. Teste uma porta por vez.",
-                                            "If devices disappear, check OTG, cables and hub power. Try one port at a time."))
-                                        if (devices.isEmpty() && keyboards.isEmpty()) Text(t("Confira o adaptador, a alimentação e o modo OTG do celular.", "Check the adapter, power and OTG support."))
-                                        OutlineAction(onClick = usb::refresh) { Text(t("Procurar novamente", "Scan again")) }
-                                        if (target != null) {
-                                            Text(usb.describe(target))
-                                            if (usb.recent.isNotBlank()) Text(usb.recent.lineSequence().last(), style = MaterialTheme.typography.bodySmall)
-                                        }
-                                        devices.filter { it != target }.forEach { device ->
-                                            var details by remember(device.deviceName, device.deviceId) { mutableStateOf(false) }
-                                            val description = usb.describe(device)
-                                            Text(if (details) description else description.substringBefore("\nInterface"))
-                                            LabelAction({ details = !details }) { Text(if (details) "−" else "+ Interfaces") }
-                                        }
-                                    }
-                                    Panel(t("Entradas do Android", "Android inputs")) {
-                                        Text(t("A mesma entrada pode aparecer também na lista USB.", "Inputs may also appear in the USB list."))
-                                        inputs.forEach { Text(it.title(pt)) }
-                                    }
-                                }
-                                if (page == 1) {
-                                    Panel(t("Efeito", "Effect")) {
-                                        var expanded by remember { mutableStateOf(false) }
-                                        Box {
-                                            OutlineAction({ expanded = true }) { EffectLabel(effectName(light.mode, pt), expanded) }
-                                            DropdownMenu(expanded, { expanded = false }) {
-                                                modes.indices.forEach { i ->
-                                                    DropdownMenuItem(text = { Text(effectName(i, pt)) }, onClick = {
-                                                        update(light.copy(mode = i, spinPreview = i == 3 && light.previewOnly)); expanded = false
-                                                    })
-                                                }
-                                            }
-                                        }
-                                        Text(effectDescription(light.mode, pt), style = MaterialTheme.typography.bodyMedium)
-                                        if (light.mode == 3) {
-                                            Text(t("Giro de uma cor • só na prévia", "Single-color Spin • preview only"))
-                                            Switch(light.previewOnly, { update(light.copy(spinPreview = it)) })
-                                            if (light.previewOnly) {
-                                                Text(t("O V60 só gira em RGB. Pause para montar um desenho fixo de uma cor ou escolha uma onda animada.",
-                                                    "The V60 spins in RGB only. Pause to make a single-color still or choose an animated wave."))
-                                                val paused = spin.paused
-                                                if (paused == null) {
-                                                    Action(spin::pause) {
-                                                        Text(t("Pausar e escolher posição", "Pause and choose position"))
-                                                    }
-                                                } else {
-                                                    Text(t("Posição do feixe", "Beam position")+" • ${(paused*360).roundToInt()}°")
-                                                    Slider(paused, { spin.paused = it })
-                                                    Action({ update(light.stillSpin(paused)) }) {
-                                                        Text(t("Preparar quadro fixo • sem movimento", "Prepare still frame • no motion"))
-                                                    }
-                                                    Text(t("Confira a prévia por tecla e confirme Aplicar no teclado para gravar.",
-                                                        "Review the per-key preview and confirm Apply to keyboard to save."))
-                                                    LabelAction({ spin.paused = null }) { Text(t("Retomar prévia", "Resume preview")) }
-                                                }
-                                                OutlineAction({ update(light.horizontalWave()) }) {
-                                                    Text(t("Usar onda horizontal nesta cor", "Use horizontal wave in this color"))
-                                                }
-                                                OutlineAction({ update(light.horizontalWave().copy(mode=7)) }) {
-                                                    Text(t("Usar onda vertical nesta cor", "Use vertical wave in this color"))
-                                                }
-                                            }
-                                        } else if (light.mode in 1..15 && light.mode != 4) {
-                                            Text(t("Multicolorido", "Multicolor"))
-                                            Switch(light.rainbow, { update(light.copy(rainbow = it)) })
-                                        }
-                                        if (!light.multi && light.mode != 0) Picker(light,
-                                            preview = wheelPreview, update = ::update)
-                                        if (light.mode != 0) {
-                                            Text(t("Brilho", "Brightness") + " • " + light.level * 10 + "%")
-                                            Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, steps = if (light.multi) 3 else 9)
-                                        }
-                                        if (light.mode in 2..15) {
-                                            Text(t("Velocidade", "Speed") + " • " + when (light.speed) {
-                                                0 -> t("Lenta", "Slow")
-                                                1 -> t("Média", "Medium")
-                                                else -> t("Rápida", "Fast")
-                                            })
-                                            Slider(light.speed / 2f, { update(light.copy(speed = (it * 2).roundToInt())) }, steps = 1)
-                                        }
-                                    }
-                                    Panel(t("Cenas por tecla", "Per-key scenes")) {
-                                        listOf(t("Aurora", "Aurora"), t("Pôr do sol", "Sunset"), t("Oceano", "Ocean")).forEachIndexed { i, label ->
-                                            OutlineAction({
-                                                update(light.copy(mode = 16, paint = keys.associateWith {
-                                                    hue(listOf(140f, 320f, 180f)[i] + (it % 21) * listOf(9f, 5f, 3f)[i])
-                                                }))
-                                            }) { Text(label) }
-                                        }
-                                    }
-                                }
-                                if (page == 2) {
-                                    Panel(t("Deslize o teclado e toque nas teclas", "Scroll the board and tap keys")) {
-                                        var isolate by remember { mutableStateOf(false) }
-                                        ShapePicker(pt, selected, ink) { selected = it }
-                                        Row(verticalAlignment=Alignment.CenterVertically) {
-                                            Text(t("Selecionadas", "Selected") + " • " + selected.size, Modifier.weight(1f))
-                                            LabelAction({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
-                                        }
-                                        Picker(light.copy(color = ink)) { ink = it.color }
-                                        Row(verticalAlignment=Alignment.CenterVertically) {
-                                            Checkbox(isolate, { isolate = it })
-                                            Text(t("Apagar as outras teclas", "Turn off other keys"))
-                                        }
-                                        Action({
-                                            update(light.paintSelection(selected.associateWith { ink }, isolate))
-                                        }, enabled = selected.isNotEmpty()) { Text(t("Pintar na prévia", "Paint preview")) }
-                                        RegionEditor(pt, selected, {selected=it}, ink, {ink=it}) { colors ->
-                                            update(light.paintSelection(colors, isolate))
-                                        }
-                                    }
-                                }
-                                if (page in 1..2 && target == null) {
-                                    LabelAction({ tab = 0 }) { Text(t("Ver conexão USB", "Check USB connection")) }
-                                }
-                                if (page == 3) {
-                                    PresetPanel(pt) { title, value ->
-                                        name = if (title in saved) "" else title
-                                        update(value)
-                                        tab = 1
-                                    }
-                                    saved.forEach { profile -> key(profile) {
-                                        Panel(profile) {
-                                            val json = profiles.getString(profile, null) ?: return@Panel
-                                            val value = remember(json) { decode(json) }
-                                            Action({ name = profile; update(value); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
-                                            if (canWrite && !usb.busy && !usb.demo && !value.previewOnly) OutlineAction({
-                                                update(value)
-                                                name = profile
-                                                confirmWrite(value)
-                                            }) { Text(t("Aplicar no V60", "Apply to V60")) }
-                                            CopyProfile(pt, saved) { dest, rename ->
-                                                val edit = profiles.edit().putString(dest, json)
-                                                if (rename) edit.remove(profile)
-                                                edit.apply()
-                                                saved = profiles.all.keys.sorted()
-                                                if (rename && name == profile) name = dest
-                                            }
-                                            LabelAction({ payload = json; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar", "Export")) }
-                                            LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
-                                        }
-                                    } }
-                                }
-                                if (page == 4) {
-                                    AppearanceTools(style,pt,changeStyle)
-                                    BackupTools(pt,!usb.busy)
-                                    Panel(t("Preferências", "Preferences")) {
-                                        Text(t("Demonstração", "Demo"))
-                                        Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
+                        } else if (light.mode in 1..15 && light.mode != 4) {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text(t("Multicolorido","Multicolor"),Modifier.weight(1f))
+                                Switch(light.rainbow, { update(light.copy(rainbow = it)) })
+                            }
+                        }
+                        if (!light.multi && light.mode != 0) Picker(light,
+                            preview = wheelPreview, update = ::update)
+                        if (light.mode != 0) {
+                            Text(t("Brilho", "Brightness") + " • " + light.level * 10 + "%")
+                            Slider(light.level / 10f, { update(light.copy(level = (it * 10).roundToInt())) }, steps = if (light.multi) 3 else 9)
+                        }
+                        if (light.mode in 2..15) {
+                            Text(t("Velocidade", "Speed") + " • " + when (light.speed) {
+                                0 -> t("Lenta", "Slow")
+                                1 -> t("Média", "Medium")
+                                else -> t("Rápida", "Fast")
+                            })
+                            Slider(light.speed / 2f, { update(light.copy(speed = (it * 2).roundToInt())) }, steps = 1)
+                        }
+                    }
+                    Fold(t("Cenas por tecla", "Per-key scenes")) {
+                        listOf(t("Aurora", "Aurora"), t("Pôr do sol", "Sunset"), t("Oceano", "Ocean")).forEachIndexed { i, label ->
+                            OutlineAction({
+                                update(light.copy(mode = 16, paint = keys.associateWith {
+                                    hue(listOf(140f, 320f, 180f)[i] + (it % 21) * listOf(9f, 5f, 3f)[i])
+                                }))
+                            }) { Text(label) }
+                        }
+                    }
+                }
+                if (page == 2) {
+                    Panel("") {
+                        var isolate by remember { mutableStateOf(false) }
+                        ShapePicker(pt, selected, ink) { selected = it }
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(t("Selecionadas", "Selected") + " • " + selected.size, Modifier.weight(1f))
+                            LabelAction({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
+                        }
+                        Picker(light.copy(color = ink)) { ink = it.color }
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Checkbox(isolate, { isolate = it })
+                            Text(t("Apagar as outras teclas", "Turn off other keys"))
+                        }
+                        Action({
+                            update(light.paintSelection(selected.associateWith { ink }, isolate))
+                        }, enabled = selected.isNotEmpty()) { Text(t("Pintar na prévia", "Paint preview")) }
+                        RegionEditor(pt, selected, {selected=it}, ink, {ink=it}) { colors ->
+                            update(light.paintSelection(colors, isolate))
+                        }
+                    }
+                }
 
-                                        OutlineAction({
-                                            settings.edit().putString("lang", if (pt) "en" else "pt-BR").apply()
-                                            (ctx as ComponentActivity).recreate()
-                                        }) { Text(if (pt) "English" else "Português (Brasil)") }
-                                    }
-                                    val shizukuState by produceState(t("Verificando…", "Checking…"), tick) {
-                                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            runCatching {
-                                                if (!Shizuku.pingBinder()) t("Serviço indisponível", "Service unavailable")
-                                                else {
-                                                    val permission = if (Shizuku.checkSelfPermission() == 0)
-                                                        t("Permissão concedida", "Permission granted")
-                                                    else t("Sem permissão", "Permission not granted")
-                                                    val backend = when (Shizuku.getUid()) {
-                                                        2000 -> "ADB / shell"
-                                                        0 -> "root"
-                                                        else -> t("Desconhecido", "Unknown")
-                                                    }
-                                                    "$backend • $permission"
-                                                }
-                                            }.getOrDefault(t("Indisponível", "Unavailable"))
-                                        }
-                                    }
-                                    Panel(t("Método • USB nativo", "Method • Native USB")) {
-                                        Text("Shizuku • $shizukuState")
-                                        Text(t("O acesso HID via ADB não foi confirmado. Apenas USB Host está disponível.", "HID access over ADB is unverified. Only USB Host is available."))
-                                    }
-                                    Panel(t("Diagnóstico", "Diagnostics")) {
-                                        fun report() = "Shizuku: $shizukuState • USB Host only\n" + usb.report(inputV60)
-                                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
-                                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
-                                        OutlineAction({ payload = report(); saveText.launch("OpenAurum.txt") }) { Text("TXT") }
-                                        OutlineAction({ payload = JSONObject().put("report", report()).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
-                                        LabelAction(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
-                                        Text(t("Últimas 12 entradas. A exportação inclui o registro completo.",
-                                            "Last 12 entries. Export includes the complete log."), style = MaterialTheme.typography.bodySmall)
-                                        Text(usb.recent, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Text("OpenAurum Hotline404x • Android Version " + BuildConfig.VERSION_NAME)
-                                }
+                if (page == 3) {
+                    PresetPanel(pt) { title, value ->
+                        name = if (title in saved) "" else title
+                        update(value)
+                        tab = 1
+                    }
+                    saved.forEach { profile -> key(profile) {
+                        Fold(profile) {
+                            val json = profiles.getString(profile, null) ?: return@Fold
+                            val value = remember(json) { decode(json) }
+                            Action({ name = profile; update(value); tab = 1 }) { Text(t("Carregar e editar", "Load and edit")) }
+                            if (canWrite && !usb.busy && !usb.demo && !value.previewOnly) OutlineAction({
+                                update(value)
+                                name = profile
+                                confirmWrite(value)
+                            }) { Text(t("Aplicar", "Apply")) }
+                            CopyProfile(pt, saved) { dest, rename ->
+                                val edit = profiles.edit().putString(dest, json)
+                                if (rename) edit.remove(profile)
+                                edit.apply()
+                                saved = profiles.all.keys.sorted()
+                                if (rename && name == profile) name = dest
                             }
-                            val gap = Arrangement.spacedBy(if (landscape) 8.dp else 14.dp)
-                            val pane = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(if (landscape) 8.dp else 14.dp)
-                            if (page == 5) {
-                                val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
-                                MouseMenu(items, mouseSelection, { mouseSelection = it }, pt, split, pageModifier) { mouse, measure ->
-                                    mouseSelection = items.firstOrNull { it.mouse == mouse }?.mouseKey
-                                    calibrating = measure
-                                    mouseTest = mouse
+                            LabelAction({ payload = json; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar", "Export")) }
+                            LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
+                        }
+                    } }
+                }
+                if (page == 4) {
+                    AppearanceTools(style,pt,changeStyle)
+                    Panel(t("Preferências", "Preferences")) {
+                        Text(t("Demonstração", "Demo"))
+                        Switch(usb.demo, { usb.demo(it); settings.edit().putBoolean("demo", it).apply() }, enabled = !usb.busy)
+
+                        OutlineAction({
+                            settings.edit().putString("lang", if (pt) "en" else "pt-BR").apply()
+                            (ctx as ComponentActivity).recreate()
+                        }) { Text(if (pt) "English" else "Português (Brasil)") }
+                    }
+                }
+                if (page==7) {
+                    val shizukuState by produceState(t("Verificando…", "Checking…"), tick) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                if (!Shizuku.pingBinder()) t("Serviço indisponível", "Service unavailable")
+                                else {
+                                    val permission = if (Shizuku.checkSelfPermission() == 0)
+                                        t("Permissão concedida", "Permission granted")
+                                    else t("Sem permissão", "Permission not granted")
+                                    val backend = when (Shizuku.getUid()) {
+                                        2000 -> "ADB / shell"
+                                        0 -> "root"
+                                        else -> t("Desconhecido", "Unknown")
+                                    }
+                                    "$backend • $permission"
                                 }
-                            } else if (split && (page != 3 || saved.isNotEmpty())) {
-                                Row(pageModifier) {
-                                    Column(pane.weight(1f), verticalArrangement = gap) { Overview() }
-                                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),
-                                        verticalArrangement = gap) { Controls() }
-                                }
-                            } else {
-                                Column(pageModifier.then(pane), verticalArrangement = gap) {
-                                    Overview()
-                                    Controls()
-                                }
-                            }
+                            }.getOrDefault(t("Indisponível", "Unavailable"))
                         }
                     }
-                    if (!landscape) NavigationBar(windowInsets = WindowInsets(0)) {
-                        navigation.forEach { i ->
-                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icons[i], titles[i]) })
-                        }
+                    Panel(t("Método • USB nativo", "Method • Native USB")) {
+                        Text("Shizuku • $shizukuState")
+                        Text(t("O acesso HID via ADB não foi confirmado. Apenas USB Host está disponível.", "HID access over ADB is unverified. Only USB Host is available."))
                     }
+                    Panel(t("Diagnóstico", "Diagnostics")) {
+                        fun report() = "Shizuku: $shizukuState • USB Host only\n" + usb.report(inputV60)
+                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
+                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
+                        OutlineAction({ payload = report(); saveText.launch("OpenAurum.txt") }) { Text("TXT") }
+                        OutlineAction({ payload = JSONObject().put("report", report()).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
+                        LabelAction(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
+                        Text(t("Últimas 12 entradas. A exportação inclui o registro completo.",
+                            "Last 12 entries. Export includes the complete log."), style = MaterialTheme.typography.bodySmall)
+                        Text(usb.recent, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("OpenAurum Hotline404x • Android Version " + BuildConfig.VERSION_NAME)
+                }
+            }
+            val gap = Arrangement.spacedBy(10.dp)
+            val pane = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp)
+            if (page == 5) {
+                val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
+                MouseMenu(items, mouseSelection, { mouseSelection = it }, pt, split, pageModifier) { mouse, measure ->
+                    mouseSelection = items.firstOrNull { it.mouse == mouse }?.mouseKey
+                    calibrating = measure
+                    mouseTest = mouse
+                }
+            } else if (split) {
+                Row(pageModifier) {
+                    Column(pane.weight(if(page<=2) 1.32f else 1f), verticalArrangement = gap) { Overview() }
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),
+                        verticalArrangement = gap) { Controls() }
+                }
+            } else {
+                Column(pageModifier.then(pane), verticalArrangement = gap) {
+                    Overview()
+                    Controls()
                 }
             }
         }

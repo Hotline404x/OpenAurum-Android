@@ -105,3 +105,10 @@
 ## 0.4.4
 
 - [x] Restringir as consultas de bateria à aba Mouse.
+
+## 0.5.0
+
+- [x] Unificar permissão e verificação em Conectar, manter Aplicar explícito e separar os diagnósticos.
+- [x] Reorganizar as seis áreas em paisagem, validar os vetores e simular permissões, reserva, falha HID e remoção.
+- [ ] Testar em Android 17 físico com OTG direto e hubs, incluindo recusa de permissão, retorno ao app, reconexão, digitação, mouse, editor e escala de 70% a 130%.
+- [ ] Conferir no V60 real a aplicação em um toque após reserva normal e após a alternativa exclusiva.

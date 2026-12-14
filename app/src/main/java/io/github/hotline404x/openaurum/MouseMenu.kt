@@ -55,7 +55,6 @@ internal fun MouseMenu(items: List<DeviceInfo>, selection: String?, select: (Str
     }
     val gap = Arrangement.spacedBy(10.dp)
     @Composable fun Details() {
-        Text("OPENAURUM   /   MOUSE", style=MaterialTheme.typography.labelLarge, color=accent)
         if (mice.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 mice.forEach { item ->
@@ -67,7 +66,10 @@ internal fun MouseMenu(items: List<DeviceInfo>, selection: String?, select: (Str
         }
         Panel(current?.name ?: "Mouse") {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                MouseArt(remember { MouseStats(-1) }, 0L, Modifier.width(94.dp).height(138.dp))
+                MouseArt(remember { MouseStats(-1) }, 0L, Modifier.width(100.dp).height(150.dp)
+                    .clickable(enabled=mouse!=null,onClickLabel=t("Testar mouse","Test mouse")) {
+                        mouse?.let { open(it,false) }
+                    })
                 Column(Modifier.weight(1f).padding(start=12.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text(when {
                         mouse != null -> t("● Conectado", "● Connected")

@@ -91,13 +91,16 @@ internal fun Modifier.arrive(window: Boolean = false): Modifier = composed {
     }
 }
 
-// A short translation with no initial transparency or overlapping outgoing page.
+// A single incoming layer keeps navigation responsive.
 internal fun Modifier.pageEntrance(): Modifier = composed {
     if (!LocalMotion.current) return@composed this
     val amount = LocalStyle.current.motion/100f
     val offset = remember { Animatable(1f) }
     LaunchedEffect(Unit) { offset.animateTo(0f, tween(80, easing = LinearOutSlowInEasing)) }
-    graphicsLayer { translationX = offset.value * amount * 5.dp.toPx() }
+    graphicsLayer {
+        translationX = offset.value * amount * 7.dp.toPx()
+        alpha = 1f - offset.value * amount * .18f
+    }
 }
 
 internal enum class ActionStyle { Solid, Outline, Text }

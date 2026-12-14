@@ -39,3 +39,7 @@ Na 0.4.2, SpinFrame.kt gera uma tabela estática somente por escolha explícita.
 Na 0.4.3, use PeripheralBattery.kt somente para a entrada selecionada no Android 12+. Não confunda carga ausente com 0% e suspenda leituras em segundo plano. Rode BatteryTest.
 
 Na 0.4.4, mantenha PeripheralBattery exclusivamente em MouseMenu.kt.
+
+## 0.5.0
+
+Studio.kt organiza as seis seções. MainActivity.kt mantém as ferramentas e o estado. Esta versão substitui o fluxo manual de 0.3.9. Apenas um toque em Conectar pode iniciar o fallback opcional de leitura da interface 2. Respeite exclusiveOnConnect e não inclua essa preferência no backup. Nunca inicie esse teste por simples enumeração. Aplicar é a ação explícita de escrita e não abre diálogo adicional. Preserve os diálogos dos testes avançados. Rode StudioTest e a suíte de regressão.
