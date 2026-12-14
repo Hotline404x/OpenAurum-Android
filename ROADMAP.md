@@ -83,3 +83,9 @@
 - [ ] Testar backup com o seletor de arquivos real e confirmar a aplicação das novas cenas no V60.
 - [ ] Só habilitar perfis de DPI físico se houver identificação inequívoca, protocolo e leitura de confirmação documentados.
 - [ ] Manter a assinatura de produção nos segredos do repositório para atualizações futuras.
+
+## 0.4.1
+
+- [x] Aba exclusiva de mouse com troca de entrada e atalhos de teste e calibração.
+- [x] Oito formatos editáveis, miniatura, deslocamento e opção de apagar o fundo.
+- [ ] Conferir o alinhamento das figuras no V60 real e a troca de entrada após reconectar um receptor no hub.

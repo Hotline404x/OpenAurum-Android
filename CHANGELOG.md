@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Nova aba Mouse com identificação, seleção de entrada, dados do receptor, meta, sensibilidade e atalhos para atividade e calibração.
+- Oito formatos de seleção no editor de teclas, miniatura completa, deslocamento e ajuste manual. A pintura pode manter as demais cores do desenho ou apagar as outras teclas.
+- Preservados os comandos, a confirmação de gravação e o formato de perfis do V60.
+
 ## 0.4.0
 
 - Corrigida a captura do mouse em janela focada. Testes de botões, scroll, direção, trajetória, CPS, pausas e eventos Android.

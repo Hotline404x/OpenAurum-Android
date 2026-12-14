@@ -145,6 +145,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
         saved.firstOrNull { profiles.getString(it, null) == draft }
     }
     val inputs = rememberInputs()
+    var mouseSelection by rememberSaveable { mutableStateOf<String?>(null) }
+    var calibrating by remember { mutableStateOf(false) }
     var mouseTest by remember { mutableStateOf<Peripheral?>(null) }
     var testId by remember { mutableStateOf<Int?>(null) }
     var testing by remember { mutableStateOf(false) }
@@ -209,9 +211,10 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             target == null || pendingId != target.deviceId || !usb.canTestExclusive(target))) dialog = ""
         if (dialog == "apply" && (!canWrite || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
     }
-    val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações")
-        else listOf("Home", "Lighting", "Keyboard", "Profiles", "Settings")
-    val icons = listOf(Icons.Default.Home, Icons.Default.Star, Icons.Default.Edit, Icons.AutoMirrored.Filled.List, Icons.Default.Settings)
+    val titles = if (pt) listOf("Início", "Iluminação", "Teclado", "Perfis", "Configurações", "Mouse")
+        else listOf("Home", "Lighting", "Keyboard", "Profiles", "Settings", "Mouse")
+    val icons = listOf(Icons.Default.Home, Icons.Default.Star, Icons.Default.Edit, Icons.AutoMirrored.Filled.List, Icons.Default.Settings, mouseIcon)
+    val navigation = listOf(0, 1, 2, 5, 3, 4)
     var payload by rememberSaveable { mutableStateOf("") }
     val saveFile = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching { checkNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(payload) } }
@@ -246,8 +249,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 it.pid == mouseTest?.pid && Role.MOUSE in it.roles }
             if (mouse == null) LaunchedEffect(Unit) {
                 mouseTest = null
+                calibrating = false
                 notice(t("Mouse desconectado", "Mouse disconnected"))
-            } else MouseLab(mouse, (ctx as MainActivity).capture, pt) { mouseTest = null }
+            } else MouseLab(mouse, (ctx as MainActivity).capture, pt, calibrating) { mouseTest = null; calibrating = false }
             return@MaterialTheme
         }
         if (testing) {
@@ -267,13 +271,13 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                             Column(Modifier.width(62.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-                                titles.forEachIndexed { i, title ->
+                                navigation.forEach { i ->
                                     val zoom by animateFloatAsState(if (tab == i && motion) 1f + .0012f * style.motion else 1f,
                                         tween(80), label = "tab")
                                     FilledTonalIconToggleButton(tab == i, { tab = i },
                                         colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
                                             checkedContainerColor = theme.primary, checkedContentColor = theme.onPrimary)) {
-                                        Icon(icons[i], title, Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
+                                        Icon(icons[i], titles[i], Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
                                     }
                                 }
                             }
@@ -311,6 +315,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                 if (page == 4) {
                                     Panel(t("Mouse • DPI e ponteiro", "Mouse • DPI and pointer")) {
                                         MouseDpi(inputs, devices, pt) { mouseTest = it }
+                                        LabelAction({ tab = 5 }) { Text(t("Abrir menu do mouse", "Open mouse menu")) }
                                     }
                                 }
                                 if (page == 0 && keyboard != null) {
@@ -537,17 +542,23 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                 }
                                 if (page == 2) {
                                     Panel(t("Deslize o teclado e toque nas teclas", "Scroll the board and tap keys")) {
-                                        Text(t("Selecionadas", "Selected") + " • " + selected.size)
-                                        OutlineAction({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
+                                        var isolate by remember { mutableStateOf(false) }
+                                        ShapePicker(pt, selected, ink) { selected = it }
+                                        Row(verticalAlignment=Alignment.CenterVertically) {
+                                            Text(t("Selecionadas", "Selected") + " • " + selected.size, Modifier.weight(1f))
+                                            LabelAction({ selected = emptySet() }) { Text(t("Limpar seleção", "Clear selection")) }
+                                        }
                                         Picker(light.copy(color = ink)) { ink = it.color }
-                                        RegionEditor(pt, selected, {selected=it}, ink, {ink=it}) { colors ->
-                                            val previous = keys.associateWith { light.paint[it] ?: light.color }
-                                            update(light.copy(mode=16,paint=previous+colors))
+                                        Row(verticalAlignment=Alignment.CenterVertically) {
+                                            Checkbox(isolate, { isolate = it })
+                                            Text(t("Apagar as outras teclas", "Turn off other keys"))
                                         }
                                         Action({
-                                            val previous = keys.associateWith { light.paint[it] ?: light.color }
-                                            update(light.copy(mode = 16, paint = previous + selected.associateWith { ink }))
+                                            update(light.paintSelection(selected.associateWith { ink }, isolate))
                                         }, enabled = selected.isNotEmpty()) { Text(t("Pintar na prévia", "Paint preview")) }
+                                        RegionEditor(pt, selected, {selected=it}, ink, {ink=it}) { colors ->
+                                            update(light.paintSelection(colors, isolate))
+                                        }
                                     }
                                 }
                                 if (page in 1..2 && target == null) {
@@ -631,7 +642,14 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                             }
                             val gap = Arrangement.spacedBy(if (landscape) 8.dp else 14.dp)
                             val pane = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(if (landscape) 8.dp else 14.dp)
-                            if (split && (page != 3 || saved.isNotEmpty())) {
+                            if (page == 5) {
+                                val items = remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }
+                                MouseMenu(items, mouseSelection, { mouseSelection = it }, pt, split, pageModifier) { mouse, measure ->
+                                    mouseSelection = items.firstOrNull { it.mouse == mouse }?.mouseKey
+                                    calibrating = measure
+                                    mouseTest = mouse
+                                }
+                            } else if (split && (page != 3 || saved.isNotEmpty())) {
                                 Row(pageModifier) {
                                     Column(pane.weight(1f), verticalArrangement = gap) { Overview() }
                                     Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp),
@@ -646,8 +664,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         }
                     }
                     if (!landscape) NavigationBar(windowInsets = WindowInsets(0)) {
-                        titles.forEachIndexed { i, title ->
-                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icons[i], title) })
+                        navigation.forEach { i ->
+                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icons[i], titles[i]) })
                         }
                     }
                 }
