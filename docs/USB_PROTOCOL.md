@@ -154,3 +154,7 @@ O teste de saída identifica apenas o tipo de rota informado por AudioTrack. Nã
 ## 0.7.0
 
 Nenhum pacote adicionado ou alterado. O modelo usa o identificador de entrada selecionado e mapeia posições físicas para índices de iluminação apenas na prévia. Na ausência do scan code usa keyCode quando reconhecido. Os modos 3D, seleção de padrão, instalação de versões e testes não reivindicam interfaces USB nem chamam Apply. Conectar e Aplicar continuam sujeitos ao filtro USB e à sessão V60 existentes.
+
+## MobiCore 0.8.0
+
+O driver Aurum V60 mantém as mesmas operações e bytes. A rota nova usa InputDevice LightsManager para luzes RGB de teclado externo expostas pelo Android, sem reivindicar interfaces USB. VID/PID do Aurum e reconhecimento no catálogo não permitem usar essa rota para o V60. As importações de perfis e backups continuam lendo o formato existente.

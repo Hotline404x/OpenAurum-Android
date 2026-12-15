@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">OpenAurum Android</string>
+    <string name="app_name">MobiCore</string>
     <string name="subtitle">USB diagnostic MVP · Aurum V60 · Android OTG</string>
     <string name="detected">Aurum V60 detected</string>
     <string name="not_detected">Aurum V60 not detected</string>

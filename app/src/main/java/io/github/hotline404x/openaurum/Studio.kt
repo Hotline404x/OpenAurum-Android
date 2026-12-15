@@ -54,7 +54,7 @@ private fun SideBar(tab:Int, titles:List<String>, wide:Boolean, logo:Boolean, ch
         verticalArrangement=Arrangement.spacedBy(2.dp,Alignment.CenterVertically),
         horizontalAlignment=Alignment.CenterHorizontally) {
         if(logo) Row(Modifier.padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.aurum),null,Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
+            Image(painterResource(R.drawable.mobicore),null,Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
             if(wide) Text("  AURUM",fontWeight=FontWeight.Bold,letterSpacing=2.sp)
         }
         sections.forEach { id ->
@@ -97,7 +97,7 @@ private fun Toolbar(title:String, tab:Int, state:SessionUi, pt:Boolean, connect:
             horizontalArrangement=Arrangement.spacedBy(9.dp,Alignment.Start)) {
             if(!narrow) {
                 Column(Modifier.width(this@BoxWithConstraints.maxWidth - if(keyboard) 384.dp else 287.dp)) {
-                    Text("OPENAURUM",color=colors.primary, fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold,lineHeight=13.sp)
+                    Text("MOBICORE",color=colors.primary, fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold,lineHeight=13.sp)
                     Text(title,style=MaterialTheme.typography.titleLarge)
                 }
             }

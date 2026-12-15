@@ -61,3 +61,7 @@ DirectAudio.kt usa AudioTrack PCM sem abrir microfone. Não infira audição pel
 ## 0.7.0
 
 Preserve o teste em foco, sem armazenamento de entradas. A escolha de layout em Layouts.kt nunca autoriza RGB. Teste ViewerTest, UpdatesTest e a captura 3D no emulador. Mantenha o formato de nome de asset da release estável, digest obrigatório, assinatura instalada, versionCode crescente e confirmação pelo instalador. A variante paralela não atualiza o app principal.
+
+## MobiCore
+
+Preserve permanentemente os créditos a Hotline404x como criador, idealizador e desenvolvedor, os links oficiais https://www.tiktok.com/@hotline404x e https://github.com/Hotline404x e a assinatura Created by Hotline404x na abertura. Preserve o crédito a its-danilo e as licenças de terceiros. O applicationId legado é necessário para atualização. O catálogo não autoriza comandos HID. Siga docs/COMPATIBILITY.md para requisitos de drivers.

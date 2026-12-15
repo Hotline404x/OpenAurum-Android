@@ -404,9 +404,12 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     Destination(4,titles[7],t("USB, testes do V60 e diagnóstico","USB, V60 tests and diagnostics")) {tab=7}
                     AudioTools(pt)
                     BackupTools(pt,!usb.busy && !usb.requesting)
+                    AboutMobiCore(pt)
+                    CompatibilityPanel(remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }, pt) { tab = 7 }
                     if(checkUpdates!=null) OutlineAction(checkUpdates) { Text(t("Verificar atualizações","Check for updates")) }
                 }
                 if (page <= 2) {
+                    if (page == 1) AndroidLighting(inputs, light, usb.demo, pt)
                     if (page!=0) Row(verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { ModeStrip(pt,page==2) {tab=it} }
                         LabelAction({
@@ -455,7 +458,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                             Text(if (name.trim() in saved) t("Atualizar perfil", "Update profile") else t("Criar perfil", "Create profile"))
                         }
                         OutlineAction({ open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(t("Importar JSON", "Import JSON")) }
-                        OutlineAction({ payload = draft; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar prévia", "Export preview")) }
+                        OutlineAction({ payload = draft; saveFile.launch("MobiCore.json") }) { Text(t("Exportar prévia", "Export preview")) }
                     }
                 }
             }
@@ -643,7 +646,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                                     saved = profiles.all.keys.sorted()
                                     if (rename && name == profile) name = dest
                                 }
-                                LabelAction({ payload = json; saveFile.launch("OpenAurum.json") }) { Text(t("Exportar", "Export")) }
+                                LabelAction({ payload = json; saveFile.launch("MobiCore.json") }) { Text(t("Exportar", "Export")) }
                                 LabelAction({ name = profile; dialog = "delete" }) { Text(t("Excluir", "Delete")) }
                             }
                         } }
@@ -708,16 +711,16 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     }
                     Panel(t("Diagnóstico", "Diagnostics")) {
                         fun report() = "Shizuku: $shizukuState • USB Host only\n" + usb.report(inputV60)
-                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenAurum", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
-                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "OpenAurum")) }) { Text(ctx.getString(R.string.share_logs)) }
-                        OutlineAction({ payload = report(); saveText.launch("OpenAurum.txt") }) { Text("TXT") }
-                        OutlineAction({ payload = JSONObject().put("report", report()).toString(); saveFile.launch("OpenAurum-log.json") }) { Text("JSON") }
+                        OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MobiCore", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
+                        OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "MobiCore")) }) { Text(ctx.getString(R.string.share_logs)) }
+                        OutlineAction({ payload = report(); saveText.launch("MobiCore.txt") }) { Text("TXT") }
+                        OutlineAction({ payload = JSONObject().put("report", report()).toString(); saveFile.launch("MobiCore-log.json") }) { Text("JSON") }
                         LabelAction(usb::clear) { Text(t("Limpar registros", "Clear logs")) }
                         Text(t("Últimas 12 entradas. A exportação inclui o registro completo.",
                             "Last 12 entries. Export includes the complete log."), style = MaterialTheme.typography.bodySmall)
                         Text(usb.recent, style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("OpenAurum Hotline404x • Android Version " + BuildConfig.VERSION_NAME)
+                    Text("MobiCore • " + BuildConfig.VERSION_NAME)
                 }
             }
             val gap = Arrangement.spacedBy(10.dp)

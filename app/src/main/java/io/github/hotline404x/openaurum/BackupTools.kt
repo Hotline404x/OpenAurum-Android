@@ -82,7 +82,7 @@ internal fun BackupTools(pt:Boolean,enabled:Boolean) {
     Panel(t("Backup completo","Full backup")) {
         Text(t("Perfis, favoritas, áudio, prévia RGB, aparência, preferências e metas de DPI. Sem eventos ou permissões USB.",
             "Profiles, favorites, audio, RGB preview, appearance, preferences and DPI targets. Excludes events and USB permissions."))
-        Action({save.launch("OpenAurum-backup.json")},enabled=enabled && !busy){ Text(t("Exportar JSON","Export JSON")) }
+        Action({save.launch("MobiCore-backup.json")},enabled=enabled && !busy){ Text(t("Exportar JSON","Export JSON")) }
         Action({load.launch(arrayOf("application/json","text/plain","application/octet-stream"))},enabled=enabled && !busy){
             Text(t("Restaurar JSON","Restore JSON"))
         }
