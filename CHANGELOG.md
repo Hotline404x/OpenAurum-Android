@@ -2,9 +2,9 @@
 
 ## 0.8.2
 
-- Um único APK oficial nas Releases, publicado como lançamento estável.
+- Um único APK para instalar e compartilhar, publicado como pré-lançamento.
 - Edição paralela descontinuada. Perfis e preferências podem ser migrados pelo backup JSON.
-- Assinatura permanente nas Releases e verificação de certificado e versionCode antes de publicar atualizações.
+- Publicação de betas pela CI com assinatura temporária, sem configuração de chave permanente.
 
 ## 0.8.1
 

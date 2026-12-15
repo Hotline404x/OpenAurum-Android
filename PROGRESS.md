@@ -192,4 +192,4 @@ O Início escolhe um teclado físico via InputManager, com opção do Aurum por 
 
 ## 0.8.2 • código 30
 
-A distribuição pública usa um único APK estável de produção. Removido o build paralelo. Debug e optimized são exclusivos para desenvolvimento e regressão. A primeira publicação estável depende de uma keystore permanente nos segredos do repositório. A migração de betas de outra assinatura e da variante paralela usa backup JSON.
+Por escolha do usuário, a distribuição continua em pré-lançamentos. A CI publica um único APK otimizado em cada tag de beta e a edição paralela permanece descontinuada. As betas usam uma chave temporária e a migração entre assinaturas usa backup JSON. O código Android da 0.8.2 foi preservado e os 95 testes por variante passaram na compilação local anterior.
