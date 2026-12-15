@@ -161,3 +161,13 @@ Continuação do commit a8cd1a9. A 0.6.1 permaneceu muda no aparelho. O emulador
 A abertura agora aguarda a primeira amostra e o primeiro plano. O app acompanha o estado de volume, toque e Não perturbe. Se houver bloqueio por silencioso, o usuário pode liberar os sons da mídia no Início. AudioTrack reproduz uma sequência de 440, 660 e 880 Hz e informa avanço e rota. A variante local OpenAurum Áudio permite comparar áudio direto ao lado da beta com outra assinatura. A CI usa o monitor de um dispositivo virtual isolado quando disponível. Validação acústica no telefone ainda pendente.
 
 Passaram 80 testes unitários em debug e 80 em optimized, incluindo abertura fora de ordem, rota e análise de frequência das três notas. Os vetores HID continuam idênticos.
+
+O emulador 17 da execução 49396952820 informou 28800 de 28800 quadros de PCM na rota 2 e aceitou as duas outras reproduções, mas o monitor PulseAudio do host mediu silêncio. Para distinguir a saída do Android da saída do host, a verificação seguinte usa a saída digital do AVD descartável com scrcpy 5.1 e exige sinal e as três frequências. O APK não recebe dependências nem permissões adicionais. Nenhum arquivo de áudio capturado é publicado.
+
+## 0.7.0 • código 25
+
+O usuário confirmou áudio funcionando na 0.6.1. Encerrada a investigação de áudio. A CI conserva testes dos players e acrescenta abertura do modelo e exposição em Android 17. Base remota 4dd7054, ramo codex/keyboard-3d.
+
+Layouts.kt gera 18 combinações. ModelView.kt, ModelShaders.kt e KeyMesh.kt desenham malha procedural, atlas de letras, curso das teclas e iluminação da prévia. O aplicativo principal usa Updates.kt para releases estáveis. Há uma versão opcional com sufixo .soundcheck para testar sem substituir a beta assinada por outro runner.
+
+88 testes em debug e 88 em optimized sem falhas. Comparação dos 45 relatórios com a referência sem diferença. Simulações de conexão e mouse passaram. Na JVM a malha compacta tem de 8.920 a 22.088 triângulos. Isso não mede FPS. Faltam medições em Mali e Adreno, validação USB, Bluetooth e atualização real entre versões estáveis de mesma assinatura.

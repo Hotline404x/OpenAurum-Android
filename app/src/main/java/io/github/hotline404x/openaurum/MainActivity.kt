@@ -171,6 +171,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var calibrating by remember { mutableStateOf(false) }
     var mouseTest by remember { mutableStateOf<Peripheral?>(null) }
     var testId by remember { mutableStateOf<Int?>(null) }
+    var viewer by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     BackHandler(enabled = tab != 0 && dialog.isEmpty() && !testing && mouseTest == null) {
         tab = if(tab==7) 4 else 0
@@ -317,6 +318,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     }
     val theme = remember(style.theme,style.accent) { style.colors() }
     MaterialTheme(colorScheme = theme, typography=studioType, shapes=Shapes(small=RoundedCornerShape(10.dp),medium=RoundedCornerShape(14.dp),large=RoundedCornerShape(18.dp))) {
+        val checkUpdates = updateHost(pt, !testing && mouseTest == null && !usb.busy && dialog.isEmpty())
         if (mouseTest != null) {
             val mouse = inputs.firstOrNull { it.id == mouseTest?.id && it.vid == mouseTest?.vid &&
                 it.pid == mouseTest?.pid && Role.MOUSE in it.roles }
@@ -328,7 +330,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             return@MaterialTheme
         }
         if (testing) {
-            KeyTester(inputs, pt, testId) { testing = false; testId = null }
+            KeyTester(inputs,pt,testId,viewer,light,spin.paused,canWrite && usb.applied==light) { testing=false;viewer=false;testId=null }
             return@MaterialTheme
         }
         StudioShell(tab,titles,pt,session,{ tab = it },{
@@ -402,9 +404,16 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     Destination(4,titles[7],t("USB, testes do V60 e diagnóstico","USB, V60 tests and diagnostics")) {tab=7}
                     AudioTools(pt)
                     BackupTools(pt,!usb.busy && !usb.requesting)
+                    if(checkUpdates!=null) OutlineAction(checkUpdates) { Text(t("Verificar atualizações","Check for updates")) }
                 }
                 if (page <= 2) {
-                    if (page!=0) ModeStrip(pt,page==2) {tab=it}
+                    if (page!=0) Row(verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { ModeStrip(pt,page==2) {tab=it} }
+                        LabelAction({
+                            testId=keyboards.firstOrNull { matchesV60(it.vid,it.pid) }?.id ?: keyboard?.id
+                            viewer=true;testing=true
+                        }) { Text("3D") }
+                    }
                     KeyboardStage(light,active,pt,page==2,if(page==2) selected else emptySet(),wheelPreview,spin) { key ->
                         selected=if(key in selected) selected-key else selected+key
                     }

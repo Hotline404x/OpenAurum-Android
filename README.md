@@ -1,6 +1,18 @@
 # OpenAurum Android
 
-Versão 0.6.2 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+Versão 0.7.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+
+## Visualização e teste
+
+Em **Teclado → 3D**, arraste para girar, use a roda ou a pinça para aproximar e dois dedos ou Shift + arraste para deslocar. A barra superior rola na horizontal. **Centralizar** restaura a câmera. **Exposição** gira o teclado e **Tela cheia** recolhe os controles. Em **Teste 3D**, escolha o dispositivo no menu de tamanho e pressione várias teclas. A captura fica restrita ao teste em foco. Para ghosting use **2D**.
+
+Toque em **60% · ABNT2** ou no tamanho atual para escolher entrada, tamanho, padrão e gráficos. As opções de qualidade vão de Baixa a Ultra, com seleção automática por memória do aparelho. MSAA depende da GPU. O limite de FPS é um teto. O 3D usa OpenGL ES 3.0 e o 2D continua disponível em dispositivos incompatíveis. A referência V60 usa o mapa do projeto e as proporções aproximadas da foto. Os outros modelos são genéricos. USB, hub e Bluetooth precisam aparecer como teclado no Android. O Android pode reservar combinações e não informa se o mecanismo é mecânico ou de membrana.
+
+A prévia acompanha o rascunho RGB, inclusive Aurora e Oceano. A animação é uma simulação local. Use **Conectar** e **Aplicar** para o envio físico exclusivo ao V60.
+
+## Atualização pelo aplicativo
+
+Na abertura, o app principal consulta a última versão estável no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. Betas ficam de fora. O APK oficial deve se chamar `OpenAurum-Android-vX.Y.Z.apk` e ter digest SHA-256 no GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final. Se a assinatura divergir, preserve a instalação e exporte os dados. A variante paralela **OpenAurum 3D** tem dados próprios, USB manual e não recebe atualizações do pacote principal.
 
 ## Áudio
 
@@ -8,7 +20,7 @@ Se o Android estiver no silencioso ou na vibração, **Início → Ativar e test
 
 **Testar saída de áudio** reproduz três notas por AudioTrack e informa a saída identificada pelo Android e a porcentagem que avançou no leitor. A porcentagem não mede o volume nem confirma que o som foi ouvido. Se aparecer USB ou Bluetooth, confira a saída de mídia escolhida pelo Android. Se só ouvir essas notas, ligue **Usar áudio direto** para os efeitos. Esse modo e o modo de compatibilidade são alternativos. As escolhas de saída não são exportadas.
 
-Se a assinatura do APK anterior for diferente, a variante de teste **OpenAurum Áudio** pode ser instalada em paralelo. Ela começa com áudio direto e inclui o teste na tela inicial. Tem armazenamento próprio e conexão USB manual. Para compilá-la use `./gradlew assembleSoundCheck`. Para transferir suas preferências, exporte o backup no app anterior e importe uma cópia em Configurações. Não é necessário desinstalar o original para o teste.
+Se a assinatura do APK anterior for diferente, a variante de teste **OpenAurum 3D** pode ser instalada em paralelo. Ela começa com áudio direto e inclui o teste na tela inicial. Tem armazenamento próprio e conexão USB manual. Para compilá-la use `./gradlew assembleSoundCheck`. Para transferir suas preferências, exporte o backup no app anterior e importe uma cópia em Configurações. Não é necessário desinstalar o original para o teste.
 
 Em **Configurações → Áudio**, controle o volume, a abertura e os efeitos gerais. Toque no nome de um dos nove sons para ouvi-lo no estilo Futurista, Minimalista ou Frutiger Aero. A prévia da abertura funciona mesmo com a abertura automática desligada, desde que os efeitos estejam ativos. O volume inicial é 35%. Use as teclas de volume para ajustar a mídia e toque em **Testar som**. O app mostra se o Android aceitou a reprodução, se a mídia ou os efeitos estão zerados, ou se um modo silencioso bloqueia o teste. A saída pode estar em fones ou Bluetooth.
 
@@ -88,7 +100,7 @@ Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **P
 
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.6.2-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.7.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -105,7 +117,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.6.2 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.7.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 
@@ -133,7 +145,7 @@ Em Configurações → Avançado, confira USB e Entradas do Android. O mesmo apa
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow de criação da branch codex/audio-output prepara a prévia v0.6.2-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow de criação da branch codex/keyboard-3d prepara a prévia v0.7.0-beta.1 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 

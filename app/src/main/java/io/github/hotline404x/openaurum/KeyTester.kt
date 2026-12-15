@@ -56,7 +56,6 @@ internal val compactRows = rows.mapIndexed { y, row ->
     row.mapIndexed { x, key -> Cap(compactScans[y][x], key.label, key.width) }
 }
 
-internal enum class LayoutSize(val percent: String) { FULL("100%"), COMPACT("60%") }
 
 internal fun Peripheral.layoutSize(): LayoutSize? = when {
     Role.KEYBOARD !in roles -> null
@@ -78,6 +77,7 @@ internal class HeldKeys(private val pulse: (Int) -> Unit = {}) {
     fun handle(id: Int, event: KeyEvent): Boolean {
         if (event.deviceId != id || !event.isFromSource(InputDevice.SOURCE_KEYBOARD)) return false
         val scan = when (event.scanCode) {
+            0 -> fallbackScan(event.keyCode)
             139 -> 127 // KEY_MENU
             95 -> 121 // KEY_KPJPCOMMA
             else -> event.scanCode
@@ -102,10 +102,11 @@ internal class HeldKeys(private val pulse: (Int) -> Unit = {}) {
 }
 
 @Composable
-internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean, expanded: Boolean, pt: Boolean = true) {
+internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean, expanded: Boolean, pt: Boolean = true,
+    layout: LayoutSize=if(compact) LayoutSize.COMPACT else LayoutSize.FULL, standard:Standard=Standard.ABNT2) {
     val activity = LocalContext.current as MainActivity
     val scope = rememberCoroutineScope()
-    val flashing = remember(keyboard, active, compact) { mutableStateMapOf<Int, Job>() }
+    val flashing = remember(keyboard, active, layout, standard) { mutableStateMapOf<Int, Job>() }
     fun pulse(scan: Int) {
         flashing.remove(scan)?.cancel()
         flashing[scan] = scope.launch {
@@ -113,7 +114,7 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
             flashing.remove(scan)
         }
     }
-    val held = remember(keyboard, active, compact) { HeldKeys(::pulse) }
+    val held = remember(keyboard, active, layout, standard) { HeldKeys(::pulse) }
     DisposableEffect(held) {
         fun clear() {
             held.clear()
@@ -133,7 +134,7 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
             clear()
         }
     }
-    val board = if (compact) compactRows else fullRows
+    val board = remember(layout, standard) { layoutRows(layout,standard) }
     var expected by remember(held) { mutableStateOf(emptySet<Int>()) }
     if (expanded && active) {
         Text(if (pt) "Ghosting • toque nas teclas que pretende testar e segure a combinação no teclado físico."
@@ -146,7 +147,7 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
             LabelAction({expected=emptySet()}) {Text(if(pt) "Limpar alvo" else "Clear target")}
         }
     }
-    val width = if (compact) 15f else 22.7f
+    val width = board.maxOf { line -> line.sumOf { it.width.toDouble() }.toFloat() }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val unit = (maxWidth / width).coerceIn(if (expanded) 30.dp else 22.dp, 66.dp)
         Box(Modifier.horizontalScroll(rememberScrollState()).height(unit * board.size)) {
@@ -199,39 +200,122 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
 }
 
 @Composable
-internal fun KeyTester(inputs: List<Peripheral>, pt: Boolean, initial: Int? = null, close: () -> Unit) {
-    val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
-    var chosen by remember { mutableStateOf(initial) }
-    val keyboard = keyboards.find { it.id == chosen } ?: keyboards.singleOrNull()?.takeIf { chosen == null }
-    val layout = keyboard?.layoutSize()
-    var fallback by remember(keyboard) { mutableStateOf(LayoutSize.FULL) }
-    BackHandler { close() }
+internal fun KeyTester(inputs:List<Peripheral>,pt:Boolean,initial:Int?,model:Boolean,
+                       light:Lighting,paused:Float?,applied:Boolean,close:()->Unit) {
+    val devices=inputs.filter { Role.KEYBOARD in it.roles }
+    var chosen by remember { mutableStateOf(initial ?: devices.singleOrNull()?.id) }
+    val device=devices.firstOrNull { it.id==chosen }
+    val context=LocalContext.current
+    val prefs=remember { context.getSharedPreferences("keyboard-view",0) }
+    val profile=device?.let { "${it.vid}_${it.pid}" } ?: "preview"
+    val suggested=device?.layoutSize() ?: if(model && device==null) LayoutSize.COMPACT else LayoutSize.FULL
+    var size by remember(profile) { mutableStateOf(LayoutSize.entries.getOrNull(prefs.getInt(profile,-1)) ?: suggested) }
+    var region by remember(profile) { mutableStateOf(Standard.entries.getOrNull(prefs.getInt("std$profile",-1)) ?: Standard.ABNT2) }
+    var mode by remember { mutableIntStateOf(if(model) 1 else 0) }
+    var full by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(!model) }
+    var reset by remember { mutableIntStateOf(0) }
+    var options by remember { mutableStateOf(Graphics(prefs.getInt("quality",0),prefs.getBoolean("shadow",true),
+        prefs.getBoolean("reflection",true),prefs.getBoolean("aa",true),prefs.getInt("fps",60))) }
+    fun save(g:Graphics) {
+        options=g
+        prefs.edit().putInt("quality",g.quality).putBoolean("aa",g.aa).putBoolean("shadow",g.shadows)
+            .putBoolean("reflection",g.reflections).putInt("fps",g.fps).apply()
+    }
+    fun t(a:String,b:String)=if(pt)a else b
+    val v60=size==LayoutSize.COMPACT && region==Standard.ABNT2 &&
+        (device==null || matchesV60(device.vid,device.pid))
+    val desc=if(v60) t("Aurum V60 · referência","Aurum V60 · reference") else t("Modelo genérico","Generic model")
+    BackHandler { if(full)full=false else close() }
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LabelAction(close) { Text(if (pt) "‹ Voltar" else "‹ Back") }
-                Text((if (pt) "Teste " else "Test ") + (layout ?: fallback).percent + "  ·  ABNT2",
-                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            }
-            if (keyboards.isEmpty()) Text(if (pt) "Conecte um teclado físico." else "Connect a physical keyboard.")
-            if (keyboards.isNotEmpty() && keyboard == null) Text(if (pt) "Escolha um teclado" else "Choose a keyboard")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                keyboards.forEach { d ->
-                    Choice(keyboard == d, { chosen = d.id }, { Text(d.title(pt)) })
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                LabelAction({if(full)full=false else close()}) { Text(if(full)t("Reduzir","Shrink") else t("‹ Voltar","‹ Back")) }
+                if(!full) {
+                    listOf("2D","3D",t("Exposição","Showcase"),t("Teste 3D","3D test")).forEachIndexed { i,label ->
+                        Choice(mode==i,{mode=i;panel=i==0 || (i==3 && device==null)},{Text(label)})
+                    }
+                    LabelAction({panel=!panel}) { Text(size.percent+" · "+region.name+" ▾") }
+                }
+                if(mode!=0) {
+                    LabelAction({reset++}) {Text(t("Centralizar","Reset"))}
+                    if(!full) LabelAction({full=true}) {Text(t("Tela cheia","Full screen"))}
                 }
             }
-            if (keyboard != null && layout == null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LayoutSize.entries.forEach { size ->
-                        Choice(fallback == size, { fallback = size }, { Text(size.percent) })
+            if(!full && panel) {
+                Column(Modifier.heightIn(max=124.dp).verticalScroll(rememberScrollState())) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        devices.forEach { d -> Choice(device==d,{chosen=d.id},{Text(d.title(pt))}) }
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        LayoutSize.entries.forEach { s -> Choice(size==s,{size=s;prefs.edit().putInt(profile,s.ordinal).apply()},{Text(s.percent)}) }
+                        Standard.entries.forEach { r -> Choice(region==r,{region=r;prefs.edit().putInt("std$profile",r.ordinal).apply()},{Text(r.name)}) }
+                    }
+                    if(mode!=0) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            listOf(t("Automática","Auto"),t("Baixa","Low"),t("Média","Medium"),t("Alta","High"),"Ultra").forEachIndexed { i,name ->
+                                Choice(options.quality==i,{save(options.copy(quality=i))},{Text(name)})
+                            }
+                            Choice(options.shadows,{save(options.copy(shadows=!options.shadows))},{Text(t("Sombras","Shadows"))})
+                            Choice(options.reflections,{save(options.copy(reflections=!options.reflections))},{Text(t("Reflexos","Reflections"))})
+                            Choice(options.aa,{save(options.copy(aa=!options.aa))},{Text("MSAA")})
+                            listOf(24,30,60,90,120).forEach { n->Choice(n==options.fps,{save(options.copy(fps=n))},{Text("$n FPS")}) }
+                        }
+                        Text(t("Arraste para girar. Pinça ou roda para zoom. Dois dedos ou Shift + arraste para mover.",
+                            "Drag to orbit. Pinch or scroll to zoom. Two fingers or Shift + drag to pan."),style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }
-            TestBoard(keyboard, keyboard != null, (layout ?: fallback) == LayoutSize.COMPACT, true, pt)
-            Text(if (pt) "Toque ou pressione para piscar. Nada é salvo. Algumas teclas são reservadas pelo Android."
-                else "Tap or press to flash. Nothing is saved. Android reserves some keys.",
-                style = MaterialTheme.typography.bodySmall)
+            if(mode==0) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Text(device?.name ?: t("Selecione um teclado físico USB ou Bluetooth.","Select a physical USB or Bluetooth keyboard."))
+                    TestBoard(device,device!=null,size==LayoutSize.COMPACT,true,pt,size,region)
+                    Text(t("Sem histórico. O Android pode reservar certas teclas.","No history. Android may reserve some keys."))
+                }
+            } else {
+                val caps=remember(size,region) {layoutRows(size,region).positions()}
+                val motion=LocalMotion.current
+                var trigger by remember { mutableIntStateOf(64) }
+                val scope=rememberCoroutineScope()
+                val pulses=remember(device,mode) { mutableStateMapOf<Int,Job>() }
+                val held=remember(device,mode) { HeldKeys { scan ->
+                    trigger=scanToLed[scan] ?: trigger
+                    pulses.remove(scan)?.cancel()
+                    pulses[scan]=scope.launch {delay(85);pulses.remove(scan)}
+                } }
+                if(mode==3 && device!=null) DisposableEffect(device,held) {
+                    val owner=context as MainActivity
+                    fun clear() { held.clear();pulses.values.forEach { it.cancel() };pulses.clear() }
+                    owner.testInput={ event ->held.handle(device.id,event) }
+                    owner.clearInput=::clear
+                    onDispose { owner.testInput=null;owner.clearInput=null;clear() }
+                }
+                val status=when {
+                    mode==3 && device==null->t("Escolha o teclado acima","Select a keyboard above")
+                    mode==3->"${device?.name} · ${held.down.size} ↓"
+                    applied && v60 && device!=null ->t("Ajustes enviados ao V60","Settings sent to V60")
+                    else -> effectName(light.mode,pt)
+                }
+                if(!full) Text(desc+" · "+t("Prévia RGB","RGB preview")+" · "+status,
+                    style=MaterialTheme.typography.bodySmall,modifier=Modifier.horizontalScroll(rememberScrollState()))
+                val mgr=context.getSystemService(android.app.ActivityManager::class.java)
+                val auto=if(mgr.isLowRamDevice || mgr.memoryClass<192) 1 else 2
+                val effective=if(options.quality==0)options.copy(quality=auto,aa=auto>1 && options.aa) else options
+                val scene=Scene(light,held.down+pulses.keys,mode==2,motion,if(light.previewOnly)paused else null,reset,trigger)
+                var failed by remember { mutableStateOf(false) }
+                if(failed || mgr.deviceConfigurationInfo.reqGlEsVersion<0x30000) {
+                    Text(t("3D requer OpenGL ES 3.0. Use o modo 2D.","3D requires OpenGL ES 3.0. Use 2D mode."))
+                } else key(caps,effective) {
+                    val view=remember { ModelView(context,caps,effective,scene){ failed=true } }
+                    androidx.compose.ui.viewinterop.AndroidView(factory={view},modifier=Modifier.weight(1f).fillMaxWidth(),
+                        update={it.update(scene)})
+                    androidx.lifecycle.compose.LifecycleResumeEffect(view) {
+                        view.running(true)
+                        onPauseOrDispose { view.running(false) }
+                    }
+                }
+            }
         }
     }
 }

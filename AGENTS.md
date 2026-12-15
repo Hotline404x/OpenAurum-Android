@@ -57,3 +57,7 @@ Mantenha o áudio em USAGE_MEDIA e STREAM_MUSIC, o silencioso por padrão e o bl
 ## 0.6.2
 
 DirectAudio.kt usa AudioTrack PCM sem abrir microfone. Não infira audição pela resposta do player. O sinal do monitor de saída do emulador só evidencia a execução virtual. Mantenha StartupCue, o opt-in do silencioso, a proteção de Não perturbe e os testes de OutputTest. A variante opcional soundCheck usa pacote próprio, USB manual e áudio direto inicial. Verifique o manifesto de ambas as variantes.
+
+## 0.7.0
+
+Preserve o teste em foco, sem armazenamento de entradas. A escolha de layout em Layouts.kt nunca autoriza RGB. Teste ViewerTest, UpdatesTest e a captura 3D no emulador. Mantenha o formato de nome de asset da release estável, digest obrigatório, assinatura instalada, versionCode crescente e confirmação pelo instalador. A variante paralela não atualiza o app principal.

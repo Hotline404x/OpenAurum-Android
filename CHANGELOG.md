@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Testador 2D e 3D para teclados reconhecidos pelo Android. Escolha manual de 60%, 65%, 75%, 80%, 96% ou 100% em ABNT2, ANSI e ISO.
+- Modelo tridimensional com teclas independentes, luzes do rascunho, exposição, câmera livre, tela cheia e controles de qualidade.
+- Consulta de versões estáveis no GitHub com verificação de integridade, assinatura e versão antes do instalador do Android.
+- Preservados sons, cenas, perfis, mouse, DPI e transporte HID do V60.
+
 ## 0.6.2
 
 - Corrige o som inicial perdido quando a tela abria antes do carregamento do áudio. Início sinaliza bloqueios e permite autorizar mídia no silencioso.

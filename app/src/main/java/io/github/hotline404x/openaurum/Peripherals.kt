@@ -59,7 +59,8 @@ internal fun rememberInputs(): List<Peripheral> {
                 if (d.isVirtual || (Build.VERSION.SDK_INT >= 29 && !d.isExternal)) return@mapNotNull null
                 val roles = buildSet {
                     if (d.supportsSource(InputDevice.SOURCE_KEYBOARD) &&
-                        d.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC) add(Role.KEYBOARD)
+                        (d.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC ||
+                        d.hasKeys(android.view.KeyEvent.KEYCODE_A,android.view.KeyEvent.KEYCODE_Z).all { it })) add(Role.KEYBOARD)
                     if (d.supportsSource(InputDevice.SOURCE_MOUSE) || d.supportsSource(InputDevice.SOURCE_MOUSE_RELATIVE)) add(Role.MOUSE)
                 }
                 if (roles.isEmpty()) null else Peripheral(id, d.name, d.vendorId, d.productId, roles)
