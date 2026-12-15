@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.4
+
+- Conectar mostra o teclado reconhecido pelo Android e abre seu testador.
+- A autorização USB para RGB fica reservada ao Aurum V60 quando ele é o teclado selecionado.
+
 ## 0.8.3
 
 - Shizuku em Configurações com atualização ao conectar, desconectar e voltar ao app.

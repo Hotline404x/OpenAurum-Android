@@ -275,7 +275,12 @@ jobs:
               Path("screens", labels[0] + ".png").write_bytes(png)
               print(labels[0], "landscape", len(png))
               if labels[0] == "Home":
-                  assert find(("Connect", "Conectar")) is None, "V60 action displayed without a V60"
+                  x1, y1, x2, y2 = locate(("Connect", "Conectar"))
+                  adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+                  locate(("Connect keyboard", "Conectar teclado"))
+                  locate(("Scan again", "Buscar novamente"))
+                  x1, y1, x2, y2 = locate(("Close", "Fechar"))
+                  adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
           width = int.from_bytes(png[16:20], "big")
           height = int.from_bytes(png[20:24], "big")
           left,right=.36,.75

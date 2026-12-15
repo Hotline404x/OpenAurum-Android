@@ -25,6 +25,9 @@ internal fun selectedHomeKeyboard(choices: List<HomeKeyboard>, preferred: String
     choices.singleOrNull { preferred != null && it.preference == preferred } ?:
     choices.firstOrNull()
 
+internal fun usesV60Connection(selected: HomeKeyboard?, usbV60: Boolean, demo: Boolean): Boolean =
+    selected?.isV60 == true && usbV60 && !demo
+
 @Composable
 internal fun HomeKeyboardPicker(
     choices: List<HomeKeyboard>, current: HomeKeyboard?, pt: Boolean, select: (HomeKeyboard) -> Unit
