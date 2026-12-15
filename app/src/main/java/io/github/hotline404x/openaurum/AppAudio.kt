@@ -69,8 +69,7 @@ internal class AppAudio(context:Context, private val prefs:SharedPreferences) {
         private set
     var compatibility by mutableStateOf(prefs.getBoolean("audioCompat",false))
         private set
-    val companionBuild=app.packageName.endsWith(".soundcheck")
-    var direct by mutableStateOf(prefs.getBoolean("directPCM",companionBuild && !compatibility))
+    var direct by mutableStateOf(prefs.getBoolean("directPCM",false))
         private set
     var loaded by mutableStateOf(false)
         private set

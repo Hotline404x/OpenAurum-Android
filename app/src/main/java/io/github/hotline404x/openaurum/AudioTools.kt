@@ -36,17 +36,6 @@ internal fun AudioHint(pt:Boolean) {
     val audio=LocalAudio.current
     val reason=audio.policy
     if(!audio.options.enabled) return
-    if(reason==AudioStatus.READY && audio.companionBuild) {
-        Column(Modifier.fillMaxWidth()) {
-            OutlinedButton(audio::testOutput,enabled=!audio.checking) {
-                Text(if(pt) "Testar saída de áudio" else "Test audio output")
-            }
-            OutputSummary(audio,pt)
-            if(audio.testResult==AudioStatus.FAIL)
-                Text(if(pt) AudioStatus.FAIL.pt else AudioStatus.FAIL.en)
-        }
-        return
-    }
     if(reason !in setOf(AudioStatus.SILENT,AudioStatus.MEDIA,AudioStatus.DND,AudioStatus.UNKNOWN)) return
     Column(Modifier.fillMaxWidth()) {
         Text(if(pt) reason.pt else reason.en,style=MaterialTheme.typography.bodyMedium)

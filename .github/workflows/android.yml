@@ -24,13 +24,32 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: MobiCore-0.8.1-optimized
+          name: internal-android-smoke-apk
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
+  signing-prerequisite:
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.ref == 'refs/heads/codex/stable-release' &&
+       (github.event_name == 'workflow_dispatch' || github.event.created))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check production signing secrets
+        env:
+          KEYSTORE: ${{ secrets.AURUM_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.AURUM_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.AURUM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.AURUM_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing production signing secret. See README.md, Publicar releases assinadas."
+              exit 1
+            fi
+          done
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, startup-android-17]
+    needs: [build, startup-android-17, signing-prerequisite]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -45,58 +64,63 @@ jobs:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Check release version and signing secrets
+      - name: Resolve stable version and decode production key
         env:
           KEYSTORE: ${{ secrets.AURUM_KEYSTORE_BASE64 }}
-          AURUM_STORE_PASSWORD: ${{ secrets.AURUM_STORE_PASSWORD }}
-          AURUM_KEY_ALIAS: ${{ secrets.AURUM_KEY_ALIAS }}
-          AURUM_KEY_PASSWORD: ${{ secrets.AURUM_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE" && test -n "$AURUM_STORE_PASSWORD" && test -n "$AURUM_KEY_ALIAS" && test -n "$AURUM_KEY_PASSWORD"
-          VERSION="${GITHUB_REF_NAME#v}"
-          grep -F "versionName = \"$VERSION\"" app/build.gradle.kts
-          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/aurum-release.jks"
-      - name: Build signed APK
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag=v0.8.2
+          fi
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          grep -Fx "        versionName = \"${tag#v}\"" app/build.gradle.kts
+          echo "MOBICORE_TAG=$tag" >> "$GITHUB_ENV"
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/aurum-release.jks"
+      - name: Build production APK
         env:
           AURUM_KEYSTORE_PATH: ${{ runner.temp }}/aurum-release.jks
           AURUM_STORE_PASSWORD: ${{ secrets.AURUM_STORE_PASSWORD }}
           AURUM_KEY_ALIAS: ${{ secrets.AURUM_KEY_ALIAS }}
           AURUM_KEY_PASSWORD: ${{ secrets.AURUM_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
-      - name: Verify signature
-        run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk "MobiCore-$GITHUB_REF_NAME.apk"
-          cp "MobiCore-$GITHUB_REF_NAME.apk" "OpenAurum-Android-$GITHUB_REF_NAME.apk"
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "MobiCore-$GITHUB_REF_NAME.apk" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "MobiCore $GITHUB_REF_NAME" --notes-file CHANGELOG.md
-  preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/my-keyboard' && startsWith(github.event.head_commit.message, 'Publica MobiCore 0.8.1')
-    needs: [build, startup-android-17]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: build-tools;35.0.0
-      - uses: actions/download-artifact@v4
-        with:
-          name: MobiCore-0.8.1-optimized
-      - name: Publish experimental APK once
+      - name: Verify production signature and update compatibility
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
-          apk=MobiCore-0.8.1-optimized.apk
-          mv app-optimized.apk "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
-          sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.8.1-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "MobiCore 0.8.1 beta 1" \
-            --notes "O coração do seu setup mobile. Criado e desenvolvido por Hotline404x. Tela inicial adaptada ao teclado conectado, com seleção lembrada e atalho para o testador. Use o APK de mesmo certificado para atualizar. O APK da beta usa assinatura temporária do Actions."
+          set -euo pipefail
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          apk="MobiCore-$MOBICORE_TAG.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          signer() {
+            "$apksigner" verify --print-certs "$1" | sed -n 's/^Signer #.* certificate SHA-256 digest: //p' | sort
+          }
+          code() {
+            "$aapt" dump badging "$1" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p"
+          }
+          current_signer=$(signer "$apk")
+          test -n "$current_signer"
+          if previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>&1); then
+            [[ "$previous" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            gh release download "$previous" --pattern "MobiCore-$previous.apk" --output "$RUNNER_TEMP/previous.apk"
+            if [[ "$current_signer" != "$(signer "$RUNNER_TEMP/previous.apk")" ]]; then
+              echo "::error::Production certificate differs from the previous stable release."
+              exit 1
+            fi
+            [[ "$(code "$apk")" -gt "$(code "$RUNNER_TEMP/previous.apk")" ]]
+          elif [[ "$previous" != *'HTTP 404'* ]]; then
+            echo "::error::Could not verify previous stable release."
+            exit 1
+          fi
+      - name: Publish one stable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$MOBICORE_TAG" "MobiCore-$MOBICORE_TAG.apk" \
+            --target "$GITHUB_SHA" --latest --title "MobiCore $MOBICORE_TAG" --notes-file CHANGELOG.md
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -105,7 +129,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MobiCore-0.8.1-optimized
+          name: internal-android-smoke-apk
       - name: Prepare Android 17 emulator
         run: |
           set -eu
