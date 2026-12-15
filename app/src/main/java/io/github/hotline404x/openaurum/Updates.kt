@@ -133,7 +133,6 @@ private fun verifyPackage(ctx:Context,file:File,r:Release) {
 
 @Composable
 internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
-    if(BuildConfig.APPLICATION_ID.endsWith(".soundcheck")) return null
     val ctx=LocalContext.current
     val scope=rememberCoroutineScope()
     val prefs=remember {ctx.getSharedPreferences("updates",0)}

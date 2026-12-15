@@ -4,7 +4,7 @@
 
 **Criador e idealizador e desenvolvedor: Hotline404x.** [TikTok oficial](https://www.tiktok.com/@hotline404x) · [GitHub](https://github.com/Hotline404x).
 
-A versão 0.8.0 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
+A versão 0.8.2 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
 
 Em **Configurações → Catálogo de compatibilidade**, pesquise por marca, modelo, protocolo ou VID:PID e acesse o diagnóstico exportável. O índice tem 2.074 entradas via catálogo público VIA. A presença no índice registra uma referência de identificação. O RGB físico do Aurum V60 é confirmado. Outros teclados podem usar o testador de teclas sempre que o Android os reconhecer. Consulte [Notas de compatibilidade](docs/COMPATIBILITY.md).
 
@@ -20,15 +20,13 @@ A prévia acompanha o rascunho RGB, inclusive Aurora e Oceano. A animação é u
 
 ## Atualização pelo aplicativo
 
-Na abertura, o app principal consulta a última versão estável no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. Betas ficam de fora. O APK oficial deve se chamar `MobiCore-vX.Y.Z.apk` ou usar o nome legado `OpenAurum-Android-vX.Y.Z.apk` e ter digest SHA-256 no GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final. Se a assinatura divergir, preserve a instalação e exporte os dados. A variante paralela **OpenAurum 3D** tem dados próprios, USB manual e não recebe atualizações do pacote principal.
+Na abertura, o app principal consulta a última versão estável no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. Betas ficam de fora. O APK oficial é `MobiCore-vX.Y.Z.apk`. O atualizador confere o digest SHA-256 do GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final.
 
 ## Áudio
 
 Se o Android estiver no silencioso ou na vibração, **Início → Ativar e testar** autoriza o som de mídia apenas neste app e toca três notas. Isso não altera o modo do telefone. Não perturbe continua bloqueando os sons. Para reverter, desligue **Tocar no silencioso e na vibração** em Configurações → Áudio.
 
 **Testar saída de áudio** reproduz três notas por AudioTrack e informa a saída identificada pelo Android e a porcentagem que avançou no leitor. A porcentagem não mede o volume nem confirma que o som foi ouvido. Se aparecer USB ou Bluetooth, confira a saída de mídia escolhida pelo Android. Se só ouvir essas notas, ligue **Usar áudio direto** para os efeitos. Esse modo e o modo de compatibilidade são alternativos. As escolhas de saída não são exportadas.
-
-Se a assinatura do APK anterior for diferente, a variante de teste **OpenAurum 3D** pode ser instalada em paralelo. Ela começa com áudio direto e inclui o teste na tela inicial. Tem armazenamento próprio e conexão USB manual. Para compilá-la use `./gradlew assembleSoundCheck`. Para transferir suas preferências, exporte o backup no app anterior e importe uma cópia em Configurações. Não é necessário desinstalar o original para o teste.
 
 Em **Configurações → Áudio**, controle o volume, a abertura e os efeitos gerais. Toque no nome de um dos nove sons para ouvi-lo no estilo Futurista, Minimalista ou Frutiger Aero. A prévia da abertura funciona mesmo com a abertura automática desligada, desde que os efeitos estejam ativos. O volume inicial é 35%. Use as teclas de volume para ajustar a mídia e toque em **Testar som**. O app mostra se o Android aceitou a reprodução, se a mídia ou os efeitos estão zerados, ou se um modo silencioso bloqueia o teste. A saída pode estar em fones ou Bluetooth.
 
@@ -108,7 +106,7 @@ Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **P
 
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato MobiCore-0.8.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+A partir da 0.8.2, use e compartilhe o único APK oficial em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases/latest). Se você usava uma beta com assinatura temporária ou a edição paralela, exporte um backup em **Configurações → Backup**, instale a versão estável e importe o JSON. Se o Android bloquear a instalação por conflito de assinatura, salve o backup antes de remover o pacote antigo. A versão paralela tem outro pacote e pode ficar instalada até a importação ser conferida. Arquivos de compilação do Actions são destinados aos testes internos.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -125,7 +123,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.8.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag no formato `vX.Y.Z`. O workflow valida o Android 17, assina e publica um único APK como lançamento estável. A partir do segundo lançamento, também confere o certificado e o versionCode do lançamento anterior. Para publicar a primeira versão 0.8.2 após configurar os segredos, execute **Actions → Android build → Run workflow** na branch `codex/stable-release`.
 
 ## Desenvolvimento
 
@@ -152,8 +150,6 @@ Em Configurações, use Escala da interface. Desative Automática para ajustar d
 Em Configurações → Avançado, confira USB e Entradas do Android. O mesmo aparelho pode constar nas duas listas. Nome, fabricante e VID/PID dependem dos dados do sistema. A tecnologia de membrana não é inferida. Em Início → Teste rápido, toque em Testar teclas aqui ou abra Laboratório para selecionar o teclado físico. A tecla pisca ao pressionar e fica marcada enquanto estiver abaixada. O app não registra a digitação. Teclados genéricos ficam restritos à identificação e ao teste.
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
-
-O workflow do commit de publicação na branch codex/keyboard-3d prepara a prévia v0.7.0-beta.3 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 

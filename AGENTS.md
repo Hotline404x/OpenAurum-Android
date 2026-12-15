@@ -65,3 +65,5 @@ Preserve o teste em foco, sem armazenamento de entradas. A escolha de layout em 
 ## MobiCore
 
 Preserve permanentemente os créditos a Hotline404x como criador, idealizador e desenvolvedor, os links oficiais https://www.tiktok.com/@hotline404x e https://github.com/Hotline404x e a assinatura Created by Hotline404x na abertura. Preserve o crédito a its-danilo e as licenças de terceiros. O applicationId legado é necessário para atualização. O catálogo não autoriza comandos HID. Siga docs/COMPATIBILITY.md para requisitos de drivers.
+
+A partir da 0.8.2, publique um único `MobiCore-vX.Y.Z.apk` por release estável. Preserve o applicationId e a assinatura de produção entre releases. Mantenha compilações assinadas para teste fora dos assets públicos. Nunca versione a chave de assinatura.

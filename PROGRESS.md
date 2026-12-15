@@ -189,3 +189,7 @@ Base 5953dfd. Identidade, créditos, catálogo local e sessão RGB pela API Andr
 ## 0.8.1 • código 29
 
 O Início escolhe um teclado físico via InputManager, com opção do Aurum por UsbManager. A escolha é guardada localmente pelo descritor Android. Layout e padrão usados no testador aparecem no Início. Teclados desconhecidos usam referência 100% até que a pessoa ajuste o layout. O transporte RGB permanece inalterado.
+
+## 0.8.2 • código 30
+
+A distribuição pública usa um único APK estável de produção. Removido o build paralelo. Debug e optimized são exclusivos para desenvolvimento e regressão. A primeira publicação estável depende de uma keystore permanente nos segredos do repositório. A migração de betas de outra assinatura e da variante paralela usa backup JSON.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+- Um único APK oficial nas Releases, publicado como lançamento estável.
+- Edição paralela descontinuada. Perfis e preferências podem ser migrados pelo backup JSON.
+- Assinatura permanente nas Releases e verificação de certificado e versionCode antes de publicar atualizações.
+
 ## 0.8.1
 
 - Início mostra o teclado selecionado e abre o testador de modelos genéricos em um toque. A seleção é lembrada pelo identificador local de entrada do Android.
