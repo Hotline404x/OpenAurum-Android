@@ -171,6 +171,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var calibrating by remember { mutableStateOf(false) }
     var mouseTest by remember { mutableStateOf<Peripheral?>(null) }
     var testId by remember { mutableStateOf<Int?>(null) }
+    var testLayoutPreset by remember { mutableStateOf<LayoutSize?>(null) }
     var viewer by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     BackHandler(enabled = tab != 0 && dialog.isEmpty() && !testing && mouseTest == null) {
@@ -355,7 +356,12 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             return@MaterialTheme
         }
         if (testing) {
-            KeyTester(inputs,pt,testId,viewer,light,spin.paused,canWrite && usb.applied==light) { testing=false;viewer=false;testId=null }
+            KeyTester(inputs, pt, testId, viewer, light, spin.paused, canWrite && usb.applied == light, testLayoutPreset) {
+                testing = false
+                viewer = false
+                testId = null
+                testLayoutPreset = null
+            }
             return@MaterialTheme
         }
         StudioShell(tab,titles,pt,session,{ tab = it },{
@@ -430,7 +436,11 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     AudioTools(pt)
                     BackupTools(pt,!usb.busy && !usb.requesting)
                     AboutMobiCore(pt)
-                    CompatibilityPanel(remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }, pt) { tab = 7 }
+                    CompatibilityPanel(remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }, pt, testCompact = {
+                        testId = null
+                        testLayoutPreset = LayoutSize.COMPACT
+                        testing = true
+                    }) { tab = 7 }
                     if(checkUpdates!=null) OutlineAction(checkUpdates) { Text(t("Verificar atualizações","Check for updates")) }
                 }
                 if (page == 0) {

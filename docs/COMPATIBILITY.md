@@ -27,3 +27,18 @@ Criador, idealizador e desenvolvedor do MobiCore: Hotline404x. O protocolo já s
 - O Z11 consta como referência. As fontes acessíveis não confirmaram o protocolo nem uma tabela Fn válida para todas as revisões. Use o modelo impresso na etiqueta e as legendas de iluminação da unidade. Não há driver HID específico para Z11 ou K568R.
 - Nos modelos com recursos locais, segure Fn e use a tecla de iluminação identificada pelo manual ou pela legenda da sua revisão. Procure separadamente brilho, velocidade e atalho de efeito. A combinação exata pode variar e não é simulada pelo aplicativo.
 - O [KeyboardBacklightController do AOSP](https://github.com/aosp-mirror/platform_frameworks_base/blob/main/services/core/java/com/android/server/input/KeyboardBacklightController.java) guarda a intensidade monocromática no canal alfa. O MobiCore só usa essa codificação se o Android anunciar uma luz de fundo de teclado com capacidade de brilho. Mantém o controle RGB anterior para luzes que anunciam RGB. Atalhos e luz física ainda precisam de confirmação nos dois aparelhos.
+
+## Vinik Anihi 60%
+
+| SKU | Acabamento | Switch | Referência comercial |
+| --- | --- | --- | --- |
+| ANIHIBKRD | Black | Red | [Terabyte](https://www.terabyteshop.com.br/produto/41523/teclado-mecanico-gamer-vinik-anihi-60-switch-red-rainbow-abnt2-preto-anihibkrd) · [Oderço](https://www.oderco.com.br/teclado-mecanico-60-vinik-anihi-black-switch-red-led-rainbow-anihibkrd-cp304654.html) |
+| ANIHIBKBL | Black | Blue | [KaBuM](https://www.kabum.com.br/produto/943268/teclado-mecanico-60-vinik-anihi-black-switch-blue-led-rainbow-anihibkbl) |
+| ANIHIWHRD | White | Red | [Terabyte](https://www.terabyteshop.com.br/produto/41524/teclado-mecanico-gamer-vinik-anihi-60-switch-red-rainbow-abnt2-branco-anihiwhrd) |
+| ANIHIWHBL | White | Blue | [KaBuM](https://www.kabum.com.br/produto/943267/teclado-mecanico-60-vinik-anihi-white-switch-blue-led-rainbow-anihiwhbl) |
+
+White identifica a cor da carcaça nessas referências. Não foi localizada uma variante com switch de cor White. As fichas apontam conexão USB, iluminação LED Rainbow e layout compacto ABNT2. Não documentam VID/PID USB, microcontrolador ou relatórios HID de iluminação. O SKU identifica a variante comercial e não permite deduzir o identificador USB. A existência de controle por software continua sem confirmação. Rainbow também não prova possibilidade de selecionar cores.
+
+Na [foto superior do Black Red](https://img.terabyteshop.com.br/produto/g/teclado-mecanico-gamer-vinik-anihi-60-switch-red-rainbow-abnt2-preto-anihibkrd_268660.jpg), as teclas **´** e **[** têm símbolo de brilho e **Ç** e **~** têm marcas de velocidade menos e mais. A orientação física é usar **Fn + ´ / [** para brilho e **Fn + Ç / ~** para velocidade conforme as legendas. A foto mostra também uma tecla com lâmpada. A sequência de modos, a necessidade de combinação para essa tecla e o comportamento nas outras variantes não foram confirmados em hardware. O PDF indexado de cada manual não estava acessível para conferência.
+
+Em **Configurações → Catálogo de compatibilidade**, pesquise o SKU e toque em **Testar em 60% ABNT2**. Se houver mais de um teclado, selecione o Anihi na lista pelo nome que o Android reportar. O testador usa um layout genérico de referência no **2D** e no **Teste 3D**, sem acessar a iluminação. O 3D requer OpenGL ES 3.0. Combinações Fn tratadas pelo próprio teclado podem não gerar eventos. Para confirmar o VID/PID quando uma unidade estiver disponível, exporte o TXT de **Configurações → Avançado → Diagnóstico** com apenas o Anihi plugado e compare fabricante, produto, interfaces e versões. Nenhum driver existente foi associado ao Anihi.

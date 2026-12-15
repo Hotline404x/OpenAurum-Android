@@ -20,6 +20,23 @@ class CompatibilityTest {
         assertTrue((androidBrightnessFrame(breathing, 0f) ushr 24) > (androidBrightnessFrame(breathing, .5f) ushr 24))
     }
 
+    @Test fun vinikAnihiVariantsAreSearchableWithoutClaimingAnId() {
+        for (sku in listOf("ANIHIBKRD", "ANIHIBKBL", "ANIHIWHRD", "ANIHIWHBL")) {
+            val entry = builtInCatalog.single { it.matches("Vinik $sku") }
+            assertEquals("—", entry.id)
+            assertEquals(Compatibility.REFERENCE, entry.status)
+        }
+        val compact = layoutRows(LayoutSize.COMPACT, Standard.ABNT2).positions()
+        val keys = HeldKeys()
+        val scans = compact.filter { it.cap.label in setOf("W", "Ç", "A") }.map { it.cap.scan }.toSet()
+        assertEquals(3, scans.size)
+        scans.forEach { assertTrue(keys.update(it, 0, 0)) }
+        assertEquals(scans, keys.down)
+        assertTrue(KeyMesh(compact, 0).build().hasRemaining())
+        scans.forEach { assertTrue(keys.update(it, 1, 0)) }
+        assertTrue(keys.down.isEmpty())
+    }
+
     @Test fun referenceHasNoConfirmedControl() {
         val entry = viaCatalog(sequenceOf("keychron\tKeychron Q1\t3434\t0100", "malformed")).single()
         assertEquals(Compatibility.REFERENCE, entry.status)

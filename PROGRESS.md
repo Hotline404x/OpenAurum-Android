@@ -211,3 +211,9 @@ O usuário confirmou a detecção no teclado de membrana 100% com o APK 0.8.4. A
 O Início exibe fabricante, modelo informado e VID:PID da seleção. Descritores de USB são usados apenas quando o inventário identifica uma associação única. O V60 usa a identificação já verificada. Dados ausentes ou genéricos não são convertidos em uma marca ou modelo. Nenhum comando de periférico foi alterado.
 
 Publicação solicitada como beta 1 no GitHub, em um único APK com assinatura temporária, após teste no emulador Android 17.
+
+## 0.8.6 • código 34
+
+Incluídos ANIHIBKRD, ANIHIBKBL, ANIHIWHRD e ANIHIWHBL no catálogo. O atalho abre o testador existente em 60% ABNT2. A documentação distingue inscrições Fn da foto do Black Red de funções ainda não testadas. O teclado está com o amigo do usuário em outra cidade. VID/PID, controlador, firmware e acesso à iluminação aguardam dados da unidade. O transporte HID permanece inalterado.
+
+O usuário solicitou o pré-lançamento v0.8.6-beta.1 no GitHub para o amigo fazer o teste físico. A CI compila o APK otimizado e verifica a abertura no Android 17 antes de publicá-lo com assinatura temporária.

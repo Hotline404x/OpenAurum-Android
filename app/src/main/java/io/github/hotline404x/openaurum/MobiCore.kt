@@ -59,6 +59,13 @@ internal data class CatalogEntry(
     }
 }
 
+internal val anihiVariants = listOf(
+    CatalogEntry("Vinik", "Anihi Black 60% · Switch Red · ANIHIBKRD", "—", "USB ABNT2 · LED Rainbow", Compatibility.REFERENCE),
+    CatalogEntry("Vinik", "Anihi Black 60% · Switch Blue · ANIHIBKBL", "—", "USB ABNT2 · LED Rainbow", Compatibility.REFERENCE),
+    CatalogEntry("Vinik", "Anihi White 60% · Switch Red · ANIHIWHRD", "—", "USB ABNT2 · LED Rainbow", Compatibility.REFERENCE),
+    CatalogEntry("Vinik", "Anihi White 60% · Switch Blue · ANIHIWHBL", "—", "USB ABNT2 · LED Rainbow", Compatibility.REFERENCE)
+)
+
 internal val builtInCatalog = listOf(
     CatalogEntry("Pichau", "Aurum V60", "36AE:FE9C", "OpenAurum HID", Compatibility.CONFIRMED),
     CatalogEntry("SEMICO", "USB Keyboard", "1A2C:6004", "Android Input", Compatibility.INPUT_ONLY),
@@ -67,7 +74,7 @@ internal val builtInCatalog = listOf(
     CatalogEntry("AULA", "F75 Wired", "1A2C:9407", "Keylux", Compatibility.REFERENCE),
     CatalogEntry("Redragon", "Dark Avenger Rainbow K568R", "—", "Rainbow ABNT2", Compatibility.LOCAL_CONTROLS),
     CatalogEntry("E-YOOSO", "Z11", "—", "HID · Z11", Compatibility.REFERENCE)
-)
+) + anihiVariants
 
 internal fun viaCatalog(lines: Sequence<String>) = lines.mapNotNull { line ->
     val fields = line.split('\t')
@@ -77,7 +84,9 @@ internal fun viaCatalog(lines: Sequence<String>) = lines.mapNotNull { line ->
 }.toList()
 
 @Composable
-internal fun CompatibilityPanel(items: List<DeviceInfo>, pt: Boolean, diagnostics: () -> Unit) {
+internal fun CompatibilityPanel(
+    items: List<DeviceInfo>, pt: Boolean, testCompact: () -> Unit, diagnostics: () -> Unit
+) {
     val context = LocalContext.current
     fun t(br: String, en: String) = if (pt) br else en
     Fold(t("Catálogo de compatibilidade", "Compatibility catalog")) {
@@ -121,6 +130,16 @@ internal fun CompatibilityPanel(items: List<DeviceInfo>, pt: Boolean, diagnostic
                 Compatibility.UNKNOWN -> t("Capacidades desconhecidas", "Unknown capabilities")
             }
             Text("${item.id} · ${item.protocol} · $status", style = MaterialTheme.typography.bodySmall)
+            if (item in anihiVariants) {
+                Text(t("VID/PID, controlador e protocolo de iluminação pendentes. Teste por entrada Android.",
+                    "VID/PID, controller and lighting protocol are unverified. Use Android input testing."),
+                    style = MaterialTheme.typography.bodySmall)
+                Text(t(
+                    "Legendas na foto do Black Red: Fn + ´ ou [ para brilho. Fn + Ç para reduzir a velocidade e Fn + ~ para aumentar. A tecla com lâmpada indica iluminação. A função exata e as demais revisões precisam de teste físico.",
+                    "Black Red photo labels: Fn + ´ or [ for brightness. Fn + Ç for slower speed and Fn + ~ for faster speed. The lamp key marks lighting. Its exact function and the other revisions need a hardware test."
+                ), style = MaterialTheme.typography.bodySmall)
+                OutlineAction(testCompact) { Text(t("Testar em 60% ABNT2", "Test in 60% ABNT2")) }
+            }
             if (item.model == "Dark Avenger Rainbow K568R" || item.model == "Z11" && item.brand == "E-YOOSO") {
                 Text(t(
                     "Guia Fn: confira o modelo na etiqueta. Segure Fn e toque na tecla com o símbolo de iluminação indicado no manual da sua revisão. Procure brilho, velocidade e efeito. O app não envia esses atalhos.",

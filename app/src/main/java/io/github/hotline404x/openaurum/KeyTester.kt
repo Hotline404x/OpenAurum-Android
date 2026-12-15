@@ -201,7 +201,7 @@ internal fun TestBoard(keyboard: Peripheral?, active: Boolean, compact: Boolean,
 
 @Composable
 internal fun KeyTester(inputs:List<Peripheral>,pt:Boolean,initial:Int?,model:Boolean,
-                       light:Lighting,paused:Float?,applied:Boolean,close:()->Unit) {
+                       light:Lighting,paused:Float?,applied:Boolean,layoutPreset:LayoutSize?=null,close:()->Unit) {
     val devices=inputs.filter { Role.KEYBOARD in it.roles }
     var chosen by remember { mutableStateOf(initial ?: devices.singleOrNull()?.id) }
     val device=devices.firstOrNull { it.id==chosen } ?: devices.singleOrNull()?.takeIf { chosen==null }
@@ -209,8 +209,13 @@ internal fun KeyTester(inputs:List<Peripheral>,pt:Boolean,initial:Int?,model:Boo
     val prefs=remember { context.getSharedPreferences("keyboard-view",0) }
     val profile=device?.let { "${it.vid}_${it.pid}" } ?: "preview"
     val suggested=device?.layoutSize() ?: if(model && device==null) LayoutSize.COMPACT else LayoutSize.FULL
-    var size by remember(profile) { mutableStateOf(LayoutSize.entries.getOrNull(prefs.getInt(profile,-1)) ?: suggested) }
-    var region by remember(profile) { mutableStateOf(Standard.entries.getOrNull(prefs.getInt("std$profile",-1)) ?: Standard.ABNT2) }
+    var size by remember(profile, layoutPreset) {
+        mutableStateOf(layoutPreset ?: LayoutSize.entries.getOrNull(prefs.getInt(profile, -1)) ?: suggested)
+    }
+    var region by remember(profile, layoutPreset) {
+        val saved = Standard.entries.getOrNull(prefs.getInt("std$profile", -1))
+        mutableStateOf(if (layoutPreset != null) Standard.ABNT2 else saved ?: Standard.ABNT2)
+    }
     var mode by remember { mutableIntStateOf(if(model) 1 else 0) }
     var full by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(!model) }

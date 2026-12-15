@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6
+
+- Catálogo Vinik Anihi 60% com quatro SKUs, referência visual dos atalhos Fn e atalho para testar em 60% ABNT2.
+
 ## 0.8.5
 
 - Início mostra marca/fabricante, modelo informado e VID:PID do teclado selecionado quando disponíveis.
