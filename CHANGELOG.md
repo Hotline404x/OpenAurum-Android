@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+
+- Início mostra o teclado selecionado e abre o testador de modelos genéricos em um toque. A seleção é lembrada pelo identificador local de entrada do Android.
+- Quando o Aurum V60 é o teclado ativo, o Início destaca os controles RGB existentes.
+
 ## 0.8.0
 
 - Nova identidade MobiCore, logotipo, créditos Hotline404x e redes sociais em Sobre.

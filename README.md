@@ -10,6 +10,8 @@ Em **Configurações → Catálogo de compatibilidade**, pesquise por marca, mod
 
 ## Visualização e teste
 
+Em **Início**, modelos genéricos mostram seu layout e a opção **Testar teclas**. Se houver mais de um teclado, use **Meu teclado** para alternar. O app lembra a preferência quando o Android fornece um identificador de entrada estável. Se o escolhido for desconectado, outro disponível aparece até ele voltar. O **Aurum V60** mantém seu painel RGB.
+
 Em **Teclado → 3D**, arraste para girar, use a roda ou a pinça para aproximar e dois dedos ou Shift + arraste para deslocar. A barra superior rola na horizontal. **Centralizar** restaura a câmera. **Exposição** gira o teclado e **Tela cheia** recolhe os controles. Em **Teste 3D**, escolha o dispositivo no menu de tamanho e pressione várias teclas. A captura fica restrita ao teste em foco. Para ghosting use **2D**.
 
 Toque em **60% · ABNT2** ou no tamanho atual para escolher entrada, tamanho, padrão e gráficos. As opções de qualidade vão de Baixa a Ultra, com seleção automática por memória e tempo entre quadros. MSAA depende da GPU. O limite de FPS é um teto. O 3D usa OpenGL ES 3.0 e o 2D continua disponível em dispositivos incompatíveis. A referência V60 usa o mapa do projeto e as proporções aproximadas da foto. Os outros modelos são genéricos. USB, hub e Bluetooth precisam aparecer como teclado no Android. O Android pode reservar combinações e não informa se o mecanismo é mecânico ou de membrana.

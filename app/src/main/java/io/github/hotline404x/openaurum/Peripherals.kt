@@ -39,7 +39,7 @@ internal fun UsbDevice.roles(): Set<Role> = buildSet {
     }
 }
 
-internal data class Peripheral(val id: Int, val name: String, val vid: Int, val pid: Int, val roles: Set<Role>) {
+internal data class Peripheral(val id: Int, val name: String, val vid: Int, val pid: Int, val roles: Set<Role>, val descriptor: String = "") {
     fun title(pt: Boolean) = buildString {
         append(roles.label(pt) + " #$id · " + name)
         if (vid != 0 || pid != 0) append(" · VID %04X / PID %04X".format(vid, pid))
@@ -63,7 +63,7 @@ internal fun rememberInputs(): List<Peripheral> {
                         d.hasKeys(android.view.KeyEvent.KEYCODE_A,android.view.KeyEvent.KEYCODE_Z).all { it })) add(Role.KEYBOARD)
                     if (d.supportsSource(InputDevice.SOURCE_MOUSE) || d.supportsSource(InputDevice.SOURCE_MOUSE_RELATIVE)) add(Role.MOUSE)
                 }
-                if (roles.isEmpty()) null else Peripheral(id, d.name, d.vendorId, d.productId, roles)
+                if (roles.isEmpty()) null else Peripheral(id, d.name, d.vendorId, d.productId, roles, d.descriptor)
             }
         }
         val listener = object : InputManager.InputDeviceListener {

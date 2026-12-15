@@ -215,9 +215,21 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     }
     val keyboards = inputs.filter { Role.KEYBOARD in it.roles }
     val keyboard = keyboards.singleOrNull()
-    val layout = if (target != null) LayoutSize.COMPACT else keyboard?.layoutSize()
-    val keyboardTitle = if (target != null) "Aurum V60 • 60%" else
-        (if (pt) "Teclado" else "Keyboard") + (layout?.let { " " + it.percent } ?: "")
+    val homeChoices = remember(inputs, target != null) { homeKeyboards(inputs, target != null) }
+    var preferredHome by remember { mutableStateOf(settings.getString("homeKeyboard", null)) }
+    var sessionHome by remember { mutableStateOf<HomeKeyboard?>(null) }
+    val homeKeyboard = selectedHomeKeyboard(homeChoices, preferredHome, sessionHome)
+    val homeInput = homeKeyboard?.input
+    val homeShowV60 = homeKeyboard?.isV60 == true || (homeKeyboard == null && usb.demo)
+    val viewPrefs = remember { ctx.getSharedPreferences("keyboard-view", 0) }
+    val homeProfile = homeInput?.let { "${it.vid}_${it.pid}" }
+    val storedLayout = homeProfile?.let { LayoutSize.entries.getOrNull(viewPrefs.getInt(it, -1)) }
+    val homeLayout = storedLayout ?: homeInput?.layoutSize() ?: LayoutSize.FULL
+    val homeStandard = homeProfile?.let { Standard.entries.getOrNull(viewPrefs.getInt("std$it", -1)) } ?: Standard.ABNT2
+    fun openHomeTester() {
+        testId = homeInput?.id
+        testing = true
+    }
     val granted = remember(tick, target) { target != null && usb.hasPermission(target) }
     val canWrite = granted && target != null && usb.canWrite(target)
     val offer = granted && target != null && usb.canTestExclusive(target)
@@ -263,8 +275,13 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
         canWrite -> t("V60 conectado","V60 connected")
         else -> t("Desconectado","Disconnected")
     }
-    val session = SessionUi(canWrite,usb.busy,usb.requesting,usb.writing,usb.demo,summary,
-        canWrite && !light.previewOnly)
+    val showV60Actions = tab != 0 || (homeShowV60 && (target != null || usb.demo))
+    val toolbarStatus = if (showV60Actions) summary else if (tab == 0 && homeInput != null)
+        if (homeShowV60) t("V60 detectado como entrada", "V60 detected as input")
+        else t("Teclado ${homeLayout.percent} detectado", "${homeLayout.percent} keyboard detected")
+    else ""
+    val session = SessionUi(canWrite, usb.busy, usb.requesting, usb.writing, usb.demo, toolbarStatus,
+        canWrite && !light.previewOnly, showV60Actions)
     var verified by remember { mutableStateOf(canWrite) }
     LaunchedEffect(canWrite) {
         if (verified!=canWrite && usb.failure==null && !usb.busy)
@@ -408,7 +425,25 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     CompatibilityPanel(remember(tick, inputs) { inventory(devices.map { it.info() }, inputs) }, pt) { tab = 7 }
                     if(checkUpdates!=null) OutlineAction(checkUpdates) { Text(t("Verificar atualizações","Check for updates")) }
                 }
-                if (page <= 2) {
+                if (page == 0) {
+                    HomeKeyboardPicker(homeChoices, homeKeyboard, pt) { choice ->
+                        sessionHome = choice
+                        preferredHome = choice.preference
+                        settings.edit().putString("homeKeyboard", preferredHome).apply()
+                    }
+                    if (!homeShowV60) {
+                        if (homeInput != null) {
+                            HomeInputBoard(homeInput, homeLayout, homeStandard,
+                                storedLayout == null && homeInput.layoutSize() == null, pt, ::openHomeTester)
+                        } else {
+                            Panel(t("Meu teclado", "My keyboard")) {
+                                Text(t("Conecte um teclado USB ou Bluetooth.", "Connect a USB or Bluetooth keyboard."))
+                                OutlineAction({ usb.refresh() }) { Text(t("Procurar dispositivos", "Scan devices")) }
+                            }
+                        }
+                    }
+                }
+                if (page in 1..2 || (page == 0 && homeShowV60)) {
                     if (page == 1) AndroidLighting(inputs, light, usb.demo, pt)
                     if (page!=0) Row(verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { ModeStrip(pt,page==2) {tab=it} }
@@ -422,6 +457,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     }
                     if (page==0) {
                         Action({tab=1},modifier=Modifier.fillMaxWidth()) { Text(t("Personalizar teclado","Customize keyboard")) }
+                        if (homeInput != null) OutlineAction(::openHomeTester) { Text(t("Testar teclas", "Test keys")) }
                     }
                     if (light.previewOnly) Text(t("Giro de uma cor disponível apenas na prévia.",
                         "Single-color Spin is preview only."),color=theme.primary)
@@ -437,18 +473,6 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         usb.demo(false)
                         settings.edit().putBoolean("demo",false).apply()
                     }) {Text(t("Sair da demonstração","Exit demo"))}
-                }
-                if (page == 0 && keyboard != null) {
-                    Fold(t("Teste rápido","Quick test")+"  ·  "+(keyboard.layoutSize()?.percent ?: keyboard.name)) {
-                        var live by remember(keyboard, tab) { mutableStateOf(false) }
-                        if (keyboard.layoutSize() != null) {
-                            TestBoard(keyboard, live && tab == 0, keyboard.layoutSize() == LayoutSize.COMPACT, false, pt)
-                            OutlineAction({ live = !live }) {
-                                Text(if (live) t("Encerrar teste", "Stop test")
-                                    else t("Testar teclas aqui", "Test keys here"))
-                            }
-                        } else Text(t("Escolha o tamanho no teste em tela cheia.", "Choose a layout in the full screen test."))
-                    }
                 }
                 if (page == 3) {
                     KeyboardStage(light,active,pt,false,emptySet(),wheelPreview,spin) {}
@@ -467,8 +491,12 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     val mice = inputs.filter { Role.MOUSE in it.roles && !matchesV60(it.vid,it.pid) }
                     AudioHint(pt)
                     Text(t("Meu setup","My setup"),style=MaterialTheme.typography.titleMedium)
-                    Destination(1, if(target!=null) "Aurum V60" else keyboardTitle,
-                        if(target!=null) summary else keyboard?.name ?: t("Aguardando teclado","Waiting for keyboard")) {tab=1}
+                    if (homeKeyboard != null) {
+                        Destination(1, if (homeShowV60) "Aurum V60" else t("Teclado ", "Keyboard ") + homeLayout.percent,
+                            if (homeShowV60 && target != null) summary else homeInput?.name.orEmpty()) {
+                            if (homeShowV60) tab = 1 else openHomeTester()
+                        }
+                    }
                     Destination(5,"Mouse",mice.firstOrNull()?.name ?: t("Nenhum mouse detectado","No mouse detected")) {tab=5}
                     Destination(3,titles[3],active ?: t("Rascunho atual","Current draft")) {tab=3}
                     Fold(t("Dispositivos e testes","Devices and tests")) {
