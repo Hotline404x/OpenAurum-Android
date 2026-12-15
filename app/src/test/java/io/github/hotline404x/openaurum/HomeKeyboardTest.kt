@@ -22,6 +22,15 @@ class HomeKeyboardTest {
         assertEquals(reconnected, selectedHomeKeyboard(homeKeyboards(listOf(aurum, reconnected), true), preferred, null)?.input)
     }
 
+    @Test fun connectUsesUsbRgbOnlyForTheSelectedV60() {
+        assertFalse(usesV60Connection(HomeKeyboard(semico), true, false))
+        assertFalse(usesV60Connection(null, false, false))
+        assertFalse(usesV60Connection(HomeKeyboard(aurum), false, false))
+        assertFalse(usesV60Connection(HomeKeyboard(aurum), true, true))
+        assertTrue(usesV60Connection(HomeKeyboard(aurum), true, false))
+        assertTrue(usesV60Connection(HomeKeyboard(null), true, false))
+    }
+
     @Test fun v60CanAppearViaUsbBeforeAndroidInput() {
         val choices = homeKeyboards(listOf(semico), true)
         assertTrue(choices.first().isV60)

@@ -199,3 +199,7 @@ Por escolha do usuário, a distribuição continua em pré-lançamentos. A CI pu
 Shizuku mantém consulta opcional de estado e permissões. O diagnóstico se atualiza por eventos do serviço. Guias no catálogo para Z11/K568R e controle mono para luz explicitamente ajustável via SDK. Sem comandos HID novos. A CI exige chave permanente para beta e estável e compara a primeira versão já publicada nessa cadeia antes de aceitar uma nova. O mesmo pacote continua em uso. Instalações com chave temporária exigirão migração única.
 
 O usuário autorizou a assinatura temporária especificamente para v0.8.3-beta.1. Essa publicação reutiliza o único APK da execução 49510643324, com compilação e teste Android 17 aprovados. A próxima publicação regular continua preparada para a chave permanente.
+
+## 0.8.4 • código 32
+
+Conectar usa a seleção Meu teclado. Teclados genéricos e V60 visível apenas via InputDevice abrem um diálogo de identificação e teste sem solicitar permissão USB. Sem teclado, o diálogo orienta sobre USB OTG e Bluetooth e permite nova busca. O controle RGB do V60 selecionado e reconhecido no USB segue pela sessão existente.

@@ -165,7 +165,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     val active = remember(draft, saved, dialog) {
         saved.firstOrNull { profiles.getString(it, null) == draft }
     }
-    val inputs = rememberInputs()
+    var inputRefresh by remember { mutableIntStateOf(0) }
+    val inputs = rememberInputs(inputRefresh)
     var mouseSelection by rememberSaveable { mutableStateOf<String?>(null) }
     var calibrating by remember { mutableStateOf(false) }
     var mouseTest by remember { mutableStateOf<Peripheral?>(null) }
@@ -274,13 +275,18 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
         canWrite -> t("V60 conectado","V60 connected")
         else -> t("Desconectado","Disconnected")
     }
-    val showV60Actions = tab != 0 || (homeShowV60 && (target != null || usb.demo))
-    val toolbarStatus = if (showV60Actions) summary else if (tab == 0 && homeInput != null)
-        if (homeShowV60) t("V60 detectado como entrada", "V60 detected as input")
-        else t("Teclado ${homeLayout.percent} detectado", "${homeLayout.percent} keyboard detected")
-    else ""
-    val session = SessionUi(canWrite, usb.busy, usb.requesting, usb.writing, usb.demo, toolbarStatus,
-        canWrite && !light.previewOnly, showV60Actions)
+    val useV60Connection = usesV60Connection(homeKeyboard, target != null, usb.demo)
+    val toolbarStatus = when {
+        useV60Connection -> summary
+        homeInput != null -> homeInput.name
+        usb.demo -> t("Demonstração", "Demo")
+        else -> t("Nenhum teclado detectado", "No keyboard detected")
+    }
+    val session = SessionUi(
+        useV60Connection && canWrite, useV60Connection && usb.busy,
+        useV60Connection && usb.requesting, useV60Connection && usb.writing, usb.demo,
+        toolbarStatus, useV60Connection && canWrite && !light.previewOnly, useV60Connection
+    )
     var verified by remember { mutableStateOf(canWrite) }
     LaunchedEffect(canWrite) {
         if (verified!=canWrite && usb.failure==null && !usb.busy)
@@ -351,14 +357,12 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
         }
         StudioShell(tab,titles,pt,session,{ tab = it },{
             when {
-                canWrite -> usb.disconnect()
-                target == null -> {
-                    usb.refresh()
-                    audio.play(Cue.ERROR)
-                    notice(if(devices.count { it.isV60() }>1) t("Use um V60 por vez","Use one V60 at a time")
-                        else t("Conecte o V60 pelo USB OTG","Plug in a V60 via USB OTG"))
+                useV60Connection && canWrite -> usb.disconnect()
+                useV60Connection && target != null -> usb.connect(revision, target.deviceId, fallback)
+                else -> {
+                    inputRefresh++
+                    dialog = "keyboardConnection"
                 }
-                else -> usb.connect(revision,target.deviceId,fallback)
             }
         },{confirmWrite(light)}) { split ->
             val page = tab
@@ -757,7 +761,44 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             }
         }
         PeripheralPulse(deviceIds)
-        if (dialog.isNotEmpty()) AlertDialog(modifier = Modifier.arrive(window = true), onDismissRequest = { dialog = "" },
+        if (dialog == "keyboardConnection") {
+            AlertDialog(
+                modifier = Modifier.arrive(window = true),
+                onDismissRequest = { dialog = "" },
+                title = { Text(t("Conectar teclado", "Connect keyboard")) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (homeInput == null) {
+                            Text(t("Nenhum teclado detectado. Conecte por USB OTG ou emparelhe pelo Bluetooth do Android.",
+                                "No keyboard detected. Connect using USB OTG or pair in Android Bluetooth settings."))
+                        } else {
+                            Text(homeInput.name, style = MaterialTheme.typography.titleMedium)
+                            Text(t("O Android já reconheceu seu teclado. Você já pode testar as teclas.",
+                                "Android recognizes your keyboard. You can now test the keys."))
+                        }
+                        HomeKeyboardPicker(homeChoices, homeKeyboard, pt) { choice ->
+                            sessionHome = choice
+                            preferredHome = choice.preference
+                            settings.edit().putString("homeKeyboard", preferredHome).apply()
+                        }
+                    }
+                },
+                confirmButton = {
+                    when {
+                        useV60Connection && target != null && !usb.busy && !usb.requesting && !canWrite ->
+                            TextButton(onClick = { dialog = ""; usb.connect(revision, target.deviceId, fallback) }) {
+                                Text(t("Conectar RGB", "Connect RGB"))
+                            }
+                        homeInput != null -> TextButton(onClick = { dialog = ""; openHomeTester() }) {
+                            Text(t("Testar teclas", "Test keys"))
+                        }
+                        else -> TextButton(onClick = { inputRefresh++ }) { Text(t("Buscar novamente", "Scan again")) }
+                    }
+                },
+                dismissButton = { TextButton(onClick = { dialog = "" }) { Text(t("Fechar", "Close")) } }
+            )
+        }
+        if (dialog.isNotEmpty() && dialog != "keyboardConnection") AlertDialog(modifier = Modifier.arrive(window = true), onDismissRequest = { dialog = "" },
             title = { Text(when (dialog) {
                 "exclusive" -> t("Acesso normal recusado. Testar acesso exclusivo?", "Normal access refused. Test exclusive access?")
                 "apply" -> t("Gravar iluminação na memória do V60?", "Save lighting to V60 memory?")

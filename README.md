@@ -4,13 +4,13 @@
 
 **Criador e idealizador e desenvolvedor: Hotline404x.** [TikTok oficial](https://www.tiktok.com/@hotline404x) · [GitHub](https://github.com/Hotline404x).
 
-A versão 0.8.3 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
+A versão 0.8.4 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
 
 Em **Configurações → Catálogo de compatibilidade**, pesquise por marca, modelo, protocolo ou VID:PID e acesse o diagnóstico exportável. O índice tem 2.074 entradas via catálogo público VIA. A presença no índice registra uma referência de identificação. O RGB físico do Aurum V60 é confirmado. Outros teclados podem usar o testador de teclas sempre que o Android os reconhecer. Consulte [Notas de compatibilidade](docs/COMPATIBILITY.md).
 
 ## Visualização e teste
 
-Em **Início**, modelos genéricos mostram seu layout e a opção **Testar teclas**. Se houver mais de um teclado, use **Meu teclado** para alternar. O app lembra a preferência quando o Android fornece um identificador de entrada estável. Se o escolhido for desconectado, outro disponível aparece até ele voltar. O **Aurum V60** mantém seu painel RGB.
+Em **Início**, modelos genéricos mostram seu layout e a opção **Testar teclas**. Se houver mais de um teclado, use **Meu teclado** para alternar. O botão **Conectar** abre a identificação e o teste do teclado, ou estabelece a sessão RGB do V60 selecionado via USB. O app lembra a preferência quando o Android fornece um identificador de entrada estável. Se o escolhido for desconectado, outro disponível aparece até ele voltar. O **Aurum V60** mantém seu painel RGB.
 
 Em **Teclado → 3D**, arraste para girar, use a roda ou a pinça para aproximar e dois dedos ou Shift + arraste para deslocar. A barra superior rola na horizontal. **Centralizar** restaura a câmera. **Exposição** gira o teclado e **Tela cheia** recolhe os controles. Em **Teste 3D**, escolha o dispositivo no menu de tamanho e pressione várias teclas. A captura fica restrita ao teste em foco. Para ghosting use **2D**.
 

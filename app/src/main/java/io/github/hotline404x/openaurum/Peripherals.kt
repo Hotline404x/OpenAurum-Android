@@ -49,10 +49,10 @@ internal data class Peripheral(val id: Int, val name: String, val vid: Int, val 
 // InputManager can expose keyboards hidden from USB Host, including Bluetooth devices.
 // Never use an input ID or device name as a USB destination.
 @Composable
-internal fun rememberInputs(): List<Peripheral> {
+internal fun rememberInputs(refresh: Int = 0): List<Peripheral> {
     val manager = LocalContext.current.getSystemService(InputManager::class.java)
     var inputs by remember { mutableStateOf(emptyList<Peripheral>()) }
-    DisposableEffect(manager) {
+    DisposableEffect(manager, refresh) {
         fun scan() {
             inputs = manager.inputDeviceIds.toList().mapNotNull { id ->
                 val d = manager.getInputDevice(id) ?: return@mapNotNull null

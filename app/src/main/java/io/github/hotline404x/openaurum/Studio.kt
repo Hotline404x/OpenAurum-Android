@@ -119,7 +119,9 @@ private fun Toolbar(title:String, tab:Int, state:SessionUi, pt:Boolean, connect:
                 }
             } else {
                 if (narrow) Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(state.status, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(state.status, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    modifier = Modifier.widthIn(max = if (narrow) 115.dp else 170.dp))
+                Action(connect) { Text(t("Conectar", "Connect")) }
             }
         }
     }
