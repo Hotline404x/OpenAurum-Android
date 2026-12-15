@@ -2,6 +2,8 @@
 
 ## 0.8.4
 
+- Detecção do teclado de membrana 100% confirmada pelo usuário. A beta 1 é distribuída em um único APK com assinatura temporária.
+
 - Conectar mostra o teclado reconhecido pelo Android e abre seu testador.
 - A autorização USB para RGB fica reservada ao Aurum V60 quando ele é o teclado selecionado.
 

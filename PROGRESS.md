@@ -203,3 +203,5 @@ O usuário autorizou a assinatura temporária especificamente para v0.8.3-beta.1
 ## 0.8.4 • código 32
 
 Conectar usa a seleção Meu teclado. Teclados genéricos e V60 visível apenas via InputDevice abrem um diálogo de identificação e teste sem solicitar permissão USB. Sem teclado, o diálogo orienta sobre USB OTG e Bluetooth e permite nova busca. O controle RGB do V60 selecionado e reconhecido no USB segue pela sessão existente.
+
+O usuário confirmou a detecção no teclado de membrana 100% com o APK 0.8.4. A pedido dele, a beta 1 será publicada com um único APK, reutilizando a compilação aprovada no Android 17 na execução 49518931568.
