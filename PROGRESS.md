@@ -181,3 +181,7 @@ A versão revista tem 8.892 a 21.976 triângulos no V60. Os 60 ângulos de teste
 ### 0.7.0 beta 3 • código 27
 
 A execução 49442828870 do GitHub Actions abriu a beta 2 no Android 17, percorreu as abas e confirmou OpenGL sem erros. A amostra de 30 intervalos levou 3.552 ms no SwiftShader. A captura mostrou texto estreito. Corrigida a proporção do atlas. Reduzido o desenho de faces ocultas e de camadas cobertas pela placa. O modo automático limita a largura da superfície 3D a 1680 px e reduz para até 1080 px se os primeiros dez intervalos passarem de 550 ms. A interface e a escala permanecem independentes. Qualidades manuais Média a Ultra mantêm a resolução da superfície. Verificar a execução do commit de publicação e fazer ensaios físicos de desempenho e entrada.
+
+## 0.8.0 • MobiCore • código 28
+
+Base 5953dfd. Identidade, créditos, catálogo local e sessão RGB pela API Android. O único protocolo proprietário controlado continua sendo Aurum V60 com confirmação física anterior. QMK/VIA, Vial, HID LampArray, Sonix, Holtek e Sinowealth não receberam controle HID bruto. AULA F75 entrou como referência em três variantes. Teste físico pendente para a API Android Lights, especialmente exposição de luzes RGB por fabricante.

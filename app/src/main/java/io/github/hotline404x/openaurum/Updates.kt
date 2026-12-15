@@ -43,10 +43,12 @@ internal fun releaseInfo(json:String,current:String):Release? {
     val old=current.split('.').map(String::toInt)
     val change=new.indices.firstOrNull { new[it]!=old[it] } ?: return null
     if(new[change]<old[change]) return null
-    val name="OpenAurum-Android-$tag.apk"
-    val url="https://github.com/$REPO/releases/download/$tag/$name"
+    val names=listOf("MobiCore-$tag.apk", "OpenAurum-Android-$tag.apk")
     val assets=obj.getJSONArray("assets")
-    val a=(0 until assets.length()).map { assets.getJSONObject(it) }.single { it.getString("name")==name }
+    val files=(0 until assets.length()).map { assets.getJSONObject(it) }
+    val name=names.first { candidate -> files.any { it.getString("name")==candidate } }
+    val a=files.single { it.getString("name")==name }
+    val url="https://github.com/$REPO/releases/download/$tag/$name"
     require(a.getString("browser_download_url")==url && a.getString("state")=="uploaded")
     val size=a.getLong("size")
     val digest=a.getString("digest")
@@ -89,7 +91,7 @@ private fun github(address:String,metadata:Boolean=false,read:(InputStream)->Uni
             conn.instanceFollowRedirects=false
             conn.connectTimeout=10000
             conn.readTimeout=20000
-            conn.setRequestProperty("User-Agent","OpenAurum-Android/"+BuildConfig.VERSION_NAME)
+            conn.setRequestProperty("User-Agent","MobiCore/"+BuildConfig.VERSION_NAME)
             when(val status=conn.responseCode) {
                 301,302,303,307,308 -> url=URL(url,requireNotNull(conn.getHeaderField("Location")))
                 200 -> { conn.inputStream.use(read);return true }

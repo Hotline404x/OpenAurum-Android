@@ -9,6 +9,10 @@ class UpdatesTest {
     private val json="""{"draft":false,"prerelease":false,"tag_name":"v0.10.0","body":"notes","assets":[
         {"name":"OpenAurum-Android-v0.10.0.apk","digest":"sha256:$sha","size":3,"state":"uploaded",
          "browser_download_url":"https://github.com/Hotline404x/OpenAurum-Android/releases/download/v0.10.0/OpenAurum-Android-v0.10.0.apk"}]}"""
+    @Test fun acceptsRenamedStableAsset() {
+        val result = releaseInfo(json.replace("OpenAurum-Android-v", "MobiCore-v"), "0.7.0")!!
+        assertTrue(result.url.endsWith("/MobiCore-v0.10.0.apk"))
+    }
     @Test fun stableVersionOnly() {
         assertEquals("0.10.0",releaseInfo(json,"0.9.9")!!.version)
         assertNull(releaseInfo(json,"1.0.0"))

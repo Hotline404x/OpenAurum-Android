@@ -52,27 +52,31 @@ internal fun LaunchArtwork(onFinish: () -> Unit) {
     Box(Modifier.fillMaxSize().graphicsLayer {
         alpha = 1f - FastOutSlowInEasing.transform(progress.value)
     }.background(Color(0xff0c0e16)), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(232.dp).drawWithCache {
-            val cyan = Color(0xff31f5eb)
-            val blue = Color(0xff4768ff)
-            val pink = Color(0xfffa42c1)
-            val rainbow = Brush.sweepGradient(listOf(cyan, blue, pink, Color(0xffffb555), cyan))
-            val glow = Brush.radialGradient(listOf(cyan.copy(.7f), blue.copy(.38f), Color.Transparent))
-            val ring = Stroke(2.dp.toPx())
-            onDrawBehind {
-                val p = progress.value
-                drawCircle(glow)
-                rotate(200f * p) {
-                    drawCircle(rainbow, size.minDimension * (.355f + .09f * p), style = ring)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(180.dp).drawWithCache {
+                val cyan = Color(0xff31f5eb)
+                val blue = Color(0xff4768ff)
+                val pink = Color(0xfffa42c1)
+                val rainbow = Brush.sweepGradient(listOf(cyan, blue, pink, Color(0xffffb555), cyan))
+                val glow = Brush.radialGradient(listOf(cyan.copy(.7f), blue.copy(.38f), Color.Transparent))
+                val ring = Stroke(2.dp.toPx())
+                onDrawBehind {
+                    val p = progress.value
+                    drawCircle(glow)
+                    rotate(200f * p) {
+                        drawCircle(rainbow, size.minDimension * (.355f + .09f * p), style = ring)
+                    }
                 }
+            }, contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.mobicore), null, Modifier.size(116.dp).graphicsLayer {
+                    scaleX = 1f + .10f * progress.value
+                    scaleY = scaleX
+                    shape = RoundedCornerShape(28)
+                    clip = true
+                })
             }
-        }, contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.aurum), null, Modifier.size(160.dp).graphicsLayer {
-                scaleX = 1f + .10f * progress.value
-                scaleY = scaleX
-                shape = RoundedCornerShape(28)
-                clip = true
-            })
+            Text("MobiCore", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text("Created by Hotline404x", color = Color(0xffb1bfd9), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

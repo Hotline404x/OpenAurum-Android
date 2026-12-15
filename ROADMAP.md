@@ -137,3 +137,10 @@
 - [x] Layouts manuais, prévia procedural em OpenGL ES 3, teste simultâneo e verificador de releases.
 - [ ] Medir quadros em aparelhos Mali e Adreno. Conferir a geometria com medições do V60. Validar entradas Bluetooth, USB e hubs físicos.
 - [ ] Validar atualização com duas versões assinadas pela mesma chave permanente e conferir preservação dos perfis.
+
+## MobiCore 0.8.0
+
+- [x] Nova identidade, créditos do criador e atribuições de terceiros.
+- [x] Catálogo VIA indexado e diagnóstico exportável.
+- [x] Motor de cenas temporário para LED RGB de teclado exposto pelo Android.
+- [ ] Validar a API Lights em hardware. Portar protocolos proprietários somente após identificação de firmware, transporte e interface por variante.

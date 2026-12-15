@@ -174,7 +174,7 @@ class UsbController(private val context: Context, private val changed: () -> Uni
         appendLine("WebHID reference: 36AE:FE9C FF00:0002 • Output ID 0")
         appendLine("Last exclusive test=$lastExclusive")
         appendLine("Result=$result | Error=$failure | Busy=$busy")
-        appendLine("OpenAurum ${BuildConfig.VERSION_NAME} | API " + Build.VERSION.SDK_INT)
+        appendLine("MobiCore ${BuildConfig.VERSION_NAME} | API " + Build.VERSION.SDK_INT)
         appendLine("USB Host: " + context.packageManager.hasSystemFeature("android.hardware.usb.host"))
         appendLine("Demo: $demo | 36AE:FE9C | devices: " + snapshot.size)
         snapshot.forEach {

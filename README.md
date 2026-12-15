@@ -1,6 +1,12 @@
-# OpenAurum Android
+# MobiCore
 
-Versão 0.7.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 3 para o Pichau Aurum V60. Adaptação do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0.
+**O coração do seu setup mobile.**
+
+**Criador e idealizador e desenvolvedor: Hotline404x.** [TikTok oficial](https://www.tiktok.com/@hotline404x) · [GitHub](https://github.com/Hotline404x).
+
+A versão 0.8.0 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
+
+Em **Configurações → Catálogo de compatibilidade**, pesquise por marca, modelo, protocolo ou VID:PID e acesse o diagnóstico exportável. O índice tem 2.074 entradas via catálogo público VIA. A presença no índice registra uma referência de identificação. O RGB físico do Aurum V60 é confirmado. Outros teclados podem usar o testador de teclas sempre que o Android os reconhecer. Consulte [Notas de compatibilidade](docs/COMPATIBILITY.md).
 
 ## Visualização e teste
 
@@ -12,7 +18,7 @@ A prévia acompanha o rascunho RGB, inclusive Aurora e Oceano. A animação é u
 
 ## Atualização pelo aplicativo
 
-Na abertura, o app principal consulta a última versão estável no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. Betas ficam de fora. O APK oficial deve se chamar `OpenAurum-Android-vX.Y.Z.apk` e ter digest SHA-256 no GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final. Se a assinatura divergir, preserve a instalação e exporte os dados. A variante paralela **OpenAurum 3D** tem dados próprios, USB manual e não recebe atualizações do pacote principal.
+Na abertura, o app principal consulta a última versão estável no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. Betas ficam de fora. O APK oficial deve se chamar `MobiCore-vX.Y.Z.apk` ou usar o nome legado `OpenAurum-Android-vX.Y.Z.apk` e ter digest SHA-256 no GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final. Se a assinatura divergir, preserve a instalação e exporte os dados. A variante paralela **OpenAurum 3D** tem dados próprios, USB manual e não recebe atualizações do pacote principal.
 
 ## Áudio
 
@@ -100,7 +106,7 @@ Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **P
 
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato OpenAurum-Android-0.7.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
+Na aba Actions do GitHub, abra uma execução verde de Android build, baixe o artefato MobiCore-0.8.0-optimized e extraia o APK. O GitHub pode exigir login. O artefato expira em 30 dias. O APK da sessão usa a chave local de diagnóstico. Os runners geram outras chaves de debug. Uma instalação assinada com outra chave não aceita atualização direta. Exporte seus perfis antes de mudar de assinatura.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -117,7 +123,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.7.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag correspondente como v0.8.0 e envie-a. O workflow testa, assina, verifica a assinatura e cria uma Release com o changelog. Sem os segredos a publicação falha.
 
 ## Desenvolvimento
 

@@ -51,7 +51,7 @@ internal fun AudioHint(pt:Boolean) {
     Column(Modifier.fillMaxWidth()) {
         Text(if(pt) reason.pt else reason.en,style=MaterialTheme.typography.bodyMedium)
         if(reason==AudioStatus.SILENT) {
-            Text(if(pt) "Permitir sons do OpenAurum mesmo no silencioso?" else "Allow OpenAurum sounds even in silent mode?",
+            Text(if(pt) "Permitir sons do MobiCore mesmo no silencioso?" else "Allow MobiCore sounds even in silent mode?",
                 style=MaterialTheme.typography.bodySmall)
             OutlinedButton(audio::enableQuietAndTest) { Text(if(pt) "Ativar e testar" else "Enable and test") }
         }

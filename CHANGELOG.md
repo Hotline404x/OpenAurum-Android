@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Nova identidade MobiCore, logotipo, créditos Hotline404x e redes sociais em Sobre.
+- Catálogo pesquisável com 2.074 definições VIA, referências adicionais do AULA F75 e acesso ao diagnóstico exportável.
+- Efeitos temporários para luzes RGB de teclados externos expostas pela API pública do Android.
+- Atualizador aceita os nomes MobiCore e OpenAurum para APKs estáveis. Mantidos pacote, leitura de backups antigos e transporte Aurum V60.
+
 ## 0.7.0
 
 - Testador 2D e 3D para teclados reconhecidos pelo Android. Escolha manual de 60%, 65%, 75%, 80%, 96% ou 100% em ABNT2, ANSI e ISO.
