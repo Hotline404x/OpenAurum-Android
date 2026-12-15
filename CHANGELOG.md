@@ -5,7 +5,7 @@
 - Shizuku em Configurações com atualização ao conectar, desconectar e voltar ao app.
 - Brilho e respiração para luzes de teclado externo que o Android anuncia como ajustáveis.
 - Guias Fn por revisão e referências para E-YOOSO Z11 e Redragon Dark Avenger K568R.
-- Betas passam a exigir assinatura permanente. O atualizador mantém verificação de certificado, pacote, tamanho, hash e versão.
+- A beta 1 usa assinatura temporária. O atualizador mantém a verificação de certificado, pacote, tamanho, hash e versão.
 
 ## 0.8.2
 
