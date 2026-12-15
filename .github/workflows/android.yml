@@ -24,13 +24,13 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenAurum-Android-0.6.2-optimized
+          name: OpenAurum-Android-0.7.0-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, startup-android-17]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,8 +72,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/audio-output' && github.event.created
-    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/keyboard-3d' && startsWith(github.event.head_commit.message, 'Publica 0.7.0 beta 3')
+    needs: [build, startup-android-17]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -83,19 +83,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.6.2-optimized
+          name: OpenAurum-Android-0.7.0-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=OpenAurum-Android-0.6.2-optimized.apk
+          apk=OpenAurum-Android-0.7.0-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.6.2-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.6.2 beta 1" \
-            --notes "Teste da saída de áudio, diagnóstico de reprodução e tema Vermelho Pichau. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.7.0-beta.3 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.7.0 beta 3" \
+            --notes "Câmera e letras corrigidas, resolução automática adaptativa. Teclado 3D em tempo real, 18 combinações de layout e busca de versões estáveis. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OpenAurum-Android-0.6.2-optimized
+          name: OpenAurum-Android-0.7.0-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu
@@ -132,21 +132,8 @@ jobs:
           set -eu
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           if ! ldconfig -p | grep -q libpulse.so.0; then sudo apt-get update -qq && sudo apt-get install -y libpulse0; fi
-          # A dedicated playback sink for this emulator only. No recording device or app permission.
-          audio_args=(-no-audio)
-          if (command -v parec && command -v pulseaudio || (sudo apt-get update -qq && sudo apt-get install -y pulseaudio pulseaudio-utils)) &&
-             pulseaudio --start --exit-idle-time=-1 &&
-             pactl load-module module-null-sink sink_name=oa_emulator rate=48000 channels=2; then
-            export PULSE_SINK=oa_emulator PULSE_SOURCE=oa_emulator.monitor
-            export QEMU_AUDIO_DRV=pa SDL_AUDIODRIVER=pulseaudio
-            audio_args=()
-          else
-            echo "::warning::Virtual host output unavailable. Checking in-app audio results only."
-          fi
-          sed -i '/^hw.audioInput[[:space:]]*=/d' "$ANDROID_AVD_HOME/startup.avd/config.ini"
-          echo 'hw.audioInput=no' >> "$ANDROID_AVD_HOME/startup.avd/config.ini"
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd startup -no-window "${audio_args[@]}" -no-snapshot -no-boot-anim -gpu swiftshader > emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd startup -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader > emulator.log 2>&1 &
           emulator_pid=$!
           trap 'tail -80 emulator.log; timeout 10 adb logcat -d -b crash || true' ERR
           for attempt in {1..60}; do
@@ -191,11 +178,11 @@ jobs:
               # The two settings panes scroll independently. Search from their respective top.
               for attempt in range(9 if pane else 3):
                   bounds=find(labels)
-                  if bounds and (not pane or (bounds[3]-bounds[1]) > height*.018):
+                  if bounds and (not pane or (bounds[3]-bounds[1]) > height*.025 and bounds[3]<height*.94):
                       return bounds
                   if pane:
                       x=str(int(width*pane))
-                      forward=attempt<4
+                      forward=attempt<4 and (not bounds or bounds[1]>height*.5)
                       y1,y2=(.78,.51) if forward else (.48,.75)
                       adb("shell","input","swipe",x,str(int(height*y1)),x,str(int(height*y2)),"650")
                   time.sleep(.5)
@@ -212,7 +199,6 @@ jobs:
               assert int.from_bytes(png[16:20], "big") > int.from_bytes(png[20:24], "big")
               Path("screens", labels[0] + ".png").write_bytes(png)
               print(labels[0], "landscape", len(png))
-          import array, math, os, tempfile
           width = int.from_bytes(png[16:20], "big")
           height = int.from_bytes(png[20:24], "big")
           left,right=.36,.75
@@ -228,52 +214,10 @@ jobs:
           time.sleep(1)
           save("Red")
 
-          def measure_output(bounds, name):
-              if os.getenv("PULSE_SINK")!="oa_emulator":
-                  tap(bounds)
-                  return
-              # No sound is saved. Log signal measurements from this emulator’s sink only.
-              with tempfile.TemporaryFile() as raw:
-                  proc=subprocess.Popen(["parec","--device=oa_emulator.monitor","--raw","--format=s16le",
-                                         "--rate=24000","--channels=1","--latency-msec=40"],stdout=raw)
-                  try:
-                      time.sleep(.5)
-                      tap(bounds)
-                      time.sleep(2)
-                  finally:
-                      proc.terminate()
-                      proc.wait(timeout=5)
-                  raw.seek(0)
-                  samples=array.array("h",raw.read())
-              levels=[math.sqrt(sum(v*v for v in samples[i:i+960])/960)
-                      for i in range(0,len(samples)-959,960)]
-              peak=max(map(abs,samples),default=0)
-              active=sum(level>12 for level in levels)
-              print(f"{name}: isolated monitor samples={len(samples)} peak={peak} RMS>12 duration={active*40}ms",flush=True)
-              if active<3:
-                  print("::warning::Insufficient virtual output for "+name+". No acoustic confirmation.")
-              elif name=="PCM":
-                  # Project 100 ms windows onto the three known reference tones, in order.
-                  import cmath
-                  found=[]
-                  for offset in range(0,len(samples)-2399,2400):
-                      chunk=samples[offset:offset+2400]
-                      rms=math.sqrt(sum(v*v for v in chunk)/2400)
-                      hz=(440,660,880)[len(found)]
-                      amplitude=abs(sum(v*cmath.exp(-2j*math.pi*hz*i/24000)
-                                        for i,v in enumerate(chunk)))/1200
-                      if amplitude>max(18,rms):
-                          found.append(hz)
-                          if len(found)==3:
-                              break
-                  print("Reference tones detected in sequence (Hz):",found,flush=True)
-                  if len(found)!=3:
-                      print("::warning::Reference tone sequence incomplete on virtual output.")
-
           def check_audio(name, labels, pattern):
               bounds=locate(labels,left)
               time.sleep(.7)
-              measure_output(bounds,name)
+              tap(bounds)
               for _ in range(15):
                   time.sleep(.35)
                   result=adb("logcat","-d","-s","AurumAudio:I").decode(errors="replace")
@@ -290,6 +234,22 @@ jobs:
           time.sleep(1)
           check_audio("Compatibility",test,r"Preview PLAYER")
           adb("shell", "pidof", "io.github.hotline404x.openaurum")
+          tap(locate(("Keyboard","Teclado")))
+          time.sleep(1.5)
+          tap(locate(("3D",)))
+          time.sleep(3)
+          save("Model")
+          tap(locate(("Showcase","Exposição")))
+          time.sleep(7)
+          save("Showcase")
+          result=adb("logcat","-d","-s","Aurum3D:I").decode(errors="replace")
+          print(result[-1500:],flush=True)
+          assert "Mesh ready" in result and "Renderer" not in result
+          assert not re.search(r"GL=[1-9]",result)
+          tap(locate(("2D",)))
+          time.sleep(2)
+          save("Layout")
+          adb("shell","pidof","io.github.hotline404x.openaurum")
           PY_UI
           adb emu kill
       - uses: actions/upload-artifact@v4

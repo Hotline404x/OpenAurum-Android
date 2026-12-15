@@ -303,7 +303,7 @@ internal fun boardKeyAt(x: Float, y: Float): Key? = boardCells.firstOrNull {
     y >= it.y && y < it.y + 1 && x >= it.left && x < it.left + it.key.width
 }?.key
 
-private fun effectColors(light: Lighting, cell: BoardCell, phase: Float, trigger: Int,
+internal fun effectColors(light: Lighting, cell: BoardCell, phase: Float, trigger: Int,
                          base: Color, amount: Float): KeyColors {
     val (key, _, x, y) = cell
     if (light.previewOnly) return keyColors(base, spinStrength(key.index, phase) * amount)

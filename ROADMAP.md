@@ -130,3 +130,10 @@
 
 - [x] Aguardar o primeiro plano e o carregamento da abertura. Oferecer teste de saída e reprodução de efeitos por AudioTrack.
 - [ ] Obter o resultado das três notas no celular, com saída e progresso. Comparar saída do telefone, do hub e do Bluetooth se necessário.
+
+## 0.7.0
+
+- [x] Áudio confirmado pelo usuário na 0.6.1.
+- [x] Layouts manuais, prévia procedural em OpenGL ES 3, teste simultâneo e verificador de releases.
+- [ ] Medir quadros em aparelhos Mali e Adreno. Conferir a geometria com medições do V60. Validar entradas Bluetooth, USB e hubs físicos.
+- [ ] Validar atualização com duas versões assinadas pela mesma chave permanente e conferir preservação dos perfis.

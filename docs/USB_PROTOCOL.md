@@ -150,3 +150,7 @@ A saída de mídia e o tema Vermelho Pichau são locais. O teste de som não abr
 ## 0.6.2
 
 O teste de saída identifica apenas o tipo de rota informado por AudioTrack. Não abre dispositivos, não envia pacotes, não força a saída do telefone e não interfere no controle RGB. A variante opcional soundCheck não anuncia abertura automática ao conectar o teclado. A conexão manual usa o fluxo verificado.
+
+## 0.7.0
+
+Nenhum pacote adicionado ou alterado. O modelo usa o identificador de entrada selecionado e mapeia posições físicas para índices de iluminação apenas na prévia. Na ausência do scan code usa keyCode quando reconhecido. Os modos 3D, seleção de padrão, instalação de versões e testes não reivindicam interfaces USB nem chamam Apply. Conectar e Aplicar continuam sujeitos ao filtro USB e à sessão V60 existentes.
