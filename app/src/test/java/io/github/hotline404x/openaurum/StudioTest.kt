@@ -42,10 +42,10 @@ class StudioTest {
         assertThrows(IllegalArgumentException::class.java) { access.plan(target,false,null,true) }
     }
 
-    @Test fun navigationHasSixSectionsWithNestedTools() {
-        assertEquals(listOf(0,1,5,3,6,4),sections)
+    @Test fun navigationIncludesAudioSyncAndNestedTools() {
+        assertEquals(listOf(0,1,5,3,6,8,4),sections)
         assertEquals(1, section(2))
         assertEquals(4, section(7))
-        for(i in 0..7) assertTrue(section(i) in sections)
+        for(i in 0..8) assertTrue(section(i) in sections)
     }
 }

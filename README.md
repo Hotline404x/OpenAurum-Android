@@ -4,7 +4,7 @@
 
 **Criador e idealizador e desenvolvedor: Hotline404x.** [TikTok oficial](https://www.tiktok.com/@hotline404x) · [GitHub](https://github.com/Hotline404x).
 
-A versão 0.8.5 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
+A versão 0.8.7 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
 
 Em **Configurações → Catálogo de compatibilidade**, pesquise por marca, modelo, protocolo ou VID:PID e acesse o diagnóstico exportável. O índice tem 2.074 entradas via catálogo público VIA. A presença no índice registra uma referência de identificação. O RGB físico do Aurum V60 é confirmado. Outros teclados podem usar o testador de teclas sempre que o Android os reconhecer. Consulte [Notas de compatibilidade](docs/COMPATIBILITY.md).
 
@@ -21,6 +21,12 @@ A prévia acompanha o rascunho RGB, inclusive Aurora e Oceano. A animação é u
 ## Atualização pelo aplicativo
 
 Na abertura, o app principal consulta versões recentes no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. O app reconhece lançamentos estáveis e betas a partir da 0.8.3. Cada atualização oferecida precisa ter versão base mais recente. O APK oficial segue o nome da tag, como `MobiCore-v0.8.3-beta.1.apk`. O atualizador confere o digest SHA-256 do GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final.
+
+## AudioSync
+
+Abra a aba **AudioSync** e escolha **Áudio interno** no Android 10 ou posterior ou **Microfone**. Toque em **Iniciar** e autorize a captura. O áudio interno depende da política da fonte. Mesmo com consentimento, alguns aplicativos e conteúdos podem fornecer silêncio. O app analisa buffers em RAM e não grava áudio nem vídeo. A sessão em segundo plano pode ser encerrada pelo botão **Parar**, pela notificação ou pelos controles de captura do Android.
+
+O visualizador mede graves, médios, agudos e batidas por FFT. Use Bass Pulse, Spectrum, Beat Sync, Aurora Music ou Ocean Music e ajuste cor, sensibilidade e intensidade. A prévia 3D exige OpenGL ES 3.0. Em Android 12 ou posterior, um teclado externo aparece como saída apenas se o Android anunciar luz RGB de teclado. A confirmação na interface indica envio à API. Confira fisicamente as luzes do dispositivo. A captura termina ao parar ou revogar a autorização. Desconectar o periférico ou ativar a demonstração encerra a saída física e mantém a prévia. O Aurum V60 fica em prévia no AudioSync, pois seus comandos conhecidos gravam em flash.
 
 ## Áudio
 
@@ -110,7 +116,7 @@ Para teclados externos que anunciam apenas controle de brilho na API Android, us
 
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-Baixe e compartilhe o único APK de cada versão em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases). A 0.8.4 beta 1 e as betas anteriores usam assinatura temporária. A publicação regular exige assinatura permanente. Se o Android bloquear a atualização por conflito de assinatura, primeiro exporte um backup em **Configurações → Backup**. Depois, remova o app com a assinatura antiga, instale o novo APK e importe o JSON. Se você usava a edição paralela, instale a nova e confira a importação antes de remover a antiga.
+Baixe e compartilhe o único APK de cada versão em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases). A 0.8.7 beta 1 usa assinatura temporária. A publicação regular exige assinatura permanente. Se o Android bloquear a atualização por conflito de assinatura, primeiro exporte um backup em **Configurações → Backup**. Depois, remova o app com a assinatura antiga, instale o novo APK e importe o JSON. Se você usava a edição paralela, instale a nova e confira a importação antes de remover a antiga.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 

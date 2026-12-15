@@ -40,7 +40,7 @@ internal fun androidBrightnessFrame(light: Lighting, phase: Float): Int {
 }
 
 @RequiresApi(31)
-private fun InputDevice.keyboardLeds(): List<Light> =
+internal fun InputDevice.keyboardLeds(): List<Light> =
     lightsManager.lights.filter { light ->
         eligibleAndroidLight(isExternal, supportsSource(InputDevice.SOURCE_KEYBOARD), vendorId, productId,
             light.type == Light.LIGHT_TYPE_KEYBOARD_BACKLIGHT, light.hasRgbControl() || light.hasBrightnessControl())
@@ -79,6 +79,11 @@ internal fun AndroidLighting(
     }
     var selected by remember { mutableStateOf<String?>(null) }
     val device = compatible.firstOrNull { it.descriptor == selected } ?: compatible.firstOrNull()
+    val sync = AudioSyncRuntime.status.collectAsState()
+    val inUse by remember(device, sync) { derivedStateOf {
+        val status = sync.value
+        status.running && status.target?.id == device?.id
+    } }
     var applied by remember(device?.id, device?.descriptor, foreground, demo) { mutableStateOf<Lighting?>(null) }
     var result by remember(device?.descriptor) { mutableStateOf("") }
     val supportsRgb = remember(device, inputs) {
@@ -86,9 +91,10 @@ internal fun AndroidLighting(
     }
     val motion = LocalMotion.current
     fun t(br: String, en: String) = if (pt) br else en
-    LaunchedEffect(applied, device?.id, device?.descriptor, inputs, motion, foreground, demo) {
+    LaunchedEffect(applied, device?.id, device?.descriptor, inputs, motion, foreground, demo, inUse) {
         val config = applied ?: return@LaunchedEffect
         val target = device ?: return@LaunchedEffect
+        if (inUse) { applied = null; return@LaunchedEffect }
         if (!foreground || demo) return@LaunchedEffect
         try {
             withContext(Dispatchers.IO) {
@@ -153,7 +159,7 @@ internal fun AndroidLighting(
             Action({
                 result = t("Enviando ao Android…", "Sending to Android…")
                 applied = light
-            }, enabled = !demo && applied != light && (supportsRgb || light.mode in 0..2)) { Text(t("Aplicar pelo Android", "Apply via Android")) }
+            }, enabled = !demo && !inUse && applied != light && (supportsRgb || light.mode in 0..2)) { Text(t("Aplicar pelo Android", "Apply via Android")) }
             if (applied != null) OutlineAction({
                 applied = null
                 result = t("Sessão encerrada.", "Session closed.")

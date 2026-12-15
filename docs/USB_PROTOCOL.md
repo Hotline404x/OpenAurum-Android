@@ -162,3 +162,7 @@ O driver Aurum V60 mantém as mesmas operações e bytes. A rota nova usa InputD
 ## MobiCore 0.8.3
 
 A comparação com a 0.8.1 não encontrou transporte USB via Shizuku nem alteração no provider. O estado deixou de depender da atualização USB. Os listeners acompanham disponibilidade e autorização do serviço ao abrir as configurações. A leitura roda fora da thread de interface. As transferências do V60 e a autorização USB ficam no fluxo nativo.
+
+## AudioSync 0.8.7
+
+A referência OpenAurum e a análise estática da Pichau documentam persistência dos ajustes e das cores por tecla. Não foi identificado um método volátil e verificado para o Aurum V60. AudioSync não usa as rotinas HID, não grava na memória e exclui 36AE:FE9C do destino de luzes ao vivo. A saída física opcional usa sessões temporárias InputDevice LightsManager, limitadas a luzes RGB de teclado explicitamente anunciadas. Sem teste físico de AudioSync até este checkpoint.

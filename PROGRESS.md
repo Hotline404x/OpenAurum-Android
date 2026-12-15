@@ -217,3 +217,9 @@ Publicação solicitada como beta 1 no GitHub, em um único APK com assinatura t
 Incluídos ANIHIBKRD, ANIHIBKBL, ANIHIWHRD e ANIHIWHBL no catálogo. O atalho abre o testador existente em 60% ABNT2. A documentação distingue inscrições Fn da foto do Black Red de funções ainda não testadas. O teclado está com o amigo do usuário em outra cidade. VID/PID, controlador, firmware e acesso à iluminação aguardam dados da unidade. O transporte HID permanece inalterado.
 
 O usuário solicitou o pré-lançamento v0.8.6-beta.1 no GitHub para o amigo fazer o teste físico. A CI compila o APK otimizado e verifica a abertura no Android 17 antes de publicá-lo com assinatura temporária.
+
+## 0.8.7 • código 35
+
+AudioSync usa AudioRecord com PlaybackCapture consentido no Android 10+ ou microfone, serviço em primeiro plano e FFT de 2048 amostras a 48 kHz. Prévia 2D/3D e cinco efeitos. O V60 fica fora da saída física por persistência em flash. Android Lights é usado apenas quando o teclado anuncia RGB. Sem áudio armazenado ou mudanças nos pacotes HID.
+
+Os certificados dos APKs públicos 0.8.5 e 0.8.6 são distintos. O atualizador mantém verificação de hash, pacote, versão e assinatura. Um conflito confirmado aciona orientação de backup e download, sem abrir o instalador incompatível. 0.8.7 beta 1 continua com assinatura temporária.

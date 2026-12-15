@@ -63,7 +63,7 @@ internal fun releaseInfo(json:String,current:String,allowBeta:Boolean=false):Rel
 
 internal fun compatibleUpdate(id:String,code:Long,signers:Set<String>,name:String?,
                               expectedId:String,installed:Long,trusted:Set<String>,version:String) =
-    id==expectedId && code>installed && name==version && trusted.isNotEmpty() && signers==trusted
+    updateCheck(id, code, signers, name, expectedId, installed, trusted, version) == UpdateCheck.OK
 
 private fun ByteArray.digestHex()=joinToString("") { "%02x".format(it) }
 
@@ -141,6 +141,19 @@ private fun latest():Release? {
     return latestRelease(bytes.toString("UTF-8"),BuildConfig.VERSION_NAME)
 }
 
+internal enum class UpdateCheck { OK, WRONG_PACKAGE, SIGNATURE_MISMATCH, NOT_NEWER }
+
+internal fun updateCheck(id: String, code: Long, signers: Set<String>, name: String?,
+                         expectedId: String, installed: Long, trusted: Set<String>, version: String): UpdateCheck =
+    when {
+        id != expectedId || name != version -> UpdateCheck.WRONG_PACKAGE
+        trusted.isEmpty() || signers.isEmpty() || signers != trusted -> UpdateCheck.SIGNATURE_MISMATCH
+        code <= installed -> UpdateCheck.NOT_NEWER
+        else -> UpdateCheck.OK
+    }
+
+private class UpdateRejected(val check: UpdateCheck) : Exception()
+
 @Suppress("DEPRECATION")
 private fun verifyPackage(ctx:Context,file:File,r:Release) {
     val modern=Build.VERSION.SDK_INT>=28
@@ -151,16 +164,18 @@ private fun verifyPackage(ctx:Context,file:File,r:Release) {
     fun PackageInfo.certificates()=(if(modern) signingInfo?.apkContentsSigners else signatures)
         ?.map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).digestHex() }?.toSet().orEmpty()
     fun PackageInfo.code()=if(modern) longVersionCode else versionCode.toLong()
-    check(compatibleUpdate(apk.packageName,apk.code(),apk.certificates(),apk.versionName,
-        installed.packageName,installed.code(),installed.certificates(),r.version))
+    val check = updateCheck(apk.packageName, apk.code(), apk.certificates(), apk.versionName,
+        installed.packageName, installed.code(), installed.certificates(), r.version)
+    if (check != UpdateCheck.OK) throw UpdateRejected(check)
 }
 
 @Composable
-internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
+internal fun updateHost(pt:Boolean,available:Boolean,openBackup:()->Unit):(() -> Unit)? {
     val ctx=LocalContext.current
     val scope=rememberCoroutineScope()
     val prefs=remember {ctx.getSharedPreferences("updates",0)}
     var offer by remember { mutableStateOf<Release?>(null) }
+    var mismatch by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(-1) }
     var job by remember { mutableStateOf<Job?>(null) }
@@ -172,7 +187,9 @@ internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
         if(manual) notify(t("Consultando GitHub…","Checking GitHub…"))
         scope.launch {
             try {
-                offer=withContext(Dispatchers.IO) { latest() }
+                val found = withContext(Dispatchers.IO) { latest() }
+                mismatch = found != null && prefs.getString("differentSignature", null) == found.digest
+                offer = found?.takeIf { manual || !mismatch }
                 prefs.edit().putLong("checked",System.currentTimeMillis()).apply()
                 if(manual && offer==null) notify(t("Nenhuma versão mais recente.","No newer release."))
             } catch(e:CancellationException) { throw e }
@@ -218,7 +235,20 @@ internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
         }
     }
     val r=offer
-    if(r!=null && (available || progress>=0)) {
+    if (r != null && mismatch && available) {
+        AlertDialog(onDismissRequest={offer=null}, title={Text(t("Assinatura diferente", "Different signing certificate"))},
+            text={Text(t(
+                "O Android não permite atualizar esta instalação com o APK ${r.version}. Exporte seus dados em Configurações antes de desinstalar. Depois, instale o APK do GitHub e restaure o backup.",
+                "Android cannot update this installation with APK ${r.version}. Export your data in Settings before uninstalling. Then install the APK from GitHub and restore your backup."
+            ))},
+            dismissButton={TextButton(onClick={offer=null;openBackup()}) { Text(t("Ir ao backup","Open backup")) }},
+            confirmButton={TextButton(onClick={
+                val tag = r.url.substringBeforeLast('/').substringAfterLast('/')
+                try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$REPO/releases/tag/$tag"))) }
+                catch (_: Exception) { notify(t("Navegador indisponível.","Browser unavailable.")) }
+                offer = null
+            }) { Text(t("Abrir no GitHub","Open on GitHub")) }})
+    } else if(r!=null && (available || progress>=0)) {
         fun dismiss() { job?.cancel();ready=null;offer=null }
         AlertDialog(onDismissRequest=::dismiss,title={Text(t("Atualização disponível","Update available"))},
             text={
@@ -252,10 +282,22 @@ internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
                         }
                         ready=file
                     } catch(e:CancellationException) {file.delete();throw e}
-                    catch(e:Exception) {
+                    catch(e:UpdateRejected) {
                         file.delete()
-                        notify(t("Atualização bloqueada. Confira a rede e a assinatura da versão instalada.",
-                            "Update blocked. Check network and installed signing key."))
+                        when(e.check) {
+                            UpdateCheck.SIGNATURE_MISMATCH -> {
+                                prefs.edit().putString("differentSignature",r.digest).apply()
+                                mismatch = true
+                            }
+                            UpdateCheck.NOT_NEWER -> notify(t("A versão instalada já é igual ou mais recente.",
+                                "The installed version is already the same or newer."))
+                            else -> notify(t("O APK não corresponde à versão anunciada.",
+                                "The APK does not match the offered version."))
+                        }
+                    } catch(e:Exception) {
+                        file.delete()
+                        notify(t("Falha no download ou na integridade do APK. Tente novamente.",
+                            "Download or APK integrity check failed. Try again."))
                     } finally {busy=false;progress=-1}
                 }
             }) { Text(t("Atualizar agora","Update now")) }}

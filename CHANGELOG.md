@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.7
+
+- AudioSync analisa áudio interno permitido ou microfone em tempo real, com graves, médios, agudos e batidas. Cinco efeitos com prévias 2D e 3D.
+- Saída física por sessão Android Lights apenas para teclados com RGB exposto. O V60 tem prévia. Os comandos RGB conhecidos do V60 gravam na memória flash.
+- Atualizador verifica o APK e diferencia assinatura incompatível de falha de download. Em caso de chaves diferentes, oferece acesso ao backup e à página do GitHub.
+- A beta 1 usa assinatura temporária.
+
 ## 0.8.6
 
 - Catálogo Vinik Anihi 60% com quatro SKUs, referência visual dos atalhos Fn e atalho para testar em 60% ABNT2.

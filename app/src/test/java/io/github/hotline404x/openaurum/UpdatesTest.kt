@@ -43,6 +43,14 @@ class UpdatesTest {
             copyApk(bad.byteInputStream(),ByteArrayOutputStream(),r){}
         }.isFailure)
     }
+    @Test fun certificateMismatchHasItsOwnMigrationResult() {
+        assertEquals(UpdateCheck.SIGNATURE_MISMATCH,
+            updateCheck("app", 35, setOf("runner"), "0.8.7", "app", 34, setOf("old"), "0.8.7"))
+        assertEquals(UpdateCheck.NOT_NEWER,
+            updateCheck("app", 34, setOf("key"), "0.8.7", "app", 34, setOf("key"), "0.8.7"))
+        assertEquals(UpdateCheck.WRONG_PACKAGE,
+            updateCheck("another", 35, setOf("key"), "0.8.7", "app", 34, setOf("key"), "0.8.7"))
+    }
     @Test fun packageMustMatchAndAdvance() {
         fun accepts(pkg:String="app",code:Long=26,key:Set<String> = setOf("key"),version:String="0.8.0") =
             compatibleUpdate(pkg,code,key,version,"app",25,setOf("key"),"0.8.0")

@@ -23,7 +23,7 @@ jobs:
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Compile and test
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/codex/publish-086-beta ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/codex/publish-087-beta ]]; then
             ./gradlew --no-daemon testOptimizedUnitTest assembleOptimized
           else
             ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
@@ -112,7 +112,7 @@ jobs:
           test -n "$current_signer"
           previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
             .[] | select(.draft == false) | .tag_name
-            | select(. != "v0.8.3-beta.1" and . != "v0.8.4-beta.1" and . != "v0.8.5-beta.1" and . != "v0.8.6-beta.1")
+            | select(. != "v0.8.3-beta.1" and . != "v0.8.4-beta.1" and . != "v0.8.5-beta.1" and . != "v0.8.6-beta.1" and . != "v0.8.7-beta.1")
             | select(test("^v[0-9]+[.][0-9]+[.][0-9]+(-beta[.][0-9]+)?$"))
             | select((ltrimstr("v") | split("-")[0] | split(".") | map(tonumber)) >= [0,8,3])
           ' | sort -Vr)
@@ -135,9 +135,9 @@ jobs:
           fi
           gh release create "$MOBICORE_TAG" "MobiCore-$MOBICORE_TAG.apk" \
             --target "$GITHUB_SHA" "${flags[@]}" --title "MobiCore $MOBICORE_TAG" --notes-file CHANGELOG.md
-  publish-beta-086:
+  publish-beta-087:
     if: >-
-      github.ref == 'refs/heads/codex/publish-086-beta' &&
+      github.ref == 'refs/heads/codex/publish-087-beta' &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created))
     needs: [build, startup-android-17]
     runs-on: ubuntu-latest
@@ -159,14 +159,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          apk=MobiCore-v0.8.6-beta.1.apk
+          apk=MobiCore-v0.8.7-beta.1.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > package-info.txt
-          grep -F "name='io.github.hotline404x.openaurum' versionCode='34' versionName='0.8.6'" package-info.txt
-          gh release create v0.8.6-beta.1 "$apk" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --latest=false --title "MobiCore 0.8.6 beta 1" \
-            --notes "Vinik Anihi 60% no catálogo. Conecte o teclado, abra Configurações → Catálogo de compatibilidade, pesquise Anihi e toque em Testar em 60% ABNT2. Teste a digitação em 2D e em Teste 3D. A confirmação no teclado físico ainda está pendente. O app não envia comandos de iluminação ao Anihi. APK único com assinatura temporária. Se o Android recusar a atualização por cima, exporte o backup antes de desinstalar."
+          grep -F "name='io.github.hotline404x.openaurum' versionCode='35' versionName='0.8.7'" package-info.txt
+          gh release create v0.8.7-beta.1 "$apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "MobiCore 0.8.7 beta 1" \
+            --notes "AudioSync com áudio interno quando permitido, microfone, cinco efeitos e prévia 2D/3D. O Aurum V60 permanece em prévia no AudioSync. Apenas teclados que expõem luzes RGB pela API Android Lights podem receber quadros ao vivo. Atualizador distingue conflito de assinatura de falha de download. APK único com assinatura temporária. Faça backup antes de migrar se o Android recusar a instalação por cima."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -261,7 +261,7 @@ jobs:
               raise RuntimeError(f"Missing item {labels}")
 
           for labels in [("Home", "Início"), ("Keyboard", "Teclado"), ("Mouse",),
-                         ("Profiles", "Perfis"), ("Lab", "Laboratório"), ("Settings", "Configurações")]:
+                         ("Profiles", "Perfis"), ("Lab", "Laboratório"), ("AudioSync",), ("Settings", "Configurações")]:
               x, y, right, bottom = locate(labels)
               adb("shell", "input", "tap", str((x+right)//2), str((y+bottom)//2))
               time.sleep(1.5)
@@ -270,6 +270,8 @@ jobs:
               assert int.from_bytes(png[16:20], "big") > int.from_bytes(png[20:24], "big")
               Path("screens", labels[0] + ".png").write_bytes(png)
               print(labels[0], "landscape", len(png))
+              if labels[0] == "AudioSync":
+                  locate(("Visualizador ao vivo", "Live visualization"))
               if labels[0] == "Home":
                   x1, y1, x2, y2 = locate(("Connect", "Conectar"))
                   adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))

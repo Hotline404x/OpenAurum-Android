@@ -26,13 +26,14 @@ private val glyphs by lazy { mapOf(
     0 to glyph("M3 10 L12 3 L21 10 V20 H15 V14 H9 V20 H3 Z"),
     1 to glyph("M2 5 H22 V19 H2 Z M6 9 h1 M10 9 h1 M14 9 h1 M18 9 h0.1 M6 12 h1 M10 12 h1 M14 12 h1 M18 12 h0.1 M8 15 H16"),
     5 to mouseIcon,
+    8 to glyph("M2 12 H6 L8 5 L11 19 L14 8 L17 15 L19 12 H22"),
     3 to glyph("M3 8 L12 3 L21 8 L12 13 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16"),
     6 to glyph("M8 3 H16 M10 3 V10 L4 19 Q3 21 6 21 H18 Q21 21 20 19 L14 10 V3 M8 14 H16"),
     4 to glyph("M3 6 H7 M11 6 H21 M3 12 H13 M17 12 H21 M3 18 H7 M11 18 H21 M7 4 H11 V8 H7 Z M13 10 H17 V14 H13 Z M7 16 H11 V20 H7 Z")
 ) }
 
 internal fun section(id:Int) = when(id) { 2 -> 1; 7 -> 4; else -> id }
-internal val sections = listOf(0,1,5,3,6,4)
+internal val sections = listOf(0,1,5,3,6,8,4)
 private val tile = RoundedCornerShape(14.dp)
 
 internal val studioType = Typography().let { type ->

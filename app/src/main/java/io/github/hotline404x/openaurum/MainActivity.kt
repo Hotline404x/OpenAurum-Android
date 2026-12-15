@@ -264,8 +264,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             target == null || pendingId != target.deviceId || !usb.canTestExclusive(target))) dialog = ""
         if (dialog == "apply" && (!canWrite || usb.demo || pendingRevision != usb.revision || pendingLight == null || pendingId != target?.deviceId)) dialog = ""
     }
-    val titles = if(pt) listOf("Início","Teclado","Por tecla","Perfis","Configurações","Mouse","Laboratório","Avançado")
-        else listOf("Home","Keyboard","Per key","Profiles","Settings","Mouse","Lab","Advanced")
+    val titles = if(pt) listOf("Início","Teclado","Por tecla","Perfis","Configurações","Mouse","Laboratório","Avançado","AudioSync")
+        else listOf("Home","Keyboard","Per key","Profiles","Settings","Mouse","Lab","Advanced","AudioSync")
     val summary = when {
         usb.demo -> t("Demonstração","Demo")
         devices.count { it.isV60() } > 1 -> t("Vários V60","Multiple V60s")
@@ -344,7 +344,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     }
     val theme = remember(style.theme,style.accent) { style.colors() }
     MaterialTheme(colorScheme = theme, typography=studioType, shapes=Shapes(small=RoundedCornerShape(10.dp),medium=RoundedCornerShape(14.dp),large=RoundedCornerShape(18.dp))) {
-        val checkUpdates = updateHost(pt, !testing && mouseTest == null && !usb.busy && dialog.isEmpty())
+        val checkUpdates = updateHost(pt, !testing && mouseTest == null && !usb.busy && dialog.isEmpty()) { tab = 4 }
         if (mouseTest != null) {
             val mouse = inputs.firstOrNull { it.id == mouseTest?.id && it.vid == mouseTest?.vid &&
                 it.pid == mouseTest?.pid && Role.MOUSE in it.roles }
@@ -378,6 +378,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             val shizukuState = if (page == 4 || page == 7) rememberShizukuStatus(pt) else ""
             val pageModifier = Modifier.fillMaxSize().pageEntrance()
             @Composable fun Overview() {
+                if (page == 8) AudioSyncPreview(pt)
                 if (page == 7) {
                     LabelAction({tab=4}) { Text("‹ "+titles[4]) }
                     StatusPanel(pt,devices.size,inputs,status,active,usb.lastCommand,usb.activeMode,usb.demo)
@@ -506,6 +507,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 }
             }
             @Composable fun Controls() {
+                if (page == 8) AudioSyncControls(inputs, usb.demo, pt)
                 if (page==0) {
                     val mice = inputs.filter { Role.MOUSE in it.roles && !matchesV60(it.vid,it.pid) }
                     AudioHint(pt)
