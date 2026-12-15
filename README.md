@@ -106,11 +106,15 @@ Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **P
 
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-A partir da 0.8.2, use e compartilhe o único APK oficial em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases/latest). Se você usava uma beta com assinatura temporária ou a edição paralela, exporte um backup em **Configurações → Backup**, instale a versão estável e importe o JSON. Se o Android bloquear a instalação por conflito de assinatura, salve o backup antes de remover o pacote antigo. A versão paralela tem outro pacote e pode ficar instalada até a importação ser conferida. Arquivos de compilação do Actions são destinados aos testes internos.
+A partir da 0.8.2, baixe e compartilhe o único APK de cada pré-lançamento em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases). O Actions assina a beta com uma chave temporária. Se o Android bloquear a atualização por conflito de assinatura, primeiro exporte um backup em **Configurações → Backup**. Depois, remova o app com a assinatura antiga, instale o novo APK e importe o JSON. Se você usava a edição paralela, instale a nova e confira a importação antes de remover a antiga.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
 Android 8 ou superior, SDK alvo 35. O Android pode ocultar dispositivos HID ou reservar interfaces. No emulador Android 17 o workflow confere a abertura e percorre o menu sem periféricos. Repita o teste físico no celular.
+
+## Publicar pré-lançamentos
+
+Envie uma tag no formato `vX.Y.Z-beta.N` com `versionName = "X.Y.Z"`. O Actions executa os testes, verifica a abertura no Android 17 e publica um único APK com a marca de pré-lançamento. O processo não usa os segredos de produção. As betas são baixadas pela página de Releases.
 
 ## Publicar releases assinadas
 
@@ -123,7 +127,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag no formato `vX.Y.Z`. O workflow valida o Android 17, assina e publica um único APK como lançamento estável. A partir do segundo lançamento, também confere o certificado e o versionCode do lançamento anterior. Para publicar a primeira versão 0.8.2 após configurar os segredos, execute **Actions → Android build → Run workflow** na branch `codex/stable-release`.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag no formato `vX.Y.Z`. O workflow valida o Android 17, assina e publica um único APK como lançamento estável. A partir do segundo lançamento, também confere o certificado e o versionCode do lançamento anterior.
 
 ## Desenvolvimento
 
