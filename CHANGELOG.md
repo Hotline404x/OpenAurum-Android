@@ -4,6 +4,7 @@
 
 - Testador 2D e 3D para teclados reconhecidos pelo Android. Escolha manual de 60%, 65%, 75%, 80%, 96% ou 100% em ABNT2, ANSI e ISO.
 - Modelo tridimensional com teclas independentes, luzes do rascunho, exposição, câmera livre, tela cheia e controles de qualidade.
+- Letras proporcionais e ajuste automático da resolução 3D pelo tempo entre quadros.
 - Consulta de versões estáveis no GitHub com verificação de integridade, assinatura e versão antes do instalador do Android.
 - Preservados sons, cenas, perfis, mouse, DPI e transporte HID do V60.
 

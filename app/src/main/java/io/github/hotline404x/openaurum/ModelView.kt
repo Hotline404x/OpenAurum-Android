@@ -19,7 +19,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.*
 
 internal data class Graphics(val quality:Int=0,val shadows:Boolean=true,val reflections:Boolean=true,
-                             val aa:Boolean=true,val fps:Int=60)
+                             val aa:Boolean=true,val fps:Int=60,val adaptive:Boolean=false)
 internal data class Camera(val yaw:Float=-10f,val pitch:Float=54f,val zoom:Float=1f,val x:Float=0f,val y:Float=0f)
 internal data class Scene(val light:Lighting,val pressed:Set<Int>,val auto:Boolean,val motion:Boolean,
                           val paused:Float?,val reset:Int,val trigger:Int)
@@ -29,9 +29,38 @@ internal fun stepTravel(old:Float,pressed:Boolean,dt:Float):Float {
     return old+(target-old)*(1f-exp(-dt*(if(pressed) 45f else 23f)))
 }
 
+// Atlas cells are twice as wide as tall. Compensate for the physical cap aspect ratio.
+internal fun legendScale(k:Cap) = 2f*(k.height-.34f)/(k.width-.34f)
+
+internal fun bufferWidth(g:Graphics, width:Int, slow:Boolean):Int=when {
+    g.adaptive && slow -> min(width,1080)
+    g.quality==1 -> min(width,1280)
+    g.adaptive -> min(width,1680)
+    else -> width
+}
+
 internal class ModelView(context:Context, private val keys:List<Placement>, private val settings:Graphics,
                          initial:Scene, val failure:()->Unit):GLSurfaceView(context) {
-    private val engine=ModelRenderer(keys,settings,initial) { post { failure() } }
+    private var slow=false
+    private fun resizeBuffer(w:Int,h:Int) {
+        if(w<=0 || h<=0) return
+        val target=bufferWidth(settings,w,slow)
+        if(target<w) holder.setFixedSize(target,(target.toFloat()*h/w).roundToInt().coerceAtLeast(1))
+        else holder.setSizeFromLayout()
+    }
+    override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int) {
+        super.onSizeChanged(w,h,oldw,oldh)
+        resizeBuffer(w,h)
+    }
+    private val engine=ModelRenderer(keys,settings,initial, {
+        post {
+            if(!slow && isAttachedToWindow) {
+                slow=true
+                resizeBuffer(width,height)
+                wake()
+            }
+        }
+    }) { post { failure() } }
     private var px=0f
     private var py=0f
     private var active=false
@@ -122,7 +151,7 @@ internal class ModelView(context:Context, private val keys:List<Placement>, priv
     }
 }
 
-private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initial:Scene,
+private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initial:Scene,val reduce:()->Unit,
                             val failed:()->Unit):GLSurfaceView.Renderer {
     @Volatile var scene=initial
     @Volatile var camera=Camera()
@@ -196,8 +225,8 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
                 if(k.scan==28 && k.width==1.25f) return@forEachIndexed
                 val cx=((i+1)%8+.5f)*tile
                 val cy=((i+1)/8+.5f)*tile*.5f
-                pen.textSize=tile*.22f
-                val sx=.5f*(k.height-.34f)/(k.width-.34f)
+                pen.textSize=tile*(if(k.height>1) .13f else .22f)
+                val sx=legendScale(k)
                 canvas.save()
                 canvas.scale(min(sx,tile*.89f/pen.measureText(k.label).coerceAtLeast(1f)),1f,cx,cy)
                 canvas.drawText(k.label,cx,cy-(pen.ascent()+pen.descent())/2,pen)
@@ -208,6 +237,7 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR)
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR)
             glEnable(GL_DEPTH_TEST)
+            glEnable(GL_CULL_FACE)
             glClearColor(.045f,.058f,.09f,1f)
             stateLoc=glGetUniformLocation(program,"state[0]")
             optionsLoc=glGetUniformLocation(program,"options")
@@ -223,7 +253,8 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
     }
     override fun onSurfaceChanged(gl:GL10?,w:Int,h:Int) {
         glViewport(0,0,w,h)
-        aspect=w.toFloat()/h.coerceAtLeast(1)
+        aspect=w.coerceAtLeast(1).toFloat()/h.coerceAtLeast(1)
+        android.util.Log.i("Aurum3D","Viewport ${w}x$h")
     }
     private var samples=0
     private var start=0L
@@ -304,6 +335,7 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
         glUniform4fv(stateLoc,keys.size+1,state,0)
         glDrawArrays(GL_TRIANGLES,0,count)
         if(samples++==0)start=now
+        if(graphics.adaptive && samples==11 && now-start>550_000_000L) reduce()
         if(samples==31) {
             android.util.Log.i("Aurum3D","30 intervals ms=${(now-start)/1000000} GL=${glGetError()}")
         }

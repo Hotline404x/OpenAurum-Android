@@ -301,7 +301,7 @@ internal fun KeyTester(inputs:List<Peripheral>,pt:Boolean,initial:Int?,model:Boo
                     style=MaterialTheme.typography.bodySmall,modifier=Modifier.horizontalScroll(rememberScrollState()))
                 val mgr=context.getSystemService(android.app.ActivityManager::class.java)
                 val auto=if(mgr.isLowRamDevice || mgr.memoryClass<192) 1 else 2
-                val effective=if(options.quality==0)options.copy(quality=auto,aa=auto>1 && options.aa) else options
+                val effective=if(options.quality==0)options.copy(quality=auto,aa=auto>1 && options.aa,adaptive=true) else options
                 val scene=Scene(light,held.down+pulses.keys,mode==2,motion,if(light.previewOnly)paused else null,reset,trigger)
                 var failed by remember { mutableStateOf(false) }
                 if(failed || mgr.deviceConfigurationInfo.reqGlEsVersion<0x30000) {

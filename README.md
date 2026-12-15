@@ -6,7 +6,7 @@ Versão 0.7.0 • Aplicativo experimental em Kotlin, Jetpack Compose e Material 
 
 Em **Teclado → 3D**, arraste para girar, use a roda ou a pinça para aproximar e dois dedos ou Shift + arraste para deslocar. A barra superior rola na horizontal. **Centralizar** restaura a câmera. **Exposição** gira o teclado e **Tela cheia** recolhe os controles. Em **Teste 3D**, escolha o dispositivo no menu de tamanho e pressione várias teclas. A captura fica restrita ao teste em foco. Para ghosting use **2D**.
 
-Toque em **60% · ABNT2** ou no tamanho atual para escolher entrada, tamanho, padrão e gráficos. As opções de qualidade vão de Baixa a Ultra, com seleção automática por memória do aparelho. MSAA depende da GPU. O limite de FPS é um teto. O 3D usa OpenGL ES 3.0 e o 2D continua disponível em dispositivos incompatíveis. A referência V60 usa o mapa do projeto e as proporções aproximadas da foto. Os outros modelos são genéricos. USB, hub e Bluetooth precisam aparecer como teclado no Android. O Android pode reservar combinações e não informa se o mecanismo é mecânico ou de membrana.
+Toque em **60% · ABNT2** ou no tamanho atual para escolher entrada, tamanho, padrão e gráficos. As opções de qualidade vão de Baixa a Ultra, com seleção automática por memória e tempo entre quadros. MSAA depende da GPU. O limite de FPS é um teto. O 3D usa OpenGL ES 3.0 e o 2D continua disponível em dispositivos incompatíveis. A referência V60 usa o mapa do projeto e as proporções aproximadas da foto. Os outros modelos são genéricos. USB, hub e Bluetooth precisam aparecer como teclado no Android. O Android pode reservar combinações e não informa se o mecanismo é mecânico ou de membrana.
 
 A prévia acompanha o rascunho RGB, inclusive Aurora e Oceano. A animação é uma simulação local. Use **Conectar** e **Aplicar** para o envio físico exclusivo ao V60.
 
@@ -145,7 +145,7 @@ Em Configurações → Avançado, confira USB e Entradas do Android. O mesmo apa
 
 Repita o teste com cada hub. Comece pelo teclado, adicione o mouse e os demais periféricos e desconecte um de cada vez. Verifique F1–F12, Shift+A, setas e numérico. Troque de app e volte para conferir que os destaques foram apagados. Se vários dispositivos sumirem, verifique a alimentação e o cabo e teste o teclado direto no OTG. O Android pode ocultar HIDs ou reservar teclas. A compatibilidade física ainda precisa de validação.
 
-O workflow do commit de publicação na branch codex/keyboard-3d prepara a prévia v0.7.0-beta.2 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
+O workflow do commit de publicação na branch codex/keyboard-3d prepara a prévia v0.7.0-beta.3 em Releases com APK otimizado e SHA-256. A chave temporária do runner difere da assinatura da sessão. A publicação de produção continua dependente dos quatro segredos.
 
 O SEMICO 1A2C:6004 do usuário usa o desenho ABNT2 100%. O Aurum 36AE:FE9C usa o de 60%. Com mais de um teclado, selecione a entrada no teste em tela cheia. Para modelos desconhecidos, escolha o desenho manualmente. O tamanho é uma referência visual. Toque na tela para simular o piscar. Para testar teclas físicas, ative o teste. A tecla Fn pode ser tratada internamente pelo teclado.
 

@@ -52,14 +52,6 @@ internal class KeyMesh(val caps:List<Placement>, private val detail:Int) {
         body(x,z,w,d,r,slot,mat,listOf(Ring(0f,base,0f),Ring(0f,base+h,0f)))
     fun build():FloatBuffer {
         n=0
-        body(0f,0f,width+.42f,depth+.42f,.24f,0,0,listOf(
-            Ring(.10f,-.72f,-.8f),Ring(0f,-.62f,0f),Ring(0f,-.09f,0f),
-            Ring(.055f,-.02f,.8f),Ring(.10f,0f,1f)),6)
-        box(0f,0f,width+.09f,depth+.09f,0f,.048f,0,4,.12f)
-        box(-width*.36f,-depth/2-.21f,.65f,.045f,-.46f,.24f,0,6)
-        box(-width*.36f,-depth/2-.24f,.47f,.04f,-.38f,.06f,0,7)
-        for(i in listOf(-1,1)) for(j in listOf(-1,1))
-            box(i*(width/2-1f), j*(depth/2-.55f),1.32f,.46f,-.77f,.06f,0,6,.12f)
         caps.forEachIndexed { index,p ->
             val k=p.cap
             val x=p.x+k.width/2-width/2
@@ -69,6 +61,10 @@ internal class KeyMesh(val caps:List<Placement>, private val detail:Int) {
             // The ISO return spans two plate positions. Join both halves at one height.
             val seam=if(k.scan==28 && k.width<2) (if(row==1) 1 else -1) else 0
             val h=if(seam!=0) .655f else .64f+abs(row-2)*.025f
+            body(x,z,k.width-.055f,k.height-.055f,.066f,s,1,listOf(
+                Ring(.016f,.298f,-.54f),Ring(0f,.33f,.09f),
+                Ring(.078f,h-.055f,.27f),Ring(.105f,h-.012f,.79f),
+                Ring(.142f,h,1f)),detail+1,if(seam!=0) 0f else (row-2)*.035f,seam)
             box(x,z,k.width-.012f,k.height-.012f,.049f,.035f,s,3)
             if(seam>=0) box(x,z,.69f,.69f,.086f,.125f,s,5)
             if(detail>0 && seam>=0) {
@@ -78,11 +74,16 @@ internal class KeyMesh(val caps:List<Placement>, private val detail:Int) {
                 if(k.width>=2f) for(dir in listOf(-1,1))
                     box(x+dir*(k.width/2-.38f),z,.26f,.35f,.09f,.28f,s,5)
             }
-            body(x,z,k.width-.055f,k.height-.055f,.066f,s,1,listOf(
-                Ring(.016f,.298f,-.54f),Ring(0f,.33f,.09f),
-                Ring(.078f,h-.055f,.27f),Ring(.105f,h-.012f,.79f),
-                Ring(.142f,h,1f)),detail+1,if(seam!=0) 0f else (row-2)*.035f,seam)
         }
+        // Draw the plate and housing behind the caps for early depth rejection.
+        body(0f,0f,width+.42f,depth+.42f,.24f,0,0,listOf(
+            Ring(.10f,-.72f,-.8f),Ring(0f,-.62f,0f),Ring(0f,-.09f,0f),
+            Ring(.055f,-.02f,.8f),Ring(.10f,0f,1f)),6)
+        box(0f,0f,width+.09f,depth+.09f,0f,.048f,0,4,.12f)
+        box(-width*.36f,-depth/2-.21f,.65f,.045f,-.46f,.24f,0,6)
+        box(-width*.36f,-depth/2-.24f,.47f,.04f,-.38f,.06f,0,7)
+        for(i in listOf(-1,1)) for(j in listOf(-1,1))
+            box(i*(width/2-1f), j*(depth/2-.55f),1.32f,.46f,-.77f,.06f,0,6,.12f)
         return ByteBuffer.allocateDirect(n*4).order(ByteOrder.nativeOrder()).asFloatBuffer().also {
             it.put(raw,0,n); it.position(0)
             raw=FloatArray(65536) // only the GL buffer persists between frames

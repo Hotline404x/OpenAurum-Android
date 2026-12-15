@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ViewerTest {
+    @Test fun legendAndAdaptiveResolution() {
+        assertEquals(2f,legendScale(Cap(30,"A")),.001f)
+        assertTrue(legendScale(Cap(57,"Space",6.25f))<1f)
+        val auto=Graphics(quality=2,adaptive=true)
+        assertEquals(1680,bufferWidth(auto,2200,false))
+        assertEquals(1080,bufferWidth(auto,2200,true))
+        assertEquals(900,bufferWidth(auto,900,true))
+        assertEquals(2200,bufferWidth(Graphics(quality=4),2200,true))
+    }
     @Test fun everyLayoutHasSelectableKeysAndNoOverlap() {
         for(size in LayoutSize.entries) for(region in Standard.entries) {
             val p=layoutRows(size,region).positions()
