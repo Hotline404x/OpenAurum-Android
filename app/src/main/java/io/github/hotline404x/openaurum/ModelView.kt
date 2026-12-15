@@ -20,7 +20,7 @@ import kotlin.math.*
 
 internal data class Graphics(val quality:Int=0,val shadows:Boolean=true,val reflections:Boolean=true,
                              val aa:Boolean=true,val fps:Int=60)
-internal data class Camera(val yaw:Float=-18f,val pitch:Float=49f,val zoom:Float=1f,val x:Float=0f,val y:Float=0f)
+internal data class Camera(val yaw:Float=-10f,val pitch:Float=54f,val zoom:Float=1f,val x:Float=0f,val y:Float=0f)
 internal data class Scene(val light:Lighting,val pressed:Set<Int>,val auto:Boolean,val motion:Boolean,
                           val paused:Float?,val reset:Int,val trigger:Int)
 
@@ -37,15 +37,16 @@ internal class ModelView(context:Context, private val keys:List<Placement>, priv
     private var active=false
     private var queued=false
     private var settling=0L
-    private var lastDraw=0L
+    private var nextDraw=0L
     private var pointers=0
     private val tick=object:Runnable {
         override fun run() {
             queued=false
             if(!active || !isShown || windowVisibility!=View.VISIBLE) return
             val now=System.nanoTime()
-            if(now-lastDraw>=1_000_000_000L/settings.fps-1_000_000L) {
-                lastDraw=now
+            if(now+1_000_000L>=nextDraw) {
+                val interval=1_000_000_000L/settings.fps
+                nextDraw=(if(now-nextDraw>=interval) now else nextDraw)+interval
                 requestRender()
             }
             val scene=engine.scene
@@ -130,6 +131,7 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
     private var aspect=1f
     private val detail=(graphics.quality-1).coerceIn(0,3)
     private val mesh=KeyMesh(keys,detail)
+    private var amount=0f
     private val view=FloatArray(16)
     private val projection=FloatArray(16)
     private val matrix=FloatArray(16)
@@ -191,6 +193,7 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
             }
             keys.forEachIndexed { i,p->
                 val k=p.cap
+                if(k.scan==28 && k.width==1.25f) return@forEachIndexed
                 val cx=((i+1)%8+.5f)*tile
                 val cy=((i+1)/8+.5f)*tile*.5f
                 pen.textSize=tile*.22f
@@ -228,7 +231,7 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
         if(program==0)return
         val now=System.nanoTime()
         if(now-tick>400_000_000 && samples<31) samples=0
-        val dt=((now-tick)/1e9f).coerceIn(.001f,.08f)
+        val dt=if(now-tick>350_000_000L) 1f/60 else ((now-tick)/1e9f).coerceIn(.001f,.08f)
         tick=now
         val s=scene
         val c=camera
@@ -244,12 +247,12 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
                 16->rgb(light.rgb(keys[i].led.takeIf { it>=0 } ?: keysFallback(i)))
                 else->rgb(light.color)
             }
-        }
-        val amount=when {
-            light.mode==16->1f
-            light.previewOnly->Lighting(mode=16,level=light.level).factor.toFloat()
-            light.multi->light.level/10f
-            else->light.factor.toFloat()
+            amount=when {
+                light.mode==16->1f
+                light.previewOnly->Lighting(mode=16,level=light.level).factor.toFloat()
+                light.multi->light.level/10f
+                else->light.factor.toFloat()
+            }
         }
         for(i in keys.indices) {
             val k=keys[i]
@@ -258,8 +261,9 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
             val travel=if(s.motion) stepTravel(state[slot+3],down,dt) else if(down)1f else 0f
             state[slot+3]=travel
             val cell=cells[i] ?: boardCells[i%boardCells.size]
-            val color=when(light.mode) {
-                0,16 -> staticColor[i]
+            val color=when {
+                light.mode==0 || light.level==0 -> Color.Black
+                light.mode==16 -> staticColor[i]
                 else -> effectColors(light,cell,s.paused ?: phase,s.trigger,staticColor[i],amount).rim
             }
             state[slot]=color.red+(1-color.red)*travel
@@ -272,11 +276,19 @@ private class ModelRenderer(val keys:List<Placement>,val graphics:Graphics,initi
         val pitch=c.pitch*PI.toFloat()/180f
         val w=mesh.width+.42f
         val d=mesh.depth+.5f
-        val xExtent=w*abs(cos(yaw))+d*abs(sin(yaw))
-        val zExtent=w*abs(sin(yaw))+d*abs(cos(yaw))
-        val yExtent=zExtent*abs(sin(pitch))+1.6f*abs(cos(pitch))
-        val fit=max(xExtent/aspect,yExtent)*1.48f + .5f*(zExtent*abs(cos(pitch))+1.6f*abs(sin(pitch)))
-        val distance=fit
+        val cy=cos(yaw)
+        val sy=sin(yaw)
+        val cp=cos(pitch)
+        val sp=sin(pitch)
+        var distance=0f
+        for(corner in 0..7) {
+            val x=if(corner and 1==0) w*.5f else -w*.5f
+            val y=if(corner and 2==0) .8f else -.8f
+            val z=if(corner and 4==0) d*.5f else -d*.5f
+            val rotatedZ=z*cy-x*sy
+            val extent=max(abs(x*cy+z*sy)/aspect,abs(y*cp-rotatedZ*sp))
+            distance=max(distance,rotatedZ*cp+y*sp+extent*2.98f)
+        }
         Matrix.perspectiveM(projection,0,40f,aspect,.4f,180f)
         projection[0]*=c.zoom;projection[5]*=c.zoom
         projection[8]=-c.x;projection[9]=-c.y

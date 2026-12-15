@@ -158,13 +158,43 @@ internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
     LaunchedEffect(Unit) {
         if(System.currentTimeMillis()-prefs.getLong("checked",0) !in 0L..43_200_000L) check(false)
     }
+    var ready by remember { mutableStateOf<File?>(null) }
+    var asked by remember { mutableStateOf(false) }
+    var foreground by remember { mutableStateOf(false) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        foreground=true
+        onPauseOrDispose {foreground=false}
+    }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        notify(if(ctx.packageManager.canRequestPackageInstalls()) t("Autorizado. Toque em Atualizar agora.","Allowed. Tap Update now.")
-               else t("Instalação não autorizada.","Install permission denied."))
+        if(!ctx.packageManager.canRequestPackageInstalls()) {
+            ready=null
+            notify(t("Instalação não autorizada.","Install permission denied."))
+        }
+        asked=false
+    }
+    LaunchedEffect(ready,foreground,asked) {
+        val file=ready ?: return@LaunchedEffect
+        if(!foreground || asked) return@LaunchedEffect
+        try {
+            if(!ctx.packageManager.canRequestPackageInstalls()) {
+                asked=true
+                permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+ctx.packageName)))
+            } else {
+                val uri=FileProvider.getUriForFile(ctx,ctx.packageName+".updates",file)
+                ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                ready=null
+                offer=null
+            }
+        } catch(e:Exception) {
+            asked=false
+            ready=null
+            notify(t("Instalação bloqueada pelo sistema.","Installation blocked by Android."))
+        }
     }
     val r=offer
     if(r!=null && (available || progress>=0)) {
-        fun dismiss() { job?.cancel();offer=null }
+        fun dismiss() { job?.cancel();ready=null;offer=null }
         AlertDialog(onDismissRequest=::dismiss,title={Text(t("Atualização disponível","Update available"))},
             text={
                 Column(Modifier.heightIn(max=185.dp)) {
@@ -176,40 +206,32 @@ internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
                     Text(r.notes,modifier=Modifier.verticalScroll(rememberScrollState()))
                 }
             },dismissButton={TextButton(onClick=::dismiss){Text(if(busy)t("Cancelar","Cancel") else t("Mais tarde","Later"))}},
-            confirmButton={TextButton(enabled=!busy,onClick={
-                if(!ctx.packageManager.canRequestPackageInstalls()) {
-                    try { permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+ctx.packageName))) }
-                    catch(e:Exception) {notify(t("Instalação bloqueada pelo sistema.","Installation blocked by Android."))}
-                } else {
-                    busy=true
-                    progress=0
-                    job=scope.launch {
-                        val file=File(ctx.cacheDir,"updates/v${r.version}.apk")
-                        try {
-                            withContext(Dispatchers.IO) {
-                                file.parentFile?.mkdirs()
-                                val work=currentCoroutineContext()
-                                github(r.url) { input ->
-                                    file.outputStream().use { out ->
-                                        copyApk(input,out,r) { value ->
-                                            work.ensureActive()
-                                            scope.launch {if(offer==r && busy)progress=value}
-                                        }
+            confirmButton={TextButton(enabled=!busy && ready==null,onClick={
+                busy=true
+                progress=0
+                job=scope.launch {
+                    val file=File(ctx.cacheDir,"updates/v${r.version}.apk")
+                    try {
+                        withContext(Dispatchers.IO) {
+                            file.parentFile?.mkdirs()
+                            val work=currentCoroutineContext()
+                            github(r.url) { input ->
+                                file.outputStream().use { out ->
+                                    copyApk(input,out,r) { value ->
+                                        work.ensureActive()
+                                        scope.launch {if(offer==r && busy)progress=value}
                                     }
                                 }
-                                verifyPackage(ctx,file,r)
                             }
-                            val uri=FileProvider.getUriForFile(ctx,ctx.packageName+".updates",file)
-                            ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                            offer=null
-                        } catch(e:CancellationException) {file.delete();throw e}
-                        catch(e:Exception) {
-                            file.delete()
-                            notify(t("Atualização bloqueada. Confira a rede e a assinatura da versão instalada.",
-                                "Update blocked. Check network and installed signing key."))
-                        } finally {busy=false;progress=-1}
-                    }
+                            verifyPackage(ctx,file,r)
+                        }
+                        ready=file
+                    } catch(e:CancellationException) {file.delete();throw e}
+                    catch(e:Exception) {
+                        file.delete()
+                        notify(t("Atualização bloqueada. Confira a rede e a assinatura da versão instalada.",
+                            "Update blocked. Check network and installed signing key."))
+                    } finally {busy=false;progress=-1}
                 }
             }) { Text(t("Atualizar agora","Update now")) }}
         )

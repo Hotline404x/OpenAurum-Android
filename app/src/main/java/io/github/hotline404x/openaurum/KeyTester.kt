@@ -204,7 +204,7 @@ internal fun KeyTester(inputs:List<Peripheral>,pt:Boolean,initial:Int?,model:Boo
                        light:Lighting,paused:Float?,applied:Boolean,close:()->Unit) {
     val devices=inputs.filter { Role.KEYBOARD in it.roles }
     var chosen by remember { mutableStateOf(initial ?: devices.singleOrNull()?.id) }
-    val device=devices.firstOrNull { it.id==chosen }
+    val device=devices.firstOrNull { it.id==chosen } ?: devices.singleOrNull()?.takeIf { chosen==null }
     val context=LocalContext.current
     val prefs=remember { context.getSharedPreferences("keyboard-view",0) }
     val profile=device?.let { "${it.vid}_${it.pid}" } ?: "preview"

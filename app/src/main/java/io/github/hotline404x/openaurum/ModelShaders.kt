@@ -27,7 +27,7 @@ void main() {
     if(surface==1. || surface==2. || surface==8.) p.y-=led.w*.166;
     norm=mat3(orbit)*normal;
     point=(orbit*vec4(p,1.)).xyz;
-    gl_Position=camera*vec4(point,1.);
+    gl_Position=camera*vec4(p,1.);
     tex=uv;
 }
 """

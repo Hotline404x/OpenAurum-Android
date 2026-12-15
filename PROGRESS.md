@@ -171,3 +171,9 @@ O usuário confirmou áudio funcionando na 0.6.1. Encerrada a investigação de 
 Layouts.kt gera 18 combinações. ModelView.kt, ModelShaders.kt e KeyMesh.kt desenham malha procedural, atlas de letras, curso das teclas e iluminação da prévia. O aplicativo principal usa Updates.kt para releases estáveis. Há uma versão opcional com sufixo .soundcheck para testar sem substituir a beta assinada por outro runner.
 
 88 testes em debug e 88 em optimized sem falhas. Comparação dos 45 relatórios com a referência sem diferença. Simulações de conexão e mouse passaram. Na JVM a malha compacta tem de 8.920 a 22.088 triângulos. Isso não mede FPS. Faltam medições em Mali e Adreno, validação USB, Bluetooth e atualização real entre versões estáveis de mesma assinatura.
+
+### 0.7.0 beta 2 • código 26
+
+O ensaio de rotação com a malha do APK e os shaders GLES no Mesa llvmpipe detectou uma rotação duplicada no vertex shader. Corrigido o cálculo, com distância baseada nos oito cantos da caixa. O Enter ISO/ABNT2 agora tem superfície contínua. O instalador só pede autorização depois de verificar o arquivo e retoma o fluxo ao voltar ao app. O pacote local principal mantém o certificado da 0.6.1 local. A beta do GitHub usa chave temporária e a variante paralela mantém dados separados. Não desinstale a versão anterior para testar.
+
+A versão revista tem 8.892 a 21.976 triângulos no V60. Os 60 ângulos de teste em 900 × 380 passaram sem erro de GL no renderizador por software, com cores de ensaio e sem o atlas de letras do Android. Não extrapolar para a taxa de quadros do celular.

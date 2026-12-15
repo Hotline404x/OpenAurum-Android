@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "OpenAurum Android $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/keyboard-3d' && github.event.created
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/keyboard-3d' && startsWith(github.event.head_commit.message, 'Publica 0.7.0 beta 2')
     needs: [build, startup-android-17]
     runs-on: ubuntu-latest
     permissions:
@@ -93,9 +93,9 @@ jobs:
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.7.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.7.0 beta 1" \
-            --notes "Teclado 3D em tempo real, 18 combinações de layout e busca de versões estáveis. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
+          gh release create v0.7.0-beta.2 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "OpenAurum Android 0.7.0 beta 2" \
+            --notes "Câmera e enquadramento corrigidos. Teclado 3D em tempo real, 18 combinações de layout e busca de versões estáveis. Validação física pendente. APK otimizado com chave temporária do Actions. Para atualizar um APK da sessão, use o arquivo da sessão com a mesma assinatura. Exporte os perfis antes de trocar de assinatura."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
