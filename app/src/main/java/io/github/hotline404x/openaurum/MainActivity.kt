@@ -220,6 +220,9 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
     var sessionHome by remember { mutableStateOf<HomeKeyboard?>(null) }
     val homeKeyboard = selectedHomeKeyboard(homeChoices, preferredHome, sessionHome)
     val homeInput = homeKeyboard?.input
+    val homeIdentity = if (tab == 0 && homeKeyboard != null) remember(tick, homeKeyboard, devices, inputs) {
+        homeKeyboardIdentity(homeKeyboard, devices.map { it.info() }, inputs)
+    } else null
     val homeShowV60 = homeKeyboard?.isV60 == true || (homeKeyboard == null && usb.demo)
     val viewPrefs = remember { ctx.getSharedPreferences("keyboard-view", 0) }
     val homeProfile = homeInput?.let { "${it.vid}_${it.pid}" }
@@ -437,8 +440,8 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         settings.edit().putString("homeKeyboard", preferredHome).apply()
                     }
                     if (!homeShowV60) {
-                        if (homeInput != null) {
-                            HomeInputBoard(homeInput, homeLayout, homeStandard,
+                        if (homeInput != null && homeIdentity != null) {
+                            HomeInputBoard(homeInput, homeIdentity, homeLayout, homeStandard,
                                 storedLayout == null && homeInput.layoutSize() == null, pt, ::openHomeTester)
                         } else {
                             Panel(t("Meu teclado", "My keyboard")) {
@@ -461,6 +464,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                         selected=if(key in selected) selected-key else selected+key
                     }
                     if (page==0) {
+                        if (homeIdentity != null) HomeKeyboardIdentityDetails(homeIdentity, pt)
                         Action({tab=1},modifier=Modifier.fillMaxWidth()) { Text(t("Personalizar teclado","Customize keyboard")) }
                         if (homeInput != null) OutlineAction(::openHomeTester) { Text(t("Testar teclas", "Test keys")) }
                     }

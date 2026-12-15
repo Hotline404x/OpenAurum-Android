@@ -28,6 +28,38 @@ internal fun selectedHomeKeyboard(choices: List<HomeKeyboard>, preferred: String
 internal fun usesV60Connection(selected: HomeKeyboard?, usbV60: Boolean, demo: Boolean): Boolean =
     selected?.isV60 == true && usbV60 && !demo
 
+internal data class HomeKeyboardIdentity(val manufacturer: String?, val model: String?, val vidPid: String?)
+
+private val genericKeyboardLabels = setOf("unknown", "generic", "usb", "hid", "keyboard",
+    "usb keyboard", "hid keyboard", "gaming keyboard", "wireless keyboard", "bluetooth keyboard")
+
+private fun reportedName(value: String?): String? = value?.trim()?.takeIf {
+    it.isNotEmpty() && it.lowercase() !in genericKeyboardLabels
+}
+
+internal fun homeKeyboardIdentity(
+    selection: HomeKeyboard,
+    usb: List<DeviceInfo>,
+    inputs: List<Peripheral>
+): HomeKeyboardIdentity {
+    if (selection.isV60) return HomeKeyboardIdentity("Pichau", "Aurum V60",
+        "%04X:%04X".format(Protocol.VENDOR_ID, Protocol.PRODUCT_ID))
+    val input = requireNotNull(selection.input)
+    val matched = inventory(usb, inputs).singleOrNull { it.usb && it.input == input }
+    val id = if (input.vid != 0 && input.pid != 0) "%04X:%04X".format(input.vid, input.pid) else null
+    return HomeKeyboardIdentity(reportedName(matched?.manufacturer), reportedName(matched?.product), id)
+}
+
+@Composable
+internal fun HomeKeyboardIdentityDetails(identity: HomeKeyboardIdentity, pt: Boolean) {
+    val unknown = if (pt) "Não informado" else "Not reported"
+    Text((if (pt) "Marca / fabricante" else "Brand / manufacturer") + " · " +
+        (identity.manufacturer ?: unknown), style = MaterialTheme.typography.bodyMedium)
+    Text((if (pt) "Modelo informado" else "Reported model") + " · " +
+        (identity.model ?: unknown), style = MaterialTheme.typography.bodyMedium)
+    identity.vidPid?.let { Text("VID:PID · $it", style = MaterialTheme.typography.bodySmall) }
+}
+
 @Composable
 internal fun HomeKeyboardPicker(
     choices: List<HomeKeyboard>, current: HomeKeyboard?, pt: Boolean, select: (HomeKeyboard) -> Unit
@@ -47,10 +79,12 @@ internal fun HomeKeyboardPicker(
 
 @Composable
 internal fun HomeInputBoard(
-    keyboard: Peripheral, size: LayoutSize, standard: Standard, estimated: Boolean, pt: Boolean, test: () -> Unit
+    keyboard: Peripheral, identity: HomeKeyboardIdentity, size: LayoutSize, standard: Standard,
+    estimated: Boolean, pt: Boolean, test: () -> Unit
 ) {
     Panel((if (pt) "Teclado " else "Keyboard ") + size.percent) {
         Text(keyboard.name, style = MaterialTheme.typography.titleMedium)
+        HomeKeyboardIdentityDetails(identity, pt)
         if (estimated) Text(if (pt) "Layout de referência. Ajuste no testador." else "Reference layout. Adjust in the tester.")
         Action(test, modifier = Modifier.fillMaxWidth()) { Text(if (pt) "Testar teclas" else "Test keys") }
         TestBoard(keyboard, false, size == LayoutSize.COMPACT, false, pt, size, standard)

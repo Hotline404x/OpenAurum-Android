@@ -31,6 +31,25 @@ class HomeKeyboardTest {
         assertTrue(usesV60Connection(HomeKeyboard(null), true, false))
     }
 
+    @Test fun homeIdentityUsesOnlyTheUniquelyMatchedUsbDescriptor() {
+        val usb = DeviceInfo(74, semico.vid, semico.pid, setOf(Role.KEYBOARD), " Contoso ", " K100 ")
+        val choice = HomeKeyboard(semico)
+        assertEquals(HomeKeyboardIdentity("Contoso", "K100", "1A2C:6004"),
+            homeKeyboardIdentity(choice, listOf(usb), listOf(semico)))
+        assertEquals(HomeKeyboardIdentity(null, null, "1A2C:6004"),
+            homeKeyboardIdentity(choice, listOf(usb, usb.copy(id = 75)), listOf(semico)))
+        assertEquals(HomeKeyboardIdentity(null, null, "1A2C:6004"),
+            homeKeyboardIdentity(choice, emptyList(), listOf(semico)))
+    }
+
+    @Test fun genericUsbDescriptorDoesNotInventAModel() {
+        val usb = DeviceInfo(74, semico.vid, semico.pid, setOf(Role.KEYBOARD), "Generic", "USB Keyboard")
+        assertEquals(HomeKeyboardIdentity(null, null, "1A2C:6004"),
+            homeKeyboardIdentity(HomeKeyboard(semico), listOf(usb), listOf(semico)))
+        assertEquals(HomeKeyboardIdentity("Pichau", "Aurum V60", "36AE:FE9C"),
+            homeKeyboardIdentity(HomeKeyboard(aurum), emptyList(), listOf(aurum)))
+    }
+
     @Test fun v60CanAppearViaUsbBeforeAndroidInput() {
         val choices = homeKeyboards(listOf(semico), true)
         assertTrue(choices.first().isV60)

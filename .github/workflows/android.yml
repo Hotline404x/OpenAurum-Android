@@ -9,7 +9,6 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.ref != 'refs/heads/codex/publish-084-beta'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +21,13 @@ jobs:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
+      - name: Compile and test
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/codex/publish-085-beta ]]; then
+            ./gradlew --no-daemon testOptimizedUnitTest assembleOptimized
+          else
+            ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: internal-android-smoke-apk
@@ -107,7 +112,7 @@ jobs:
           test -n "$current_signer"
           previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
             .[] | select(.draft == false) | .tag_name
-            | select(. != "v0.8.3-beta.1" and . != "v0.8.4-beta.1")
+            | select(. != "v0.8.3-beta.1" and . != "v0.8.4-beta.1" and . != "v0.8.5-beta.1")
             | select(test("^v[0-9]+[.][0-9]+[.][0-9]+(-beta[.][0-9]+)?$"))
             | select((ltrimstr("v") | split("-")[0] | split(".") | map(tonumber)) >= [0,8,3])
           ' | sort -Vr)
@@ -130,18 +135,15 @@ jobs:
           fi
           gh release create "$MOBICORE_TAG" "MobiCore-$MOBICORE_TAG.apk" \
             --target "$GITHUB_SHA" "${flags[@]}" --title "MobiCore $MOBICORE_TAG" --notes-file CHANGELOG.md
-  publish-tested-beta-084:
+  publish-beta-085:
     if: >-
-      github.ref == 'refs/heads/codex/publish-084-beta' &&
+      github.ref == 'refs/heads/codex/publish-085-beta' &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.created))
+    needs: [build, startup-android-17]
     runs-on: ubuntu-latest
     permissions:
-      actions: read
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -149,28 +151,22 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: build-tools;35.0.0
-      - name: Verify and publish the Android 17 tested APK
+      - uses: actions/download-artifact@v4
+        with:
+          name: internal-android-smoke-apk
+      - name: Publish a single verified prerelease APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          verified_commit=7907dc32b3cedbddf1e684d7b1928625854dd596
-          verified_run=49518931568
-          artifact_id=16867748004
-          test "$(git rev-parse HEAD^)" = "$verified_commit"
-          git diff --exit-code "$verified_commit" "$GITHUB_SHA" -- app gradle build.gradle.kts settings.gradle.kts gradle.properties
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$verified_run/jobs" |
-            jq -e '[.jobs[] | select(.name == "build" or .name == "startup-android-17")] |
-              length == 2 and all(.conclusion == "success")' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > tested-apk.zip
-          echo '8533a255803508acdf041b05bed29c5926b46a108a678db775fd15f087000ede  tested-apk.zip' | sha256sum -c -
-          apk=MobiCore-v0.8.4-beta.1.apk
-          unzip -p tested-apk.zip app-optimized.apk > "$apk"
+          apk=MobiCore-v0.8.5-beta.1.apk
+          mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > package-info.txt
-          grep -F "name='io.github.hotline404x.openaurum' versionCode='32' versionName='0.8.4'" package-info.txt
-          gh release create v0.8.4-beta.1 "$apk" --target "$verified_commit" --prerelease --latest=false \
-            --title "MobiCore 0.8.4 beta 1" --notes "Conectar mostra o teclado reconhecido pelo Android e oferece Testar teclas. O usuário confirmou a detecção no teclado de membrana 100%. O controle RGB do Aurum V60 continua separado. Assinatura temporária: exporte um backup antes de remover a versão anterior se o Android recusar a atualização."
+          grep -F "name='io.github.hotline404x.openaurum' versionCode='33' versionName='0.8.5'" package-info.txt
+          gh release create v0.8.5-beta.1 "$apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "MobiCore 0.8.5 beta 1" \
+            --notes "O Início mostra a marca ou fabricante, o modelo informado e o VID:PID do teclado selecionado. O app identifica quando o dispositivo não informa esses campos. APK único com assinatura temporária. Faça backup antes de desinstalar a versão anterior se o Android recusar a atualização."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build

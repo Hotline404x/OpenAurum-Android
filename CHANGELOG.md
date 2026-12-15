@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.5
+
+- Início mostra marca/fabricante, modelo informado e VID:PID do teclado selecionado quando disponíveis.
+
 ## 0.8.4
 
 - Detecção do teclado de membrana 100% confirmada pelo usuário. A beta 1 é distribuída em um único APK com assinatura temporária.
