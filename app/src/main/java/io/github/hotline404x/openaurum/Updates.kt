@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -33,13 +34,17 @@ private const val REPO="Hotline404x/OpenAurum-Android"
 private const val LIMIT=128L*1024*1024
 internal data class Release(val version:String,val notes:String,val size:Long,val digest:String,val url:String)
 
-internal fun releaseInfo(json:String,current:String):Release? {
+internal fun releaseInfo(json:String,current:String,allowBeta:Boolean=false):Release? {
     val obj=JSONObject(json)
-    if(obj.getBoolean("draft") || obj.getBoolean("prerelease")) return null
+    if(obj.getBoolean("draft")) return null
+    val beta=obj.getBoolean("prerelease")
+    if(beta && !allowBeta) return null
     val tag=obj.getString("tag_name")
-    if(!tag.matches(Regex("v(0|[1-9][0-9]{0,7})([.](0|[1-9][0-9]{0,7})){2}"))) return null
-    val version=tag.drop(1)
+    val format="v(0|[1-9][0-9]{0,7})([.](0|[1-9][0-9]{0,7})){2}"
+    if(!tag.matches(Regex(format + if(beta) "-beta[.][1-9][0-9]{0,7}" else ""))) return null
+    val version=tag.drop(1).substringBefore('-')
     val new=version.split('.').map(String::toInt)
+    if(beta && compareVersions(version, "0.8.3")<0) return null
     val old=current.split('.').map(String::toInt)
     val change=new.indices.firstOrNull { new[it]!=old[it] } ?: return null
     if(new[change]<old[change]) return null
@@ -103,9 +108,28 @@ private fun github(address:String,metadata:Boolean=false,read:(InputStream)->Uni
     error("Redirects")
 }
 
+private fun compareVersions(first:String,second:String):Int {
+    val a=first.split('.').map(String::toInt)
+    val b=second.split('.').map(String::toInt)
+    return a.indices.firstOrNull { a[it]!=b[it] }?.let { a[it].compareTo(b[it]) } ?: 0
+}
+
+internal fun latestRelease(json:String,current:String):Release? {
+    val releases=JSONArray(json)
+    return (0 until releases.length()).mapNotNull { index ->
+        runCatching { releaseInfo(releases.getJSONObject(index).toString(),current,allowBeta=true) }.getOrNull()
+    }.maxWithOrNull { first, second ->
+        val version=compareVersions(first.version,second.version)
+        if(version!=0) version else {
+            fun betaRank(release:Release)=release.url.substringBeforeLast('/').substringAfterLast("-beta.","").toIntOrNull() ?: Int.MAX_VALUE
+            betaRank(first).compareTo(betaRank(second))
+        }
+    }
+}
+
 private fun latest():Release? {
     val bytes=ByteArrayOutputStream()
-    if(!github("https://api.github.com/repos/$REPO/releases/latest",true) { stream ->
+    if(!github("https://api.github.com/repos/$REPO/releases?per_page=20",true) { stream ->
         val buffer=ByteArray(8192)
         while(true) {
             val n=stream.read(buffer)
@@ -114,7 +138,7 @@ private fun latest():Release? {
             bytes.write(buffer,0,n)
         }
     }) return null
-    return releaseInfo(bytes.toString("UTF-8"),BuildConfig.VERSION_NAME)
+    return latestRelease(bytes.toString("UTF-8"),BuildConfig.VERSION_NAME)
 }
 
 @Suppress("DEPRECATION")
@@ -150,7 +174,7 @@ internal fun updateHost(pt:Boolean,available:Boolean):(() -> Unit)? {
             try {
                 offer=withContext(Dispatchers.IO) { latest() }
                 prefs.edit().putLong("checked",System.currentTimeMillis()).apply()
-                if(manual && offer==null) notify(t("Nenhuma versão estável mais recente.","No newer stable release."))
+                if(manual && offer==null) notify(t("Nenhuma versão mais recente.","No newer release."))
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) { if(manual)notify(t("Falha ao consultar ou validar a versão.","Cannot fetch or verify release.")) }
             finally {busy=false}

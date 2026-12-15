@@ -13,6 +13,14 @@ class UpdatesTest {
         val result = releaseInfo(json.replace("OpenAurum-Android-v", "MobiCore-v"), "0.7.0")!!
         assertTrue(result.url.endsWith("/MobiCore-v0.10.0.apk"))
     }
+    @Test fun picksPersistentlySignedBetaNamingAndPrefersStableAtSameVersion() {
+        val beta = json.replace(""""prerelease":false""", """"prerelease":true""")
+            .replace("v0.10.0","v0.10.0-beta.2").replace("OpenAurum-Android-v","MobiCore-v")
+        assertEquals("0.10.0",latestRelease("[$beta]","0.8.3")?.version)
+        assertEquals("0.10.0",latestRelease("[$beta,$json]","0.8.3")?.version)
+        assertTrue(latestRelease("[$beta,$json]","0.8.3")!!.url.endsWith("OpenAurum-Android-v0.10.0.apk"))
+        assertNull(latestRelease("[${beta.replace("0.10.0","0.8.2")}]","0.8.1"))
+    }
     @Test fun stableVersionOnly() {
         assertEquals("0.10.0",releaseInfo(json,"0.9.9")!!.version)
         assertNull(releaseInfo(json,"1.0.0"))

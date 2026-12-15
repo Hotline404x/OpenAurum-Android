@@ -48,7 +48,7 @@ internal fun AboutMobiCore(pt: Boolean) {
     }
 }
 
-internal enum class Compatibility { CONFIRMED, INPUT_ONLY, REFERENCE, UNKNOWN }
+internal enum class Compatibility { CONFIRMED, INPUT_ONLY, REFERENCE, LOCAL_CONTROLS, UNKNOWN }
 
 internal data class CatalogEntry(
     val brand: String, val model: String, val id: String, val protocol: String, val status: Compatibility
@@ -64,7 +64,9 @@ internal val builtInCatalog = listOf(
     CatalogEntry("SEMICO", "USB Keyboard", "1A2C:6004", "Android Input", Compatibility.INPUT_ONLY),
     CatalogEntry("AULA", "F75 USB", "258A:010C", "Sinowealth · Keylux", Compatibility.REFERENCE),
     CatalogEntry("AULA", "F75 receiver", "3554:FA09", "Compx · Keylux", Compatibility.REFERENCE),
-    CatalogEntry("AULA", "F75 Wired", "1A2C:9407", "Keylux", Compatibility.REFERENCE)
+    CatalogEntry("AULA", "F75 Wired", "1A2C:9407", "Keylux", Compatibility.REFERENCE),
+    CatalogEntry("Redragon", "Dark Avenger Rainbow K568R", "—", "Rainbow ABNT2", Compatibility.LOCAL_CONTROLS),
+    CatalogEntry("E-YOOSO", "Z11", "—", "HID · Z11", Compatibility.REFERENCE)
 )
 
 internal fun viaCatalog(lines: Sequence<String>) = lines.mapNotNull { line ->
@@ -115,9 +117,16 @@ internal fun CompatibilityPanel(items: List<DeviceInfo>, pt: Boolean, diagnostic
                 Compatibility.CONFIRMED -> t("RGB confirmado", "RGB confirmed")
                 Compatibility.INPUT_ONLY -> t("Entrada/teste", "Input/testing")
                 Compatibility.REFERENCE -> t("Referência · RGB pendente", "Reference · RGB pending")
+                Compatibility.LOCAL_CONTROLS -> t("Cores fixas por fileira · sem software do fabricante", "Fixed row colors · no vendor software")
                 Compatibility.UNKNOWN -> t("Capacidades desconhecidas", "Unknown capabilities")
             }
             Text("${item.id} · ${item.protocol} · $status", style = MaterialTheme.typography.bodySmall)
+            if (item.model == "Dark Avenger Rainbow K568R" || item.model == "Z11" && item.brand == "E-YOOSO") {
+                Text(t(
+                    "Guia Fn: confira o modelo na etiqueta. Segure Fn e toque na tecla com o símbolo de iluminação indicado no manual da sua revisão. Procure brilho, velocidade e efeito. O app não envia esses atalhos.",
+                    "Fn guide: check the model label. Hold Fn and press the lighting key shown in your revision's manual. Look for brightness, speed and effect. The app does not send these shortcuts."
+                ), style = MaterialTheme.typography.bodySmall)
+            }
         }
         if (matches.size > shown) OutlineAction({ shown += 20 }) { Text(t("Mostrar mais", "Show more")) }
         OutlineAction(diagnostics) { Text(t("Exportar diagnóstico", "Export diagnostics")) }
