@@ -20,3 +20,10 @@ A sessão genérica de RGB só requisita luzes do tipo KEYBOARD_BACKLIGHT com ha
 - [HID LampArray](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/dynamic-lighting-devices) descreve a coleção de iluminação padronizada. A API Android Lights é distinta. LampArray bruto, Vial, Sonix, Holtek e outras famílias OEM seguem pendentes de descriptor, handshake e revisão de escopo de cada modelo.
 
 Criador, idealizador e desenvolvedor do MobiCore: Hotline404x. O protocolo já suportado deriva do OpenAurum de its-danilo, GPL-3.0.
+
+## Dark Avenger K568R e E-YOOSO Z11
+
+- A [Redragon Brasil](https://www.redragon.com.br/darkavenger-rainbow) identifica o K568R como USB, ABNT2 e Rainbow com cor fixa por fileira. A página declara ausência de software. O K568 RGB é outra variante.
+- O Z11 consta como referência. As fontes acessíveis não confirmaram o protocolo nem uma tabela Fn válida para todas as revisões. Use o modelo impresso na etiqueta e as legendas de iluminação da unidade. Não há driver HID específico para Z11 ou K568R.
+- Nos modelos com recursos locais, segure Fn e use a tecla de iluminação identificada pelo manual ou pela legenda da sua revisão. Procure separadamente brilho, velocidade e atalho de efeito. A combinação exata pode variar e não é simulada pelo aplicativo.
+- O [KeyboardBacklightController do AOSP](https://github.com/aosp-mirror/platform_frameworks_base/blob/main/services/core/java/com/android/server/input/KeyboardBacklightController.java) guarda a intensidade monocromática no canal alfa. O MobiCore só usa essa codificação se o Android anunciar uma luz de fundo de teclado com capacidade de brilho. Mantém o controle RGB anterior para luzes que anunciam RGB. Atalhos e luz física ainda precisam de confirmação nos dois aparelhos.

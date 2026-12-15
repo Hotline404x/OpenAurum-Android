@@ -193,3 +193,7 @@ O Início escolhe um teclado físico via InputManager, com opção do Aurum por 
 ## 0.8.2 • código 30
 
 Por escolha do usuário, a distribuição continua em pré-lançamentos. A CI publica um único APK otimizado em cada tag de beta e a edição paralela permanece descontinuada. As betas usam uma chave temporária e a migração entre assinaturas usa backup JSON. O código Android da 0.8.2 foi preservado e os 95 testes por variante passaram na compilação local anterior.
+
+## 0.8.3 • código 31
+
+Shizuku mantém consulta opcional de estado e permissões. O diagnóstico se atualiza por eventos do serviço. Guias no catálogo para Z11/K568R e controle mono para luz explicitamente ajustável via SDK. Sem comandos HID novos. A CI exige chave permanente para beta e estável e compara a primeira versão já publicada nessa cadeia antes de aceitar uma nova. O mesmo pacote continua em uso. Instalações com chave temporária exigirão migração única.

@@ -4,7 +4,7 @@
 
 **Criador e idealizador e desenvolvedor: Hotline404x.** [TikTok oficial](https://www.tiktok.com/@hotline404x) · [GitHub](https://github.com/Hotline404x).
 
-A versão 0.8.2 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
+A versão 0.8.3 continua o OpenAurum Android com o mesmo applicationId, formatos de backup e estratégia de assinatura. O controle do Aurum V60 deriva do [OpenAurum de its-danilo](https://github.com/its-danilo/openaurum), GPL-3.0. Créditos também estão em Configurações → Sobre o MobiCore.
 
 Em **Configurações → Catálogo de compatibilidade**, pesquise por marca, modelo, protocolo ou VID:PID e acesse o diagnóstico exportável. O índice tem 2.074 entradas via catálogo público VIA. A presença no índice registra uma referência de identificação. O RGB físico do Aurum V60 é confirmado. Outros teclados podem usar o testador de teclas sempre que o Android os reconhecer. Consulte [Notas de compatibilidade](docs/COMPATIBILITY.md).
 
@@ -20,7 +20,7 @@ A prévia acompanha o rascunho RGB, inclusive Aurora e Oceano. A animação é u
 
 ## Atualização pelo aplicativo
 
-Na abertura, o app principal consulta a última versão estável no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. Betas ficam de fora. O APK oficial é `MobiCore-vX.Y.Z.apk`. O atualizador confere o digest SHA-256 do GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final.
+Na abertura, o app principal consulta versões recentes no GitHub se passaram 12 horas desde a última consulta bem-sucedida. Também há **Configurações → Verificar atualizações**. A consulta envia apenas uma requisição pública de versão, sem perfis, entradas ou dados USB. O app reconhece lançamentos estáveis e betas a partir da 0.8.3. Cada atualização oferecida precisa ter versão base mais recente. O APK oficial segue o nome da tag, como `MobiCore-v0.8.3-beta.1.apk`. O atualizador confere o digest SHA-256 do GitHub. A instalação exige autorização pelo Android, assinatura idêntica, mesmo pacote, nome de versão correspondente e código maior. O Android pede a confirmação final.
 
 ## Áudio
 
@@ -104,9 +104,13 @@ Em **Teclado**, selecione as teclas, escolha a cor do mesmo jeito e toque em **P
 
 ## Conexão e uso pelo celular
 
+**Configurações** exibe o estado do Shizuku em tempo real, inclusive se o serviço foi iniciado por ADB ou root e se o app tem autorização. A consulta é opcional. Para comunicar com um periférico, o app usa USB Host ou a API de iluminação do Android. Nenhum modo exige root.
+
+Para teclados externos que anunciam apenas controle de brilho na API Android, use Luz fixa, Apagado ou Respiração. A velocidade da respiração vem do rascunho. O app preserva a cor física, inclusive fileiras Rainbow fixas. A função depende de o Android expor o controle. Veja os guias em **Configurações → Catálogo de compatibilidade**.
+
 O app usa USB Host, sem root ou Shizuku. Conectar tenta a reserva normal. Se ela for recusada antes de enviar dados e o descritor for compatível, o app pode soltar temporariamente o driver da interface 2 e repetir a leitura. Desative essa opção em **Configurações → Avançado** antes de conectar, se preferir. As interfaces de digitação ficam fora da reserva. Se falhar, exporte o diagnóstico antes de reconectar. Veja a [análise do programa da Pichau](docs/PICHAU_V60.md).
 
-A partir da 0.8.2, baixe e compartilhe o único APK de cada pré-lançamento em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases). O Actions assina a beta com uma chave temporária. Se o Android bloquear a atualização por conflito de assinatura, primeiro exporte um backup em **Configurações → Backup**. Depois, remova o app com a assinatura antiga, instale o novo APK e importe o JSON. Se você usava a edição paralela, instale a nova e confira a importação antes de remover a antiga.
+Baixe e compartilhe o único APK de cada versão em [GitHub Releases](https://github.com/Hotline404x/OpenAurum-Android/releases). A 0.8.2 e as betas anteriores usavam assinatura temporária. Da 0.8.3 em diante, a publicação requer assinatura permanente. Se o Android bloquear a atualização por conflito de assinatura, primeiro exporte um backup em **Configurações → Backup**. Depois, remova o app com a assinatura antiga, instale o novo APK e importe o JSON. Se você usava a edição paralela, instale a nova e confira a importação antes de remover a antiga.
 
 Em Configurações, ligue Demonstração para explorar o app sem enviar comandos. A prévia é uma aproximação local. Em Iluminação escolha o modo e ajuste a cor, o brilho e a velocidade conforme disponíveis. Em Teclado, deslize horizontalmente, selecione teclas e pinte a prévia. As duas partes do Enter ISO compartilham a mesma cor. Em Perfis, crie um perfil pelo nome ou carregue, edite e salve com o mesmo nome. A importação carrega um rascunho e a exportação grava a prévia atual em JSON.
 
@@ -114,7 +118,7 @@ Android 8 ou superior, SDK alvo 35. O Android pode ocultar dispositivos HID ou r
 
 ## Publicar pré-lançamentos
 
-Envie uma tag no formato `vX.Y.Z-beta.N` com `versionName = "X.Y.Z"`. O Actions executa os testes, verifica a abertura no Android 17 e publica um único APK com a marca de pré-lançamento. O processo não usa os segredos de produção. As betas são baixadas pela página de Releases.
+Envie uma tag no formato `vX.Y.Z-beta.N` com `versionName = "X.Y.Z"`. O Actions executa os testes, verifica a abertura no Android 17 e publica um único APK com a marca de pré-lançamento. O processo usa os mesmos segredos permanentes das versões estáveis. As betas continuam na página de Releases.
 
 ## Publicar releases assinadas
 
@@ -127,7 +131,7 @@ No navegador do celular, abra o repositório e vá a **Settings → Secrets and 
 - AURUM_KEY_ALIAS contém o alias da chave.
 - AURUM_KEY_PASSWORD contém a senha da chave.
 
-É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag no formato `vX.Y.Z`. O workflow valida o Android 17, assina e publica um único APK como lançamento estável. A partir do segundo lançamento, também confere o certificado e o versionCode do lançamento anterior.
+É necessário obter esses valores em um gerenciador de keystores confiável. Sem computador, pode-se usar Termux com Java instalado para criar a keystore e gerar o Base64. Guarde os arquivos fora do repositório e não envie senhas em mensagens. Após revisar e mesclar o PR, atualize versionName, versionCode e CHANGELOG, crie uma tag no formato `vX.Y.Z`. O workflow valida o Android 17, assina e publica um único APK como lançamento estável. Depois da primeira versão com chave permanente, o workflow confere também o certificado e o versionCode da versão anterior, incluindo betas assinadas.
 
 ## Desenvolvimento
 

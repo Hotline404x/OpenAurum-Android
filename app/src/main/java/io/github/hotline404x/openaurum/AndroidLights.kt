@@ -24,16 +24,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
 
-internal fun eligibleAndroidRgb(
-    external: Boolean, keyboard: Boolean, vid: Int, pid: Int, keyboardLight: Boolean, rgb: Boolean
-) = external && keyboard && !matchesV60(vid, pid) && keyboardLight && rgb
+internal fun eligibleAndroidLight(
+    external: Boolean, keyboard: Boolean, vid: Int, pid: Int, keyboardLight: Boolean, controllable: Boolean
+) = external && keyboard && !matchesV60(vid, pid) && keyboardLight && controllable
+
+// Android's keyboard backlight controller encodes monochrome brightness in alpha.
+internal fun androidBrightnessFrame(light: Lighting, phase: Float): Int {
+    val pulse = if (light.mode == 2) 0.55f + 0.45f * cos(2 * PI * phase).toFloat() else 1f
+    val intensity = if (light.mode == 0) 0 else (255f * light.level / 10f * pulse).roundToInt()
+    return intensity.coerceIn(0, 255) shl 24
+}
 
 @RequiresApi(31)
 private fun InputDevice.keyboardLeds(): List<Light> =
     lightsManager.lights.filter { light ->
-        eligibleAndroidRgb(isExternal, supportsSource(InputDevice.SOURCE_KEYBOARD), vendorId, productId,
-            light.type == Light.LIGHT_TYPE_KEYBOARD_BACKLIGHT, light.hasRgbControl())
+        eligibleAndroidLight(isExternal, supportsSource(InputDevice.SOURCE_KEYBOARD), vendorId, productId,
+            light.type == Light.LIGHT_TYPE_KEYBOARD_BACKLIGHT, light.hasRgbControl() || light.hasBrightnessControl())
     }.sortedBy { it.id }
 
 internal fun androidFrame(light: Lighting, channel: Int, phase: Float): Int {
@@ -71,9 +81,12 @@ internal fun AndroidLighting(
     val device = compatible.firstOrNull { it.descriptor == selected } ?: compatible.firstOrNull()
     var applied by remember(device?.id, device?.descriptor, foreground, demo) { mutableStateOf<Lighting?>(null) }
     var result by remember(device?.descriptor) { mutableStateOf("") }
+    val supportsRgb = remember(device, inputs) {
+        runCatching { device?.keyboardLeds()?.any { it.hasRgbControl() } == true }.getOrDefault(false)
+    }
     val motion = LocalMotion.current
     fun t(br: String, en: String) = if (pt) br else en
-    LaunchedEffect(applied, device?.id, device?.descriptor, motion, foreground, demo) {
+    LaunchedEffect(applied, device?.id, device?.descriptor, inputs, motion, foreground, demo) {
         val config = applied ?: return@LaunchedEffect
         val target = device ?: return@LaunchedEffect
         if (!foreground || demo) return@LaunchedEffect
@@ -92,7 +105,10 @@ internal fun AndroidLighting(
                         val elapsed = android.os.SystemClock.elapsedRealtime() - start
                         val phase = if (motion) (elapsed % (5400 - 1600 * config.speed)) /
                             (5400f - 1600f * config.speed) else 0f
-                        val colors = leds.indices.map { androidFrame(config, it, phase) }
+                        val colors = leds.mapIndexed { index, led ->
+                            if (led.hasRgbControl()) androidFrame(config, index, phase)
+                            else androidBrightnessFrame(config, phase)
+                        }
                         if (colors != previous) {
                             val request = LightsRequest.Builder()
                             leds.zip(colors).forEach { (led, color) ->
@@ -105,7 +121,7 @@ internal fun AndroidLighting(
                             }
                             previous = colors
                         }
-                        delay(if (motion && config.mode in 2..15) 50 else 600)
+                        delay(if (motion && (config.mode == 2 || supportsRgb && config.mode in 3..15)) 50 else 600)
                     }
                 }
             }
@@ -117,10 +133,10 @@ internal fun AndroidLighting(
                 "Android rejected lighting or the keyboard disconnected.")
         }
     }
-    Fold(t("RGB de outros teclados", "Other keyboard RGB"), expandedInitially = device != null) {
+    Fold(t("Iluminação de outros teclados", "Other keyboard lighting"), expandedInitially = device != null) {
         if (device == null) {
-            Text(t("Nenhum teclado externo expôs iluminação RGB ao Android.",
-                "No external keyboard exposed RGB lighting to Android."))
+            Text(t("Nenhum teclado externo expôs controle de iluminação ao Android.",
+                "No external keyboard exposed lighting controls to Android."))
         } else {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 compatible.forEach { keyboard ->
@@ -129,11 +145,15 @@ internal fun AndroidLighting(
             }
             Text(t("Efeito gerado pelo app · sessão temporária, sem mapa de teclas nem gravação no teclado.",
                 "App-generated effect · temporary session, with no key mapping or onboard save."))
+            if (!supportsRgb) Text(t(
+                "Só brilho. Use Luz fixa, Apagado ou Respiração para variar a intensidade. As cores do teclado permanecem fixas.",
+                "Brightness only. Use Static, Off or Breathing to vary intensity. Hardware colors stay fixed."
+            ))
             Text(t("Use o rascunho atual ou selecione uma cena em Perfis.", "Use the current draft or choose a scene in Profiles."))
             Action({
                 result = t("Enviando ao Android…", "Sending to Android…")
                 applied = light
-            }, enabled = !demo && applied != light) { Text(t("Aplicar pelo Android", "Apply via Android")) }
+            }, enabled = !demo && applied != light && (supportsRgb || light.mode in 0..2)) { Text(t("Aplicar pelo Android", "Apply via Android")) }
             if (applied != null) OutlineAction({
                 applied = null
                 result = t("Sessão encerrada.", "Session closed.")

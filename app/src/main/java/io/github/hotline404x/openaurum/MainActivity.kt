@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.Density
 import android.view.KeyEvent
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
-import rikka.shizuku.Shizuku
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -363,6 +362,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
             }
         },{confirmWrite(light)}) { split ->
             val page = tab
+            val shizukuState = if (page == 4 || page == 7) rememberShizukuStatus(pt) else ""
             val pageModifier = Modifier.fillMaxSize().pageEntrance()
             @Composable fun Overview() {
                 if (page == 7) {
@@ -419,6 +419,7 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                 }
                 if (page == 4) {
                     Destination(4,titles[7],t("USB, testes do V60 e diagnóstico","USB, V60 tests and diagnostics")) {tab=7}
+                    Text("Shizuku • $shizukuState", style = MaterialTheme.typography.bodySmall)
                     AudioTools(pt)
                     BackupTools(pt,!usb.busy && !usb.requesting)
                     AboutMobiCore(pt)
@@ -715,30 +716,12 @@ private fun Dashboard(usb: UsbController, tick: Int, manual: Int, scale: Int, ch
                     }
                 }
                 if (page==7) {
-                    val shizukuState by produceState(t("Verificando…", "Checking…"), tick) {
-                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            runCatching {
-                                if (!Shizuku.pingBinder()) t("Serviço indisponível", "Service unavailable")
-                                else {
-                                    val permission = if (Shizuku.checkSelfPermission() == 0)
-                                        t("Permissão concedida", "Permission granted")
-                                    else t("Sem permissão", "Permission not granted")
-                                    val backend = when (Shizuku.getUid()) {
-                                        2000 -> "ADB / shell"
-                                        0 -> "root"
-                                        else -> t("Desconhecido", "Unknown")
-                                    }
-                                    "$backend • $permission"
-                                }
-                            }.getOrDefault(t("Indisponível", "Unavailable"))
-                        }
-                    }
                     Panel(t("Método • USB nativo", "Method • Native USB")) {
                         Text("Shizuku • $shizukuState")
-                        Text(t("O acesso HID via ADB não foi confirmado. Apenas USB Host está disponível.", "HID access over ADB is unverified. Only USB Host is available."))
+                        Text(t("O Shizuku é opcional e seu estado é apenas informativo. O acesso aos periféricos usa USB Host ou a API de luzes do Android.", "Shizuku status is informational. Peripheral access uses USB Host or the Android Lights API."))
                     }
                     Panel(t("Diagnóstico", "Diagnostics")) {
-                        fun report() = "Shizuku: $shizukuState • USB Host only\n" + usb.report(inputV60)
+                        fun report() = "Shizuku: $shizukuState • USB Host / Android Lights\n" + usb.report(inputV60)
                         OutlineAction({ ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MobiCore", report())) }) { Text(ctx.getString(R.string.copy_logs)) }
                         OutlineAction({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report()), "MobiCore")) }) { Text(ctx.getString(R.string.share_logs)) }
                         OutlineAction({ payload = report(); saveText.launch("MobiCore.txt") }) { Text("TXT") }
