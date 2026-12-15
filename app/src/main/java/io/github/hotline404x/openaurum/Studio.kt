@@ -55,7 +55,7 @@ private fun SideBar(tab:Int, titles:List<String>, wide:Boolean, logo:Boolean, ch
         horizontalAlignment=Alignment.CenterHorizontally) {
         if(logo) Row(Modifier.padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically) {
             Image(painterResource(R.drawable.mobicore),null,Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
-            if(wide) Text("  AURUM",fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+            if(wide) Text("  MOBICORE", fontWeight=FontWeight.Bold, letterSpacing=1.sp, fontSize=11.sp)
         }
         sections.forEach { id ->
             val active=section(tab)==id
@@ -81,7 +81,7 @@ private fun SideBar(tab:Int, titles:List<String>, wide:Boolean, logo:Boolean, ch
 }
 
 internal data class SessionUi(val connected:Boolean, val busy:Boolean, val pending:Boolean,
-    val writing:Boolean, val demo:Boolean, val status:String, val applicable:Boolean)
+    val writing:Boolean, val demo:Boolean, val status:String, val applicable:Boolean, val showV60:Boolean = true)
 
 @Composable
 private fun Toolbar(title:String, tab:Int, state:SessionUi, pt:Boolean, connect:()->Unit, applyLight:()->Unit) {
@@ -101,20 +101,25 @@ private fun Toolbar(title:String, tab:Int, state:SessionUi, pt:Boolean, connect:
                     Text(title,style=MaterialTheme.typography.titleLarge)
                 }
             }
-            val waiting=state.busy || state.pending
-            if(waiting && motion) CircularProgressIndicator(Modifier.size(15.dp),strokeWidth=2.dp)
-            else Canvas(Modifier.size(16.dp)) {
-                drawCircle(dot.copy(.2f))
-                drawCircle(dot,radius=size.width*.29f)
-            }
-            Text(state.status,style=MaterialTheme.typography.labelMedium,
-                modifier=Modifier.widthIn(max=if(narrow) 90.dp else if(keyboard) 118.dp else 170.dp))
-            Action(connect,enabled=!waiting && !state.demo,
-                style=if(state.connected) ActionStyle.Outline else ActionStyle.Solid) {
-                Text(if(state.connected) t("Desconectar","Disconnect") else t("Conectar","Connect"))
-            }
-            if(keyboard) Action(applyLight,enabled=state.applicable && !waiting) {
-                Text(if(state.writing) t("Aplicando…","Applying…") else t("Aplicar","Apply"))
+            if (state.showV60) {
+                val waiting=state.busy || state.pending
+                if(waiting && motion) CircularProgressIndicator(Modifier.size(15.dp),strokeWidth=2.dp)
+                else Canvas(Modifier.size(16.dp)) {
+                    drawCircle(dot.copy(.2f))
+                    drawCircle(dot,radius=size.width*.29f)
+                }
+                Text(state.status,style=MaterialTheme.typography.labelMedium,
+                    modifier=Modifier.widthIn(max=if(narrow) 90.dp else if(keyboard) 118.dp else 170.dp))
+                Action(connect,enabled=!waiting && !state.demo,
+                    style=if(state.connected) ActionStyle.Outline else ActionStyle.Solid) {
+                    Text(if(state.connected) t("Desconectar","Disconnect") else t("Conectar","Connect"))
+                }
+                if(keyboard) Action(applyLight,enabled=state.applicable && !waiting) {
+                    Text(if(state.writing) t("Aplicando…","Applying…") else t("Aplicar","Apply"))
+                }
+            } else {
+                if (narrow) Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(state.status, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }

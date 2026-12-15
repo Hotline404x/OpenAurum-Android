@@ -24,7 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon testDebugUnitTest testOptimizedUnitTest assembleOptimized
       - uses: actions/upload-artifact@v4
         with:
-          name: MobiCore-0.8.0-optimized
+          name: MobiCore-0.8.1-optimized
           path: app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -73,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "MobiCore-$GITHUB_REF_NAME.apk" "OpenAurum-Android-$GITHUB_REF_NAME.apk" --title "MobiCore $GITHUB_REF_NAME" --notes-file CHANGELOG.md
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/mobicore' && startsWith(github.event.head_commit.message, 'Publica MobiCore 0.8.0')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/my-keyboard' && startsWith(github.event.head_commit.message, 'Publica MobiCore 0.8.1')
     needs: [build, startup-android-17]
     runs-on: ubuntu-latest
     permissions:
@@ -84,19 +84,19 @@ jobs:
           packages: build-tools;35.0.0
       - uses: actions/download-artifact@v4
         with:
-          name: MobiCore-0.8.0-optimized
+          name: MobiCore-0.8.1-optimized
       - name: Publish experimental APK once
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          apk=MobiCore-0.8.0-optimized.apk
+          apk=MobiCore-0.8.1-optimized.apk
           mv app-optimized.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create v0.8.0-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "MobiCore 0.8.0 beta 1" \
-            --notes "O coração do seu setup mobile. Criado e desenvolvido por Hotline404x. Nova identidade, catálogo pesquisável e iluminação temporária via API Android quando exposta pelo teclado. Use o APK de mesmo certificado para atualizar. O APK da beta usa assinatura temporária do Actions."
+          gh release create v0.8.1-beta.1 "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "MobiCore 0.8.1 beta 1" \
+            --notes "O coração do seu setup mobile. Criado e desenvolvido por Hotline404x. Tela inicial adaptada ao teclado conectado, com seleção lembrada e atalho para o testador. Use o APK de mesmo certificado para atualizar. O APK da beta usa assinatura temporária do Actions."
   startup-android-17:
     if: github.event_name != 'pull_request'
     needs: build
@@ -105,7 +105,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MobiCore-0.8.0-optimized
+          name: MobiCore-0.8.1-optimized
       - name: Prepare Android 17 emulator
         run: |
           set -eu
@@ -200,6 +200,8 @@ jobs:
               assert int.from_bytes(png[16:20], "big") > int.from_bytes(png[20:24], "big")
               Path("screens", labels[0] + ".png").write_bytes(png)
               print(labels[0], "landscape", len(png))
+              if labels[0] == "Home":
+                  assert find(("Connect", "Conectar")) is None, "V60 action displayed without a V60"
           width = int.from_bytes(png[16:20], "big")
           height = int.from_bytes(png[20:24], "big")
           left,right=.36,.75

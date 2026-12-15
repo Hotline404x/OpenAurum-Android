@@ -185,3 +185,7 @@ A execução 49442828870 do GitHub Actions abriu a beta 2 no Android 17, percorr
 ## 0.8.0 • MobiCore • código 28
 
 Base 5953dfd. Identidade, créditos, catálogo local e sessão RGB pela API Android. O único protocolo proprietário controlado continua sendo Aurum V60 com confirmação física anterior. QMK/VIA, Vial, HID LampArray, Sonix, Holtek e Sinowealth não receberam controle HID bruto. AULA F75 entrou como referência em três variantes. Teste físico pendente para a API Android Lights, especialmente exposição de luzes RGB por fabricante.
+
+## 0.8.1 • código 29
+
+O Início escolhe um teclado físico via InputManager, com opção do Aurum por UsbManager. A escolha é guardada localmente pelo descritor Android. Layout e padrão usados no testador aparecem no Início. Teclados desconhecidos usam referência 100% até que a pessoa ajuste o layout. O transporte RGB permanece inalterado.
